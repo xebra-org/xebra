@@ -1,6 +1,6 @@
 {
   "name": "@xebra/sdk",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Native USDC between chains over Circle CCTP: routes, quotes, unsigned transactions and transfer status.",
   "license": "Apache-2.0",
   "type": "module",
@@ -38,7 +38,7 @@
   },
   "files": ["dist", "openapi.json", "README.md", "LICENSE"],
   "engines": {
-    "node": ">=20"
+    "node": ">=22.14.0"
   },
   "scripts": {
     "build": "tsup",
