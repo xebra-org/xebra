@@ -19,3 +19,7 @@
 ## Related issue
 
 <!-- Link it, or explain why there isn't one. -->
+
+## Your X handle (optional)
+
+<!-- So we can tag you when we thank contributors. We post at https://x.com/xebra_exchange -->
