@@ -1,6 +1,6 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { parseFeeAddresses } from "../../../../lib/fee-addresses";
+import { authorised, usableState } from "../../../../lib/server/record-run-guard";
 import backfillFile from "../../../../scripts/data/transfers-backfill.json";
 import { runRecord } from "../../../../scripts/lib/record-run.mjs";
 
@@ -21,26 +21,6 @@ export const maxDuration = 300;
 
 /** Of the 300 s, how long sources may read; the rest is for merging and answering. */
 const RUN_BUDGET_MS = 250_000;
-
-const digest = (s: string) => createHash("sha256").update(s).digest();
-
-export function authorised(header: string | null, secret: string | undefined): boolean {
-  if (!secret || !header?.startsWith("Bearer ")) return false;
-  // Equal-length digests, so the comparison does not depend on where the strings differ.
-  return timingSafeEqual(digest(header.slice("Bearer ".length)), digest(secret));
-}
-
-/** A record this run can continue from: cursors and rows, or nothing (a first run). */
-export function usableState(
-  raw: unknown,
-): { cursors: Record<string, string>; transfers: Record<string, unknown>[] } | null {
-  if (raw === null || raw === undefined) return { cursors: {}, transfers: [] };
-  if (typeof raw !== "object") return null;
-  const r = raw as { cursors?: unknown; transfers?: unknown };
-  if (!Array.isArray(r.transfers)) return null;
-  if (r.cursors !== undefined && (typeof r.cursors !== "object" || r.cursors === null)) return null;
-  return raw as { cursors: Record<string, string>; transfers: Record<string, unknown>[] };
-}
 
 export async function POST(req: Request): Promise<Response> {
   if (!authorised(req.headers.get("authorization"), process.env.XEBRA_API_SECRET)) {

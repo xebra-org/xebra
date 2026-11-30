@@ -5,7 +5,8 @@ vi.mock("../../../../scripts/lib/record-run.mjs", () => ({
   runRecord: (...a: unknown[]) => run(...a),
 }));
 
-const { POST, authorised, usableState } = await import("./route");
+const { POST } = await import("./route");
+const { authorised, usableState } = await import("../../../../lib/server/record-run-guard");
 
 const SECRET = "s3cret-value";
 const call = (body: unknown, auth: string | null = `Bearer ${SECRET}`) =>
