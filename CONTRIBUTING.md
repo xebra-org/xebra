@@ -61,6 +61,15 @@ higher bar (see `SECURITY.md`).
 Non-security bugs: open a GitHub issue with what you expected, what happened, and how to reproduce
 it. Fund-affecting bugs: see [`SECURITY.md`](./SECURITY.md) instead — not a public issue.
 
+## Reach us
+
+Follow [@xebra_exchange on X](https://x.com/xebra_exchange) for releases and for the posts where
+we thank contributors. If you want to be tagged, put your X handle in your pull request.
+
+For anything that doesn't fit an issue or a pull request, write to
+[partners@xebra.exchange](mailto:partners@xebra.exchange). Never send keys, seed phrases or
+passwords, and never report a security problem in public.
+
 ## Code of conduct
 
 This project follows the [Contributor Covenant](./CODE_OF_CONDUCT.md).
