@@ -1,0 +1,72 @@
+import { describe, expect, it, vi } from "vitest";
+
+// No chain is read: every reader answers at once with nothing found.
+vi.mock("@xebra/sdk/core", () => ({
+  EVM_CHAINS: { base: { id: "base" } },
+  isXebraTagged: () => false,
+}));
+const none = async (cursor) => ({ found: [], cursor });
+vi.mock("./chain-readers.mjs", () => ({
+  ARC_FIRST_BLOCK: 1n,
+  DOMAINS: {},
+  arcTransfers: vi.fn(async () => ({ found: [], cursor: 99n })),
+  stellarTransfers: vi.fn(none),
+  stellarRelayedTransfers: vi.fn(async () => ({ found: [], cursor: { G1: "5" } })),
+  solanaFeeTransfers: vi.fn(none),
+  suiFeeTransfers: vi.fn(none),
+  aptosFeeTransfers: vi.fn(none),
+  evmFeeTransfers: vi.fn(none),
+  contractCounts: vi.fn(async () => ({})),
+}));
+
+const { LIVE_FEE_ADDRESSES, feeAddressesFor, runRecord } = await import("./record-run.mjs");
+
+describe("fee addresses", () => {
+  it("falls back to the live site's address, and says so", () => {
+    const warn = vi.fn();
+    expect(feeAddressesFor("sui", undefined, warn)).toEqual(LIVE_FEE_ADDRESSES.sui);
+    expect(feeAddressesFor("sui", "  ", warn)).toEqual(LIVE_FEE_ADDRESSES.sui);
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+  it("reads a changed address and the old one, without repeats", () => {
+    const next = "0xabc";
+    expect(feeAddressesFor("aptos", next)).toEqual([next, ...LIVE_FEE_ADDRESSES.aptos]);
+    const live = LIVE_FEE_ADDRESSES.evm[0].toLowerCase();
+    expect(feeAddressesFor("evm", live)).toHaveLength(LIVE_FEE_ADDRESSES.evm.length);
+  });
+});
+
+describe("a run", () => {
+  const base = { backfill: [], fees: {}, warn: () => {}, log: () => {} };
+
+  it("moves each source's cursor on and keeps the rows it already had", async () => {
+    const row = {
+      id: "stellar:1",
+      source: "stellar",
+      proof: "contract",
+      sourceTx: "t1",
+      at: "2026-11-01T00:00:00Z",
+      domain: null,
+    };
+    const out = await runRecord({
+      ...base,
+      state: { cursors: { stellar: "7" }, transfers: [row] },
+    });
+    expect(out.transfers.map((t) => t.id)).toEqual(["stellar:1"]);
+    expect(out.cursors.arc).toBe("99");
+    expect(out.cursors["stellar-relayed"]).toBe(JSON.stringify({ G1: "5" }));
+    expect(out.totals.transfers).toBe(1);
+  });
+
+  it("leaves a source it ran out of time for at its old cursor, and records no error", async () => {
+    const warn = vi.fn();
+    const out = await runRecord({
+      ...base,
+      warn,
+      deadlineMs: 0,
+      state: { cursors: { arc: "5" }, transfers: [] },
+    });
+    expect(out.cursors.arc).toBe("5");
+    expect(warn.mock.calls.some(([m]) => String(m).includes("out of time"))).toBe(true);
+  });
+});

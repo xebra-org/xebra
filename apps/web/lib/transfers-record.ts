@@ -1,12 +1,11 @@
 /**
- * The public record of Xebra's transfers: `transfers.json`, written hourly from the chains by
- * `scripts/transfers-record.mjs` (the `transfers record` workflow) to the `proof-data` branch.
- * Every row names a transaction anyone can open on an explorer.
+ * The public record of Xebra's transfers, read from the chains every 20 minutes by a Convex cron
+ * (`convex/transfersRecord.ts` asking `/api/internal/transfers-record`) and served as JSON at
+ * `/api/transfers-record`. Every row names a transaction anyone can open on an explorer.
  */
 
-export const TRANSFERS_RECORD_URL =
-  process.env.TRANSFERS_RECORD_URL ??
-  "https://raw.githubusercontent.com/xebra-org/xebra/proof-data/transfers.json";
+/** Where anyone can read the record as JSON. */
+export const TRANSFERS_RECORD_PATH = "/api/transfers-record";
 
 /**
  * How a row proves Xebra made it: Xebra's contract recorded it, Xebra's fee was paid in the burn
@@ -137,19 +136,9 @@ export function parseRecord(raw: unknown): TransfersRecord | null {
   };
 }
 
-/** The record, read again every ten minutes; never throws. */
-export async function loadTransfersRecord(
-  fetcher: typeof fetch = fetch,
-  url = TRANSFERS_RECORD_URL,
-): Promise<RecordResult> {
-  let raw: unknown;
-  try {
-    const res = await fetcher(url, { next: { revalidate: 600 } } as RequestInit);
-    if (!res.ok) return { ok: false, reason: "unavailable" };
-    raw = await res.json();
-  } catch {
-    return { ok: false, reason: "unavailable" };
-  }
+/** What the page can show from what was read (`null`: nothing answered); never throws. */
+export function recordResultFrom(raw: unknown | null): RecordResult {
+  if (raw === null || raw === undefined) return { ok: false, reason: "unavailable" };
   const record = parseRecord(raw);
   return record ? { ok: true, record } : { ok: false, reason: "malformed" };
 }

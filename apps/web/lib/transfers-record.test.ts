@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadTransfersRecord, parseRecord } from "./transfers-record";
+import { parseRecord, recordResultFrom } from "./transfers-record";
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: "stellar:0xab",
@@ -124,14 +124,11 @@ describe("the transfers record", () => {
     expect(parseRecord({ updatedAt: "x", transfers: "no" })).toBeNull();
   });
 
-  it("says unavailable rather than throwing when the file cannot be read", async () => {
-    const down = (async () => {
-      throw new Error("offline");
-    }) as unknown as typeof fetch;
-    expect(await loadTransfersRecord(down)).toEqual({ ok: false, reason: "unavailable" });
-    const missing = (async () => new Response("", { status: 404 })) as unknown as typeof fetch;
-    expect(await loadTransfersRecord(missing)).toEqual({ ok: false, reason: "unavailable" });
-    const bad = (async () => Response.json({ hello: 1 })) as unknown as typeof fetch;
-    expect(await loadTransfersRecord(bad)).toEqual({ ok: false, reason: "malformed" });
+  it("says unavailable when nothing answered, malformed when what answered is not a record", () => {
+    expect(recordResultFrom(null)).toEqual({ ok: false, reason: "unavailable" });
+    expect(recordResultFrom(undefined)).toEqual({ ok: false, reason: "unavailable" });
+    expect(recordResultFrom({ hello: 1 })).toEqual({ ok: false, reason: "malformed" });
+    const ok = recordResultFrom({ updatedAt: "2026-11-22T17:00:00Z", transfers: [row()] });
+    expect(ok.ok).toBe(true);
   });
 });

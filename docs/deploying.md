@@ -191,3 +191,20 @@ Stellar → the EVM chains other than Arc waits on the wrapper, one 48-hour prop
 ([`admin-panel.md`](./admin-panel.md#adding-a-chain)). Base (domain 6) was proposed on 2026-10-15 and
 can be committed from 2026-10-17 08:15 UTC; Monad (15) is next, then Arbitrum. Production is built with
 `NEXT_PUBLIC_STELLAR_SENDS_TO=all`, so each chain appears on the page as its commit lands.
+
+## The public transfers record
+
+`/transfers` and `/api/transfers-record` show every transfer Xebra can prove on chain. A Convex cron
+(`apps/web/convex/transfersRecord.ts`, every 20 minutes) asks the site's
+`/api/internal/transfers-record` to read what is new from the chains, and Convex stores the result.
+Nothing to set up beyond what the API already needs:
+
+- On Convex: `XEBRA_API_SECRET` (the same value as on Vercel). Optional `XEBRA_SITE_URL`, default
+  `https://xebra.exchange`.
+- On Vercel: `XEBRA_API_SECRET`, and the four `NEXT_PUBLIC_XEBRA_FEE_ADDRESS_*` the site already uses.
+  The record reads the same addresses; there is no second copy to keep in step.
+
+The first run continues from the last copy GitHub holds (`proof-data` branch). If the job is down for
+long, run the `transfers record` workflow by hand: Stellar's public RPC keeps about seven days of
+events, so a longer gap loses rows nobody can read afterwards. To check the job, look at the
+`refresh transfers record` runs in the Convex dashboard, or at `updatedAt` in `/api/transfers-record`.

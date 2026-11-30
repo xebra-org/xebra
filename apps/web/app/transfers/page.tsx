@@ -3,11 +3,12 @@ import { CHAIN_NAMES } from "../../components/bridge/chain-glyph";
 import { SiteFooter } from "../../components/site/site-footer";
 import { ContentHeader } from "../../components/site/site-nav";
 import { env } from "../../lib/env";
+import { readRecordJson } from "../../lib/server/transfers-store";
 import { pageMetadata } from "../../lib/site";
 import {
   type RecordedTransfer,
-  TRANSFERS_RECORD_URL,
-  loadTransfersRecord,
+  TRANSFERS_RECORD_PATH,
+  recordResultFrom,
 } from "../../lib/transfers-record";
 
 // The record is rewritten through the day; read it again every ten minutes.
@@ -21,8 +22,7 @@ export const metadata = pageMetadata({
 });
 
 const SOURCE_CODE =
-  "https://github.com/xebra-org/xebra/blob/main/apps/web/scripts/transfers-record.mjs";
-const RECORD_HISTORY = "https://github.com/xebra-org/xebra/commits/proof-data";
+  "https://github.com/xebra-org/xebra/blob/main/apps/web/scripts/lib/record-run.mjs";
 
 const chainName = (id: string | null) =>
   id === null ? null : ((CHAIN_NAMES as Record<string, string>)[id] ?? id);
@@ -56,7 +56,7 @@ const when = (iso: string) =>
 const short = (tx: string) => (tx.length > 14 ? `${tx.slice(0, 6)}...${tx.slice(-6)}` : tx);
 
 export default async function Page() {
-  const result = await loadTransfersRecord();
+  const result = recordResultFrom(await readRecordJson());
   const totals = result.ok ? result.record.totals : null;
   return (
     <>
@@ -69,17 +69,13 @@ export default async function Page() {
         </h1>
         <p className="mt-4 max-w-[60ch] text-[0.9375rem] leading-relaxed text-pretty text-bone/60">
           Every transfer made with Xebra that we can prove on chain, including the team&rsquo;s own.
-          Each row opens on the chain&rsquo;s own explorer. The list is read from the chains, not
-          from our servers.
+          Each row opens on the chain&rsquo;s own explorer, so you can check it without trusting
+          this page.
         </p>
 
         {!result.ok ? (
           <div className="mt-12 border border-bone/15 p-5 text-sm leading-relaxed text-bone/70">
-            The record could not be read just now. It is public:{" "}
-            <a href={TRANSFERS_RECORD_URL} className="text-signal underline underline-offset-2">
-              open the file
-            </a>{" "}
-            or try again in a few minutes.
+            The record could not be read just now. Try again in a few minutes.
           </div>
         ) : (
           <>
@@ -153,13 +149,13 @@ export default async function Page() {
             the delivery so you can check both.
           </p>
           <p>
-            The list is written by{" "}
+            The list is read from the chains by{" "}
             <a href={SOURCE_CODE} className="text-signal underline underline-offset-2">
               open source code
             </a>{" "}
-            and every update is kept in{" "}
-            <a href={RECORD_HISTORY} className="text-signal underline underline-offset-2">
-              public history
+            and is also available{" "}
+            <a href={TRANSFERS_RECORD_PATH} className="text-signal underline underline-offset-2">
+              as a file
             </a>
             . Fees are explained on{" "}
             <Link href="/fees" className="text-signal underline underline-offset-2">

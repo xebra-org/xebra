@@ -8,6 +8,7 @@ import { v } from "convex/values";
  *   (`irisBudget.ts`).
  * - `apiKeys`: issued API keys, stored only as SHA-256 hashes (`apiKeys.ts`).
  * - `rateWindows`: per-key and per-IP request counts, in fixed minute windows (`rateLimit.ts`).
+ * - `transfersRecord`: where the public record of Xebra's transfers is kept (`transfersRecord.ts`).
  *
  * There used to be relay state in this file — jobs, retry schedules, a burn-watcher cursor. The
  * relay is gone: Circle's Forwarding Service mints on the destination, and a transfer whose
@@ -17,6 +18,19 @@ import { v } from "convex/values";
  */
 
 export default defineSchema({
+  /**
+   * One row, `key: "main"`: points at the record's JSON file in Convex file storage. Public data,
+   * rebuilt from the chains if lost (the chains are the source; this is a cache of what was read).
+   */
+  transfersRecord: defineTable({
+    key: v.string(),
+    storageId: v.id("_storage"),
+    /** When the record was last written, as the record itself says. */
+    updatedAt: v.string(),
+    /** How many transfers it lists. */
+    transfers: v.number(),
+  }).index("by_key", ["key"]),
+
   irisBudget: defineTable({
     /** A single row, addressed by name so a second budget (a different Circle host) needs no
      *  schema change. */
