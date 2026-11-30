@@ -337,6 +337,15 @@ costs are in [`docs/deploying.md`](./docs/deploying.md).
 | [`docs/architecture.md`](./docs/architecture.md) | The original two-rail v2 design. Written before the build; the Postgres/Kafka/ECS stack it describes is the self-host path, not what deploys |
 | [`xebra-spec_051150 (1).md`](<./xebra-spec_051150 (1).md>) | Corridor 1 (Arc → Stellar), spec frozen |
 
+## Reach us
+
+| For | Where |
+|---|---|
+| News and quick questions | [@xebra_exchange on X](https://x.com/xebra_exchange) |
+| Partnerships, integrations, press | [partners@xebra.exchange](mailto:partners@xebra.exchange) |
+| Bugs and feature requests | [GitHub issues](https://github.com/xebra-org/xebra/issues) |
+| Anything that could put funds at risk | Privately, as [`SECURITY.md`](./SECURITY.md) describes |
+
 ## License
 
 [Apache 2.0](./LICENSE).
