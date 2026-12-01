@@ -1,31 +1,16 @@
 name: transfers record
 
-# Keeps the public record of Xebra's transfers (`transfers.json` on the `proof-data` branch) up to
-# date from the chains. Read-only on every chain, no keys: the only write is the commit to
-# `proof-data`, which sits outside the main/dev rulesets. Stellar's public RPC keeps about seven
-# days of events, so a missed day is fine; a missed week leaves a gap the file records.
+# MANUAL FALLBACK. The public record of Xebra's transfers is kept by Convex: a cron there
+# (`apps/web/convex/transfersRecord.ts`) asks the site for a run every 20 minutes, and the page
+# reads it back. This workflow no longer runs on a schedule. Run it by hand only if Convex's job is
+# down for long: Stellar's public RPC keeps about seven days of events, so a longer gap leaves rows
+# nobody can read afterwards. It writes `transfers.json` on the `proof-data` branch, which is also the
+# copy Convex's first run started from and the page's last fallback.
 #
-# GitHub runs scheduled workflows late or not at all when it is busy, most often near the top of
-# the hour, so this asks three times an hour at odd minutes: one run an hour is still likely to
-# start. Runs never overlap (concurrency below), and each reads only what is new.
-#
-# Fee addresses are public repository variables (Settings → Secrets and variables → Actions →
-# Variables): XEBRA_FEE_ADDRESS_EVM, _SOLANA, _SUI, _APTOS — the same values as the site's
-# NEXT_PUBLIC_XEBRA_FEE_ADDRESS_*. Without one, the script reads the address the live site uses and
-# puts a warning on the run's page.
+# Fee addresses: the repository variables XEBRA_FEE_ADDRESS_EVM, _SOLANA, _SUI, _APTOS if set,
+# otherwise the live site's addresses (with a warning on the run's page).
 
 on:
-  schedule:
-    - cron: "7,27,47 * * * *"
-  # A release to main can change what is read: refresh the record right away.
-  push:
-    branches: [main]
-    paths:
-      - apps/web/scripts/transfers-record.mjs
-      - apps/web/scripts/transfers-backfill.mjs
-      - apps/web/scripts/lib/**
-      - apps/web/scripts/data/transfers-backfill.json
-      - .github/workflows/transfers-record.yml
   workflow_dispatch:
 
 permissions:

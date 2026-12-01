@@ -179,10 +179,32 @@ Arc → Base went through on mainnet on 2026-10-15: 0.78 USDC delivered as 0.725
 Circle's `feeExecuted` equal to `maxFee` (forward tx `0xcfd8f187…7563`). The other routes between Arc
 and the EVM chains were proven on testnet on 2026-10-14. They call Circle directly and charge no fee of ours: the EVM fee wrapper is
 deployed on Arc mainnet but not switched on (`NEXT_PUBLIC_ARC_USE_WRAPPER`,
-[`go-live.md`](./go-live.md#turning-on-the-arc-wrapper)). EVM chains → Arc is off in production (`NEXT_PUBLIC_ARC_RECEIVES_FROM`
-unset).
+[`go-live.md`](./go-live.md#turning-on-the-arc-wrapper)). EVM chains → Arc is switched on by `NEXT_PUBLIC_ARC_RECEIVES_FROM` (a chain list or `all`;
+unset means none, and it was unset in production until 2026-11-28). It needs no other change: the
+burn goes straight to Circle on the source chain with the forwarding hook, Circle delivers on Arc
+(domain 26) and keeps its fee out of the burn, and Xebra's flat fee (0.01% plus 0.01 USDC) is a
+plain USDC transfer to `NEXT_PUBLIC_XEBRA_FEE_ADDRESS_EVM` right after it, as on the mesh. Fast is
+offered from every chain Circle runs it on. `apps/web/lib/api/evm-to-arc.test.ts` holds the route
+count, the price and the burn.
 
 Stellar → the EVM chains other than Arc waits on the wrapper, one 48-hour proposal per chain
 ([`admin-panel.md`](./admin-panel.md#adding-a-chain)). Base (domain 6) was proposed on 2026-10-15 and
 can be committed from 2026-10-17 08:15 UTC; Monad (15) is next, then Arbitrum. Production is built with
 `NEXT_PUBLIC_STELLAR_SENDS_TO=all`, so each chain appears on the page as its commit lands.
+
+## The public transfers record
+
+`/transfers` and `/api/transfers-record` show every transfer Xebra can prove on chain. A Convex cron
+(`apps/web/convex/transfersRecord.ts`, every 20 minutes) asks the site's
+`/api/internal/transfers-record` to read what is new from the chains, and Convex stores the result.
+Nothing to set up beyond what the API already needs:
+
+- On Convex: `XEBRA_API_SECRET` (the same value as on Vercel). Optional `XEBRA_SITE_URL`, default
+  `https://xebra.exchange`.
+- On Vercel: `XEBRA_API_SECRET`, and the four `NEXT_PUBLIC_XEBRA_FEE_ADDRESS_*` the site already uses.
+  The record reads the same addresses; there is no second copy to keep in step.
+
+The first run continues from the last copy GitHub holds (`proof-data` branch). If the job is down for
+long, run the `transfers record` workflow by hand: Stellar's public RPC keeps about seven days of
+events, so a longer gap loses rows nobody can read afterwards. To check the job, look at the
+`refresh transfers record` runs in the Convex dashboard, or at `updatedAt` in `/api/transfers-record`.

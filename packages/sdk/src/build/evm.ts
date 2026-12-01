@@ -16,7 +16,7 @@ type Hex = `0x${string}`;
 export type BurnRecipient =
   | string
   | { kind: "solana"; tokenAccount: Hex; createAccountFor?: Hex | undefined }
-  /** Stellar: build it with `stellarBurnRecipient("G...")`, never by hand. */
+  /** Stellar: build it with `stellarBurnRecipient("G..." or "M...")`, never by hand. */
   | { kind: "stellar"; forwarder: Hex; hookData: Hex }
   /** Sui: the recipient's 32-byte Sui address. No hook, any caller; minted by the recipient or Xebra's relayer. */
   | { kind: "sui"; address: Hex };

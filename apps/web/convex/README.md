@@ -5,6 +5,7 @@ What must be shared between Vercel instances:
 - `irisBudget`: the counter that keeps our calls to Circle's Iris API under its rate limit.
 - `apiKeys`: issued API keys, only ever as SHA-256 hashes. See `apiKeys.ts`.
 - `rateWindows`: per-key and per-IP request counts in fixed minute windows. See `rateLimit.ts`.
+- `transfersRecord`: the public record of Xebra's transfers, one JSON file in file storage. A cron (every 20 minutes) asks the site's `/api/internal/transfers-record` to read what is new from the chains and stores the result; `/transfers` and `/api/transfers-record` read it back. See `transfersRecord.ts`. Needs `XEBRA_API_SECRET` here (already set) and optionally `XEBRA_SITE_URL`.
 - A cron that drops rateWindows older than 2 minutes, so idle buckets do not leave rows behind.
 
 There used to be a relay here (jobs, retries, a burn watcher, a hot wallet). It is gone. Circle's
