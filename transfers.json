@@ -1,6 +1,6 @@
 {
   "about": "Every Xebra transfer found on chain: Stellar and Arc from Xebra's contract events; transfers into Stellar from the mints Xebra's relayer signed; Solana and Sui from Xebra's fee paid in the burn's own transaction; Aptos and other EVM chains from payments into Xebra's fee address (tagged with Xebra's ERC-8021 code on EVM); and early transfers from before those existed, checked against Circle's record. Each row links to its transaction. Written by apps/web/scripts/transfers-record.mjs.",
-  "updatedAt": "2026-11-30T13:48:47.160Z",
+  "updatedAt": "2026-12-01T04:19:26.658Z",
   "totals": {
     "transfers": 31,
     "usdcSent": 381.610293,
@@ -36,44 +36,69 @@
     }
   },
   "cursors": {
-    "arc": "33933178",
-    "stellar": "65752060",
+    "arc": "34036293",
+    "stellar": "65762508",
     "stellar-relayed": "{\"GALILA7JAKZWYAMOFUKUXUZV5HTR3PQSE2C6YUEUDHALRGU5PQZKCLAG\":\"281413580155478017\",\"GAV4VTN62KQCHZZMWA4EPNPQB3XCB7CJKUO7RW3SMH6I42F3RYUVXI65\":\"280613062674313217\"}",
-    "sui:0xad3cc362509703798caa24023957f3c381a73dfc6e9e963349d9114d79988508": "AAABEigCOgYQ4dHkvhlKBgih0aanAQEBoajpFAAAAAAAAAAAAAAAAA==",
+    "sui:0xad3cc362509703798caa24023957f3c381a73dfc6e9e963349d9114d79988508": "AAABEigCOgYQ4K+RwxlKBgi1/bOnAQEBtf7sFAAAAAAAAAAAAAAAAA==",
     "aptos:0x58c5010020298b5bd03c8184c6b92a0020fead9907aeedbc5919830f80b9617f": "0",
-    "evm:arbitrum": "528859978",
+    "evm:arbitrum": "529044249",
     "evm:monad": "126735628",
-    "evm:sei": "246200379",
-    "evm:arc": "33933193",
+    "evm:sei": "246310330",
+    "evm:arc": "34036316",
     "evm:avalanche": "101809294",
-    "evm:codex": "33574170",
+    "evm:codex": "33600290",
     "evm:optimism": "160223815",
-    "evm:polygon": "98227284",
-    "evm:worldchain": "38355384",
-    "evm:plume": "109204431",
+    "evm:polygon": "98262108",
+    "evm:worldchain": "38381504",
+    "evm:plume": "109336962",
     "evm:hyperevm": "52652492",
-    "evm:linea": "32750495",
-    "evm:unichain": "65298047",
-    "evm:cronos": "109020479",
-    "evm:edge": "880632",
-    "evm:ethereum": "26528484",
-    "evm:morph": "30648515",
+    "evm:linea": "32755828",
+    "evm:unichain": "65350287",
+    "evm:cronos": "109145694",
+    "evm:edge": "881404",
+    "evm:ethereum": "26532823",
+    "evm:morph": "30681829",
     "evm:xlayer": "77277372",
-    "evm:plasma": "39070772",
-    "evm:sonic": "83329362",
-    "evm:ink": "62547995",
-    "evm:injective": "193998017",
-    "evm:pharos": "24462788"
+    "evm:plasma": "39123011",
+    "evm:sonic": "83360955",
+    "evm:ink": "62600236",
+    "evm:injective": "194084218",
+    "evm:pharos": "24512763"
   },
   "lastRunErrors": [
     {
+      "source": "evm:optimism",
+      "at": "2026-12-01T04:17:27.120Z",
+      "message": "eth_getLogs: Archive requests require a personal token. Get one at: https://www.allnodes.com/publicnode"
+    },
+    {
       "source": "evm:xdc",
-      "at": "2026-11-30T13:47:27.907Z",
-      "message": "eth_getLogs: block not found for eth_getLogs, requested toBlock 109894389 is not yet available on the node (latestBlock: 109893372, finalizedBlock: 109893370)"
+      "at": "2026-12-01T04:17:48.329Z",
+      "message": "eth_getLogs: block not found for eth_getLogs, requested toBlock 109915744 is not yet available on the node (latestBlock: 109913680, finalizedBlock: 109913678)"
+    },
+    {
+      "source": "evm:avalanche",
+      "at": "2026-12-01T04:19:26.268Z",
+      "message": "no answer within 120 s"
     },
     {
       "source": "evm:base",
-      "at": "2026-11-30T13:48:46.603Z",
+      "at": "2026-12-01T04:19:26.268Z",
+      "message": "no answer within 120 s"
+    },
+    {
+      "source": "evm:monad",
+      "at": "2026-12-01T04:19:26.270Z",
+      "message": "no answer within 120 s"
+    },
+    {
+      "source": "evm:hyperevm",
+      "at": "2026-12-01T04:19:26.271Z",
+      "message": "no answer within 120 s"
+    },
+    {
+      "source": "evm:xlayer",
+      "at": "2026-12-01T04:19:26.272Z",
       "message": "no answer within 120 s"
     }
   ],
