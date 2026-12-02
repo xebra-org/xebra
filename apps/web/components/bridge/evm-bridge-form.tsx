@@ -40,6 +40,7 @@ import {
 import { ensureChain } from "../../lib/evm-rpc";
 import { type WrapperSettings, getWrapperSettings, termsFor } from "../../lib/evm-wrapper";
 import { formatError, reportError } from "../../lib/format-error";
+import { linkFields } from "../../lib/link-prefill";
 import { unitsToInput } from "../../lib/max-amount";
 import {
   type RouteDestination,
@@ -171,16 +172,19 @@ export function EvmBridgeForm({
   const [recipientInput, setRecipientInput] = useState("");
   const book = useBeneficiaries();
 
-  // A link's fields go in once; a destination this source does not send to is skipped, and so is
-  // the recipient written for it.
+  // A link's fields go in once; a destination this source does not send to is skipped, and so are
+  // the amount and recipient written for it.
   const prefillApplied = useRef(false);
   useEffect(() => {
     if (!prefill || prefillApplied.current) return;
     prefillApplied.current = true;
-    if (prefill.amount) setAmountInput(prefill.amount);
-    const target = prefill.to && destinations.some((d) => d.id === prefill.to) ? prefill.to : null;
-    if (target) setDestId(target);
-    if (prefill.recipient && (!prefill.to || target)) setRecipientInput(prefill.recipient);
+    const fields = linkFields(
+      prefill,
+      destinations.map((d) => d.id),
+    );
+    if (fields.to) setDestId(fields.to);
+    if (fields.amount) setAmountInput(fields.amount);
+    if (fields.recipient) setRecipientInput(fields.recipient);
   }, [prefill, destinations]);
   const [speed, setSpeed] = useState<Speed>("fast");
   const [healthState, setHealthState] = useState<{

@@ -11,10 +11,14 @@ import { type EvmChainId, isEvmChainId } from "./chains/evm.js";
  * Parsing never throws and drops what it cannot trust: an unknown chain, an amount that is not a
  * plain positive decimal, a recipient that is not one short token. The forms still run their own
  * address checks on whatever survives.
+ *
+ * What was written for one route is never kept for another: a source this cannot open drops the
+ * whole link, and a destination it cannot open drops the amount and recipient with it.
  */
 export interface DeepLink {
-  from?: "stellar" | EvmChainId;
-  to?: "solana" | EvmChainId;
+  from?: "stellar" | "solana" | EvmChainId;
+  /** `stellar` only with `from: "solana"`. */
+  to?: "stellar" | "solana" | EvmChainId;
   /** A decimal USDC amount, at most 6 places, as typed. */
   amount?: string;
   recipient?: string;
@@ -30,10 +34,14 @@ export function parseDeepLink(search: string): DeepLink {
   const link: DeepLink = {};
 
   const from = params.get("from")?.trim().toLowerCase() ?? "";
-  if (from === "stellar" || isEvmChainId(from)) link.from = from;
+  if (from === "stellar" || from === "solana" || isEvmChainId(from)) link.from = from;
+  else if (from) return {};
 
   const to = params.get("to")?.trim().toLowerCase() ?? "";
-  if (to === "solana" || isEvmChainId(to)) link.to = to;
+  if (to === "stellar" && link.from === "solana") link.to = to;
+  else if (to === "solana" && link.from !== "solana") link.to = to;
+  else if (isEvmChainId(to)) link.to = to;
+  else if (to) return link;
 
   const amount = params.get("amount")?.trim();
   if (amount && AMOUNT.test(amount)) link.amount = amount;

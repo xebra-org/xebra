@@ -114,9 +114,9 @@ export function buildTools(deps: Deps): Tool[] {
     annotations: READ_ONLY,
     async run() {
       const { routes: groups, stellarContractRead } = await service.routes();
-      // These tools hand out links to the bridge page, which sends from Stellar and the EVM chains.
-      // Sui has a page of its own, and a link cannot preselect Solana or Aptos as the source, so
-      // none of them is offered here.
+      // These tools hand out links to the bridge page for Stellar and the EVM chains only. Sui has a
+      // page of its own and a link cannot preselect Aptos. A link can preselect Solana, but these
+      // tools do not price or check a Solana send yet, so it is not offered here either.
       const routes = groups
         .filter((g) => g.from !== "sui" && g.from !== "solana" && g.from !== "aptos")
         .map((g) => ({ from: g.from, to: g.to.map((d) => ({ id: d.id, name: d.name })) }));

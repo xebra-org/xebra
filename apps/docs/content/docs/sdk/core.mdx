@@ -140,4 +140,6 @@ const link = parseDeepLink("?from=stellar&to=base&amount=25");
 
 `parseDeepLink` never throws. It drops anything it cannot trust: an unknown chain, an amount that
 is not a plain positive decimal with at most six places, a recipient that is not one short token.
-Deep links cover transfers from Stellar and EVM chains.
+Deep links cover transfers from Stellar, Solana and EVM chains; `to=stellar` is read only with
+`from=solana`. A source it does not know drops the whole link, and a destination it does not know
+drops the amount and recipient too. Version 0.5.1 and earlier do not read `from=solana`.

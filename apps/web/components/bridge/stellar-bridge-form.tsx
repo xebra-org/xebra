@@ -34,6 +34,7 @@ import {
 import { type DeliveryView, getDelivery, getRouteHealth } from "../../lib/circle-status";
 import { env, isCctpRailConfigured } from "../../lib/env";
 import { formatError, reportError } from "../../lib/format-error";
+import { linkFields } from "../../lib/link-prefill";
 import { unitsToInput } from "../../lib/max-amount";
 import { type RecipientResolution, resolveRecipient } from "../../lib/solana-recipient";
 import { relayToSui, suiRelayAvailable } from "../../lib/stellar-sui-relay";
@@ -461,16 +462,19 @@ export function StellarBridgeForm({
 
   // A link's fields go in once. The destination waits for the contract's first answer, because an
   // EVM chain is only on offer once its domain is committed; a chain that is not on offer is
-  // skipped, and so is the recipient written for it.
+  // skipped, and so are the amount and recipient written for it.
   const prefillApplied = useRef(false);
   useEffect(() => {
     if (!prefill || prefillApplied.current) return;
     if (prefill.to && domains === undefined) return;
     prefillApplied.current = true;
-    if (prefill.amount) setAmountInput(prefill.amount);
-    const target = prefill.to && destinations.some((d) => d.id === prefill.to) ? prefill.to : null;
-    if (target) setDestId(target);
-    if (prefill.recipient && (!prefill.to || target)) setDestination(prefill.recipient);
+    const fields = linkFields(
+      prefill,
+      destinations.map((d) => d.id),
+    );
+    if (fields.to) setDestId(fields.to);
+    if (fields.amount) setAmountInput(fields.amount);
+    if (fields.recipient) setDestination(fields.recipient);
   }, [prefill, domains, destinations]);
 
   // A transfer this browser was following comes back on screen after a refresh or a closed tab. It
