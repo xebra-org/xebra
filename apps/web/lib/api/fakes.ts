@@ -110,6 +110,7 @@ export function buildDeps(over: Partial<BuildDeps> = {}): BuildDeps {
     solanaRecipient: async () => ({ tokenAccount: TOKEN_ACCOUNT, status: "exists" }),
     evmUsdc: async () => ({ balance: 1_000_000_000n, allowance: 0n }),
     evmWrapperOn: false,
+    suiName: async () => ({ status: "not_found" }),
     suiBurn: async () => SUI_STEP,
     suiForwardBurn: async () => SUI_STEP,
     attestation: async () => ({

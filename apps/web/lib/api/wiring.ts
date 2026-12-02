@@ -45,6 +45,7 @@ import {
 } from "../sui-stellar/config";
 import { createRelayKick } from "../sui-stellar/relay-kick";
 import { planClaim, recipientStatus } from "../sui-stellar/stellar-side";
+import { lookupSuiName } from "../suins-lookup";
 import type { Eip1193Provider } from "../wallets/types";
 import type { Deps, StellarRoutes } from "./deps";
 import { ApiError } from "./errors";
@@ -281,6 +282,7 @@ export const liveDeps: Deps = {
       return { balance, allowance };
     },
     evmWrapperOn: env.arcUseWrapper,
+    suiName: (name) => lookupSuiName(name, suiClient().nameService),
     suiBurn: (p) => buildSuiBurn(suiClient(), p),
     suiForwardBurn: (p) => buildSuiForwardStep(suiClient(), p),
     async attestation(tx, srcDomain) {

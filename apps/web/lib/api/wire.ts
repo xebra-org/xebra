@@ -45,8 +45,16 @@ export function quoteToWire(q: Quote): WireQuote {
   };
 }
 
-export function buildToWire(b: { quote: Quote; steps: TransferStep[] }): TransferBuild {
-  return { quote: quoteToWire(b.quote), steps: b.steps };
+export function buildToWire(b: {
+  quote: Quote;
+  steps: TransferStep[];
+  resolvedRecipient?: { name: string; address: string };
+}): TransferBuild {
+  return {
+    quote: quoteToWire(b.quote),
+    steps: b.steps,
+    ...(b.resolvedRecipient ? { resolvedRecipient: b.resolvedRecipient } : {}),
+  };
 }
 
 export function claimToWire(b: { steps: TransferStep[] }): ClaimBuild {
