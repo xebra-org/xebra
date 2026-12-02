@@ -23,9 +23,40 @@ describe("parseDeepLink", () => {
     expect(parseDeepLink("from=STELLAR&to=Monad")).toEqual({ from: "stellar", to: "monad" });
   });
 
-  it("drops chains it does not know, and never takes solana as a source", () => {
-    expect(parseDeepLink("from=solana&to=bitcoin")).toEqual({});
+  it("drops chains it does not know", () => {
+    expect(parseDeepLink("to=bitcoin")).toEqual({});
     expect(parseDeepLink("to=constructor&from=__proto__")).toEqual({});
+  });
+
+  it("accepts Solana as a source, with an EVM chain or Stellar as the destination", () => {
+    expect(parseDeepLink("?from=solana&to=base&amount=5&recipient=0xabc")).toEqual({
+      from: "solana",
+      to: "base",
+      amount: "5",
+      recipient: "0xabc",
+    });
+    expect(parseDeepLink("from=Solana&to=STELLAR")).toEqual({ from: "solana", to: "stellar" });
+  });
+
+  it("takes Stellar as a destination only from Solana, and never Solana to itself", () => {
+    expect(parseDeepLink("from=base&to=stellar")).toEqual({ from: "base" });
+    expect(parseDeepLink("to=stellar")).toEqual({});
+    expect(parseDeepLink("from=solana&to=solana")).toEqual({ from: "solana" });
+  });
+
+  it("drops the whole link when it names a source it cannot open", () => {
+    // Otherwise what was written for that source would be filled in on the default one.
+    for (const from of ["sui", "aptos", "bitcoin"]) {
+      expect(parseDeepLink(`from=${from}&to=base&amount=25&recipient=0xabc`)).toEqual({});
+    }
+  });
+
+  it("drops the amount and recipient when it names a destination it cannot open", () => {
+    // Otherwise they would be filled in on the form's default destination.
+    expect(parseDeepLink("from=solana&to=bitcoin&amount=25&recipient=0xabc")).toEqual({
+      from: "solana",
+    });
+    expect(parseDeepLink("to=sui&amount=25&recipient=0xabc")).toEqual({});
   });
 
   it("drops amounts that are not a plain positive decimal", () => {
@@ -63,6 +94,12 @@ describe("buildDeepLink", () => {
     const url = new URL(buildDeepLink("https://xebra.exchange", link));
     expect(parseDeepLink(url.search)).toEqual(link);
     expect(url.hash).toBe("#bridge");
+  });
+
+  it("round-trips a link that starts on Solana", () => {
+    const link = { from: "solana", to: "stellar", amount: "2", recipient: "GABC" } as const;
+    const url = new URL(buildDeepLink("https://xebra.exchange", link));
+    expect(parseDeepLink(url.search)).toEqual(link);
   });
 
   it("omits what is not set and tolerates a trailing slash on the origin", () => {
