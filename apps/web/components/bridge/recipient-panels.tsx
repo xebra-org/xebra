@@ -5,6 +5,7 @@ import { cn } from "../ui/cn";
 import { InsetTray } from "../ui/glass-card";
 import { Check } from "../ui/icons";
 import { Notice } from "../ui/notice";
+import type { SuiRecipient } from "./use-sui-name";
 
 /**
  * Arc's counterpart of `RecipientPanel`, and much smaller because there is less to resolve.
@@ -51,9 +52,12 @@ export function SuiRecipientPanel({
   address,
   valid,
   gas,
+  name,
 }: {
   address: string;
   valid: boolean;
+  /** The SuiNS name `address` came from, when the person typed one. */
+  name?: string | null;
   /** Absent when Xebra does not pay Sui gas here; the transfer is then claimed by hand. */
   gas?: SuiGasOffer;
 }) {
@@ -61,7 +65,11 @@ export function SuiRecipientPanel({
   const paid = gas?.on === true;
   return (
     <InsetTray className="mt-3 py-3">
-      <p className="text-xs text-bone/40">USDC will be minted to this Sui address</p>
+      <p className="text-xs text-bone/40">
+        {name
+          ? `${name} points to this Sui address. USDC will be minted to it`
+          : "USDC will be minted to this Sui address"}
+      </p>
       <p className="tabular mt-1.5 break-all font-mono text-xs text-bone/70">
         {address.toLowerCase()}
       </p>
@@ -220,5 +228,25 @@ export function UseMyWallet({
         </button>
       )}
     </div>
+  );
+}
+
+/** A SuiNS name that is still being looked up, or cannot be used. */
+export function SuiNameStatus({ sui }: { sui: SuiRecipient }) {
+  if (sui.resolving) {
+    return (
+      <p className="mt-3 text-[0.8125rem] text-bone/40" aria-live="polite">
+        Looking up {sui.name}…
+      </p>
+    );
+  }
+  if (!sui.error) return null;
+  return (
+    <Notice tone="alarm" title="Cannot use this name" className="mt-3">
+      {sui.error}{" "}
+      <button type="button" onClick={sui.retry} className="underline underline-offset-4">
+        Look it up again
+      </button>
+    </Notice>
   );
 }

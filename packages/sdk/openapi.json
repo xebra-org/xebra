@@ -661,7 +661,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 128,
-            "description": "Who receives, on the destination. On Stellar: a G... account, or a muxed M... address (an exchange deposit address), whose G... account must hold a USDC trustline."
+            "description": "Who receives, on the destination. On Stellar: a G... account, or a muxed M... address (an exchange deposit address), whose G... account must hold a USDC trustline. On Sui: a 0x address or a SuiNS name (alice.sui), answered with `resolvedRecipient`."
           },
           "speed": {
             "$ref": "#/components/schemas/Speed"
@@ -992,6 +992,24 @@
             "items": {
               "$ref": "#/components/schemas/TransferStep"
             }
+          },
+          "resolvedRecipient": {
+            "description": "Present when `recipient` was a SuiNS name: the address the transaction pays. Show it to your user before they sign.",
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string",
+                "pattern": "^0x[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "name",
+              "address"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
