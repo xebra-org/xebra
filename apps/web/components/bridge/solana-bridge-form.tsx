@@ -3,6 +3,7 @@
 import { Connection } from "@solana/web3.js";
 import type { CircleHealth } from "@xebra/cctp-client";
 import {
+  type DeepLink,
   EVM_CHAINS,
   type EvmChainId,
   type FeePlan,
@@ -20,6 +21,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { type Attest, type Delivery, Progress } from "../../app/sui/sui-client";
 import { type DeliveryView, getDelivery, getRouteHealth } from "../../lib/circle-status";
 import { reportError } from "../../lib/format-error";
+import { linkFields } from "../../lib/link-prefill";
 import {
   BUILD_TIMED_OUT,
   fetchBeforeSigning,
@@ -168,10 +170,13 @@ export function SolanaBridgeForm({
   config,
   sourcePicker,
   onBusyChange,
+  prefill,
 }: {
   config: SolanaSourceConfig;
   sourcePicker?: React.ReactNode;
   onBusyChange?: (busy: boolean) => void;
+  /** What a link asked to have filled in. Applied once; never submits. */
+  prefill?: DeepLink | null;
 }) {
   const { connections, stellarKit, open: openWallets, disconnect, sendSolana } = useWallets();
   const solana = connections.solana ?? null;
@@ -199,14 +204,27 @@ export function SolanaBridgeForm({
   const [saved, setSaved] = useState(true);
   const [pollError, setPollError] = useState(false);
 
-  // A transfer this browser was following comes back on screen.
+  // A transfer this browser was following comes back on screen. It wins over a link's prefill: the
+  // money already moving matters more than a new form.
+  const prefillApplied = useRef(false);
   useEffect(() => {
     const r = recallSolanaTransfer();
     if (r && destinations.includes(r.to)) {
+      prefillApplied.current = true;
       setTo(r.to);
       setSent(r);
     }
   }, [destinations]);
+
+  // A link's fields go in once, and only if this form sends where the link says.
+  useEffect(() => {
+    if (!prefill || prefillApplied.current) return;
+    prefillApplied.current = true;
+    const fields = linkFields(prefill, destinations);
+    if (fields.to) setTo(fields.to);
+    if (fields.amount) setAmount(fields.amount);
+    if (fields.recipient) setRecipient(fields.recipient);
+  }, [prefill, destinations]);
 
   const chain = to === "stellar" ? null : EVM_CHAINS[to];
   const finished =

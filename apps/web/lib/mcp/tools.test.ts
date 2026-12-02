@@ -248,6 +248,13 @@ describe("create_transfer_link", () => {
     });
     expect(res.isError).toBe(true);
   });
+
+  it("builds no link from Solana, which the page can open but these tools do not price", async () => {
+    for (const to of ["base", "stellar"]) {
+      const res = await call(deps(), "create_transfer_link", { from: "solana", to, amount: "5" });
+      expect(res.isError).toBe(true);
+    }
+  });
 });
 
 describe("get_transfer_status", () => {
