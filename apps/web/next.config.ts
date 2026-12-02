@@ -31,7 +31,11 @@ const nextConfig: NextConfig = {
   },
   // A 14 Nov X reply linked /near-intent (no "s"); posts can't be edited, so the typo stays out there.
   async redirects() {
-    return [{ source: "/near-intent", destination: "/near-intents", permanent: true }];
+    return [
+      { source: "/near-intent", destination: "/near-intents", permanent: true },
+      // The pitch deck's shareable address. Temporary, so the file can be renamed later.
+      { source: "/deck", destination: "/xebra-deck.pdf", permanent: false },
+    ];
   },
 };
 
