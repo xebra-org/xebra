@@ -11,7 +11,7 @@ import {
   parseDeepLink,
 } from "@xebra/sdk/core";
 import type React from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SuiTransfer, hasRememberedSuiTransfer } from "../../app/sui/sui-client";
 import { recallSuiEvm } from "../../app/sui/sui-evm";
 import { env, isCctpRailConfigured } from "../../lib/env";
@@ -389,11 +389,19 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
   // What a link asked to have filled in (`packages/sdk/src/core/deep-link.ts`). Read once after mount, because the
   // server render cannot know the query. Prefill only: the person still reviews and signs.
   const [link, setLink] = useState<DeepLink | null>(null);
+  // Set once the link has had its say. A source switched on by the server (Solana) joins `sources`
+  // late, so this waits for it; after that, or after the person picks a source, a config that
+  // answers later must not move them back.
+  const linkSettled = useRef(false);
   useEffect(() => {
+    if (linkSettled.current) return;
     const parsed = parseDeepLink(window.location.search);
     if (!hasDeepLink(parsed)) return;
-    setLink(parsed);
-    if (parsed.from && sources.includes(parsed.from)) setFrom(parsed.from);
+    // The first object is kept: `sources` can be rebuilt on every render, and a new one would loop.
+    setLink((current) => current ?? parsed);
+    if (parsed.from && !sources.includes(parsed.from)) return;
+    linkSettled.current = true;
+    if (parsed.from) setFrom(parsed.from);
   }, [sources]);
   // A link speaks for the source it named (Stellar when it named none).
   const prefill = link && (link.from ?? "stellar") === from ? link : null;
@@ -407,6 +415,7 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
         options={sources.map((id) => ({ id, name: CHAIN_NAMES[id] }))}
         value={from}
         onChange={(id) => {
+          linkSettled.current = true;
           setFrom(id as SourceId);
           setLink(null);
         }}
@@ -528,6 +537,7 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
                 config={solana}
                 sourcePicker={sourcePicker}
                 onBusyChange={setBusy}
+                prefill={prefill}
               />
             ) : from === "solana" ? (
               solanaFailed && solanaTransfer ? (
