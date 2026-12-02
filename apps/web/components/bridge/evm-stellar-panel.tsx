@@ -22,6 +22,8 @@ import { ArrowRight } from "../ui/icons";
 import { Notice } from "../ui/notice";
 import { StripeRule } from "../ui/stripe-rule";
 import { useWallets } from "../wallet/wallet-provider";
+import { SuiNameStatus } from "./recipient-panels";
+import { useSuiRecipient } from "./use-sui-name";
 
 /**
  * An EVM chain to where Circle does not deliver. To Stellar the burn names Circle's Stellar
@@ -87,10 +89,12 @@ export function EvmStellarPanel({
   const [sent, setSent] = useState<{ tx: Hex; feePaid: boolean } | null>(null);
   const [delivery, setDelivery] = useState<Delivery>({ kind: "waiting" });
 
+  // A Sui recipient may be a SuiNS name; the address it points to is what gets signed.
+  const suiName = useSuiRecipient(recipient, sui);
   const recipientOk = to
     ? checkAddressOn(to, recipient).ok
     : sui
-      ? SUI_ADDRESS.test(recipient.trim()) && !/^0x0+$/.test(recipient.trim())
+      ? SUI_ADDRESS.test(suiName.address) && !/^0x0+$/.test(suiName.address)
       : readStellarRecipient(recipient) !== null;
   const amountOk = /^\d{1,12}(\.\d{1,6})?$/.test(amount.trim()) && Number(amount) > 0;
   const busy = step !== null || sent !== null;
@@ -195,7 +199,7 @@ export function EvmStellarPanel({
         to: destId,
         amount: amount.trim(),
         sender: from,
-        recipient: recipient.trim(),
+        recipient: sui ? suiName.address : recipient.trim(),
         ...(quote ? { maxTotalFee: quote.fees.total } : {}),
       });
       let burn: Hex | null = null;
@@ -346,15 +350,15 @@ export function EvmStellarPanel({
           to
             ? `Any ${to.name} address. Check it carefully: a CCTP transfer cannot be reversed.`
             : sui
-              ? "A Sui wallet address: 0x and 64 characters. Not an EVM address: a CCTP transfer cannot be reversed."
+              ? "A Sui address (0x and 64 characters) or a .sui name. Not an EVM address: a CCTP transfer cannot be reversed."
               : stellarRecipientHint(recipient)
         }
         error={
-          recipient.trim() !== "" && !recipientOk
+          recipient.trim() !== "" && !recipientOk && !suiName.name
             ? to
               ? `That is not a valid ${to.name} address.`
               : sui
-                ? "That is not a Sui address (0x and 64 characters)."
+                ? "That is not a Sui address (0x and 64 characters) or a .sui name."
                 : STELLAR_RECIPIENT_INVALID
             : null
         }
@@ -365,12 +369,20 @@ export function EvmStellarPanel({
           spellCheck={false}
           value={recipient}
           onChange={(e) => setRecipient(e.target.value)}
-          placeholder={to || sui ? "0x…" : STELLAR_RECIPIENT_PLACEHOLDER}
+          placeholder={sui ? "0x… or name.sui" : to ? "0x…" : STELLAR_RECIPIENT_PLACEHOLDER}
           className="h-12 font-mono text-xs"
-          invalid={recipient.trim() !== "" && !recipientOk}
+          invalid={recipient.trim() !== "" && !recipientOk && !suiName.resolving}
           disabled={busy}
         />
       </Field>
+
+      <SuiNameStatus sui={suiName} />
+      {suiName.name && recipientOk && (
+        <p className="text-xs leading-relaxed text-bone/45">
+          {suiName.name} points to{" "}
+          <span className="tabular break-all font-mono text-bone/70">{suiName.address}</span>
+        </p>
+      )}
 
       {quoteError && amountOk && (
         <Notice tone="alarm" title="Cannot price this">

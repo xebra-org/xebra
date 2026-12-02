@@ -12,6 +12,7 @@ import type {
 import type { AptosBuildAnswer } from "../aptos/build";
 import type { AptosDestination } from "../aptos/config";
 import type { WrapperSettings } from "../evm-wrapper";
+import type { SuiNameResult } from "../suins";
 
 /**
  * Everything the service layer reads from the outside world. The real wiring is
@@ -163,6 +164,8 @@ export interface HyperliquidDeps {
 }
 
 export interface BuildDeps {
+  /** Where a SuiNS name points on mainnet. */
+  suiName(name: string): Promise<SuiNameResult>;
   /** The Soroban RPC builds simulate against, and the wrapper they call. */
   stellarRpc(): StellarBuildRpc;
   stellarWrapper: { wrapperContractId: string; networkPassphrase: string } | null;

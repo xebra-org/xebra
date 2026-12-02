@@ -210,7 +210,7 @@ export const TransferRequestSchema = z
     sender: z.string().min(1).max(128).meta({ description: "The address that signs and pays." }),
     recipient: z.string().min(1).max(128).meta({
       description:
-        "Who receives, on the destination. On Stellar: a G... account, or a muxed M... address (an exchange deposit address), whose G... account must hold a USDC trustline.",
+        "Who receives, on the destination. On Stellar: a G... account, or a muxed M... address (an exchange deposit address), whose G... account must hold a USDC trustline. On Sui: a 0x address or a SuiNS name (alice.sui), answered with `resolvedRecipient`.",
     }),
     speed: SpeedSchema.optional(),
     maxTotalFee: AmountOutSchema.optional().meta({
@@ -226,7 +226,17 @@ export const TransferRequestSchema = z
   .meta({ id: "TransferRequest" });
 
 export const TransferBuildSchema = z
-  .object({ quote: QuoteSchema, steps: z.array(TransferStepSchema).min(1) })
+  .object({
+    quote: QuoteSchema,
+    steps: z.array(TransferStepSchema).min(1),
+    resolvedRecipient: z
+      .object({ name: z.string(), address: z.string().regex(/^0x[0-9a-f]{64}$/) })
+      .optional()
+      .meta({
+        description:
+          "Present when `recipient` was a SuiNS name: the address the transaction pays. Show it to your user before they sign.",
+      }),
+  })
   .meta({ id: "TransferBuild" });
 
 export const TransferStatusSchema = z

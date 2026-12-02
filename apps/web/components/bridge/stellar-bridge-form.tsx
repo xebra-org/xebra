@@ -60,12 +60,14 @@ import { CopyButton, SubmittedNotice } from "./receipt";
 import {
   ArcRecipientPanel,
   RecipientPanel,
+  SuiNameStatus,
   SuiRecipientPanel,
   UseMyWallet,
 } from "./recipient-panels";
 import { RouteTrack } from "./route-track";
 import { QuotePanel } from "./stellar-quote-panel";
 import { useBeneficiaries } from "./use-beneficiaries";
+import { useSuiRecipient } from "./use-sui-name";
 
 /**
  * One job: move USDC from Stellar to Solana or an EVM chain over Circle's CCTP, through Xebra's
@@ -546,7 +548,10 @@ export function StellarBridgeForm({
     }
   }, [amountInput]);
 
-  const destinationCheck = useMemo(() => dest.checkAddress(destination), [dest, destination]);
+  // A Sui recipient may be a SuiNS name. `target` is what gets checked, shown, signed and saved.
+  const sui = useSuiRecipient(destination, destId === "sui");
+  const target = sui.name ? sui.address : destination;
+  const destinationCheck = useMemo(() => dest.checkAddress(target), [dest, target]);
 
   /**
    * Whether the destination has no USDC account yet.
@@ -1103,7 +1108,7 @@ export function StellarBridgeForm({
         rememberStellarTransfer({
           tx: hash,
           to: destId,
-          recipient: destination.trim(),
+          recipient: target.trim(),
           at: Date.now(),
           ...(maxTimeMs === undefined ? {} : { deadlineMs: maxTimeMs }),
           ...(relayed ? { relayed: true } : {}),
@@ -1278,7 +1283,7 @@ export function StellarBridgeForm({
               setDestination(e.target.value);
               setSubmitError(null);
             }}
-            placeholder={dest.addressPlaceholder}
+            placeholder={destId === "sui" ? "0x… or name.sui" : dest.addressPlaceholder}
             invalid={Boolean(destinationCheck.error)}
             aria-invalid={destinationCheck.error ? "true" : undefined}
             aria-describedby={destinationCheck.error ? "destination-error" : "destination-hint"}
@@ -1304,9 +1309,12 @@ export function StellarBridgeForm({
           />
         )}
 
+        <SuiNameStatus sui={sui} />
+
         {dest.claimOnly ? (
           <SuiRecipientPanel
-            address={destination.trim()}
+            address={target.trim()}
+            name={sui.name}
             valid={destinationCheck.ok}
             {...(suiRelayOffered
               ? {

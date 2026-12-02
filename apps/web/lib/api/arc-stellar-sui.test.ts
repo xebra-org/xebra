@@ -27,6 +27,7 @@ import {
   deps,
 } from "./fakes";
 import { createService } from "./service";
+import { buildToWire } from "./wire";
 
 /**
  * Arc to Stellar and Arc to Sui: two routes Circle does not deliver, completed by Xebra's relayers.
@@ -517,5 +518,40 @@ describe("Stellar to Sui", () => {
     );
     const { steps } = await s.buildClaim({ chain: "stellar", tx: STELLAR_TX, payer: SUI_SENDER });
     expect(steps[0]?.chain).toBe("sui");
+  });
+});
+
+describe("a SuiNS name as the recipient", () => {
+  const request = {
+    from: "arc",
+    to: "sui",
+    amount: 5_000_000n,
+    sender: EVM_SENDER,
+    recipient: "Alice.sui",
+  } as const;
+
+  it("burns to the address the name points to, and says which", async () => {
+    const suiName = vi.fn(async () => ({ status: "found" as const, address: SUI_RECIPIENT }));
+    const named = await svc({}, { suiName }).buildTransfer(request);
+    const direct = await svc().buildTransfer({ ...request, recipient: SUI_RECIPIENT });
+
+    expect(suiName).toHaveBeenCalledWith("alice.sui");
+    expect(named.steps).toEqual(direct.steps);
+    expect(named.resolvedRecipient).toEqual({ name: "alice.sui", address: SUI_RECIPIENT });
+    expect(direct).not.toHaveProperty("resolvedRecipient");
+    expect(buildToWire(named).resolvedRecipient).toEqual(named.resolvedRecipient);
+  });
+
+  it.each([
+    ["not_found", "invalid_recipient"],
+    ["no_address", "invalid_recipient"],
+    ["expired", "invalid_recipient"],
+    ["unavailable", "upstream_unavailable"],
+  ] as const)("builds nothing when the name is %s", async (status, code) => {
+    const err = await refusal(
+      svc({}, { suiName: async () => ({ status }) }).buildTransfer(request),
+    );
+    expect(err.code).toBe(code);
+    expect(err.message).toContain("alice.sui");
   });
 });

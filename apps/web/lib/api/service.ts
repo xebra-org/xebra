@@ -71,6 +71,7 @@ import {
   stellarRecipientProblem,
 } from "../stellar-recipient";
 import { SUI_CCTP_DOMAIN } from "../sui-stellar/config";
+import { readSuiName, suiNameProblem } from "../suins";
 import type { Deps, StellarRoutes } from "./deps";
 import { ApiError } from "./errors";
 
@@ -1548,6 +1549,18 @@ export function createService(deps: Deps, now: () => number = Date.now) {
     return (await solanaRecipient(recipient)).opensAccount;
   }
 
+  /** The address behind a SuiNS name, or a refusal: nothing is built for a name in doubt. */
+  async function suiNameAddress(name: string): Promise<string> {
+    const b = deps.build;
+    if (!b) throw new Error("suiNameAddress needs the build dependencies");
+    const found = await upstream("The Sui node", () => b.suiName(name));
+    if (found.status === "found") return found.address;
+    throw new ApiError(
+      found.status === "unavailable" ? "upstream_unavailable" : "invalid_recipient",
+      suiNameProblem(found.status, name),
+    );
+  }
+
   /**
    * Prices the transfer for this sender and recipient, checks what can be checked before anyone
    * signs (addresses, the recipient's account, the sender's balance), and returns the unsigned
@@ -1566,7 +1579,17 @@ export function createService(deps: Deps, now: () => number = Date.now) {
     pricing?: Pricing;
     /** From Hyperliquid: the chain the signing wallet is on. Default Arbitrum (42161). */
     signatureChainId?: number | undefined;
-  }): Promise<{ quote: Quote; steps: TransferStep[] }> {
+  }): Promise<{
+    quote: Quote;
+    steps: TransferStep[];
+    resolvedRecipient?: { name: string; address: string };
+  }> {
+    const name = r.to === "sui" ? readSuiName(r.recipient) : null;
+    if (name) {
+      const address = await suiNameAddress(name);
+      const built = await buildTransfer({ ...r, recipient: address });
+      return { ...built, resolvedRecipient: { name, address } };
+    }
     const b = deps.build;
     if (!b) throw new Error("buildTransfer needs the build dependencies");
     const sender = r.sender.trim();
@@ -1599,7 +1622,7 @@ export function createService(deps: Deps, now: () => number = Date.now) {
       if (!SUI_ADDRESS.test(recipient) || /^0x0+$/.test(recipient)) {
         throw new ApiError(
           "invalid_recipient",
-          "The recipient must be a Sui address: 0x followed by 64 hex characters.",
+          "The recipient must be a Sui address (0x followed by 64 hex characters) or a SuiNS name.",
         );
       }
       // What the Stellar wrapper signs as `mint_recipient`; an EVM burn takes the hex itself.
