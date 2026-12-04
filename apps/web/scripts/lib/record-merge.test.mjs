@@ -101,3 +101,82 @@ describe("merging the record's rows", () => {
     });
   });
 });
+
+describe("an EVM transfer into Stellar found twice", () => {
+  const payer = "4786d9b21d9fdab3d02634d3390232a42145d037";
+  const mint = row({
+    id: "stellar-mint:m1",
+    source: "monad",
+    proof: "relayed",
+    sourceTx: "m1",
+    deliveryTx: "m1",
+    sender: `0x000000000000000000000000${payer}`,
+    domain: 27,
+    amount: 2499.74,
+    xebraFee: null,
+    at: "2026-12-04T08:50:34Z",
+  });
+  const fee = row({
+    id: "monad:0xfee:3",
+    source: "monad",
+    proof: "fee-payment",
+    sourceTx: "0xburn",
+    feeTx: "0xfee",
+    sender: `0x${payer}`,
+    domain: 27,
+    amount: 2499.74,
+    xebraFee: 0.26,
+    at: "2026-12-04T08:50:23Z",
+  });
+
+  it("is one row with the burn, the mint and the fee, whichever was read first", () => {
+    for (const rows of [
+      [mint, fee],
+      [fee, mint],
+    ]) {
+      const out = mergeRows(rows, DOMAINS);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toMatchObject({
+        sourceTx: "0xburn",
+        deliveryTx: "m1",
+        feeTx: "0xfee",
+        xebraFee: 0.26,
+        amount: 2499.74,
+      });
+      expect(totalsOf(out).usdcSent).toBe(2499.74);
+      // Read again with the same rows: nothing comes back twice.
+      expect(mergeRows([...out, fee], DOMAINS)).toHaveLength(1);
+    }
+  });
+
+  it("joins two equal transfers each to its own mint", () => {
+    const later = (t, over) => ({ ...t, ...over });
+    const out = mergeRows(
+      [
+        mint,
+        later(mint, {
+          id: "stellar-mint:m2",
+          sourceTx: "m2",
+          deliveryTx: "m2",
+          at: "2026-12-04T09:10:11Z",
+        }),
+        fee,
+        later(fee, {
+          id: "monad:0xfee2:3",
+          sourceTx: "0xburn2",
+          feeTx: "0xfee2",
+          at: "2026-12-04T09:10:00Z",
+        }),
+      ],
+      DOMAINS,
+    );
+    expect(out.map((t) => [t.deliveryTx, t.sourceTx])).toEqual([
+      ["m2", "0xburn2"],
+      ["m1", "0xburn"],
+    ]);
+  });
+
+  it("does not join another payer's mint", () => {
+    expect(mergeRows([{ ...mint, sender: `0x${"1".repeat(40)}` }, fee], DOMAINS)).toHaveLength(2);
+  });
+});

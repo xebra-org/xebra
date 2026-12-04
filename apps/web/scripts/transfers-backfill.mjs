@@ -97,6 +97,16 @@ for (let depth = 0; depth <= DEPTH && frontier.length; depth++) {
   frontier = next;
 }
 
+/**
+ * Rows written by hand: transfers the live readers have already passed. Kept when this file is
+ * written again.
+ */
+let kept = [];
+try {
+  kept = JSON.parse(readFileSync(OUT, "utf8")).transfers.filter((t) => t.note && t.feeTx);
+} catch {}
+for (const row of kept) rows.set(row.id, row);
+
 for (const item of LISTED) {
   const row = await listedTransfer(item);
   rows.set(row.id, row);
