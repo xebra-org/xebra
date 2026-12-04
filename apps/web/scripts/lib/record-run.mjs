@@ -47,7 +47,7 @@ export function feeAddressesFor(family, configured, warn = () => {}) {
 }
 
 export const RECORD_ABOUT =
-  "Every Xebra transfer found on chain: Stellar and Arc from Xebra's contract events; transfers into Stellar from the mints Xebra's relayer signed; Solana and Sui from Xebra's fee paid in the burn's own transaction; Aptos and other EVM chains from payments into Xebra's fee address (tagged with Xebra's ERC-8021 code on EVM); and early transfers from before those existed, checked against Circle's record. Each row links to its transaction. Kept by Xebra's scheduled job (apps/web/scripts/lib/record-run.mjs).";
+  "Every Xebra transfer found on chain: Stellar and Arc from Xebra's contract events; transfers into Stellar from the mints Xebra's relayer signed; Solana and Sui from Xebra's fee paid in the burn's own transaction; Aptos and other EVM chains from payments into Xebra's fee address (tagged with Xebra's ERC-8021 code on EVM, and joined to the burn they paid for); and early transfers from before those existed, checked against Circle's record. Each row links to its transaction. Kept by Xebra's scheduled job (apps/web/scripts/lib/record-run.mjs).";
 
 /**
  * @param {object} opts
@@ -101,7 +101,16 @@ export async function runRecord({
       );
     });
     try {
-      const { found, cursor, gap } = await Promise.race([read(cursors[name]), timeout]);
+      // A reader that can stop part way is told when, with time left to answer.
+      const until = Date.now() + budget * 0.75;
+      const { found, cursor, gap, behind } = await Promise.race([
+        read(cursors[name], { until }),
+        timeout,
+      ]);
+      if (behind) {
+        errors.push({ source: name, at: new Date().toISOString(), message: behind });
+        warn(`${name}: ${behind}`);
+      }
       for (const t of found) known.set(t.id, t);
       if (gap) {
         gaps.push({ source: name, ...gap });
@@ -140,8 +149,8 @@ export async function runRecord({
   // they are read side by side.
   await Promise.all(
     Object.values(EVM_CHAINS).map((chain) =>
-      source(`evm:${chain.id}`, (c) =>
-        evmFeeTransfers(chain, FEE.evm, c ? BigInt(c) : undefined, isXebraTagged),
+      source(`evm:${chain.id}`, (c, limit) =>
+        evmFeeTransfers(chain, FEE.evm, c ? BigInt(c) : undefined, isXebraTagged, limit),
       ),
     ),
   );

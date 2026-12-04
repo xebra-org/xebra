@@ -16,7 +16,7 @@
 import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { PublicKey, VersionedTransaction } from "@solana/web3.js";
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
-import { EVM_CHAINS } from "@xebra/sdk/core";
+import { EVM_CHAINS, attributionSuffix } from "@xebra/sdk/core";
 import { decodeEventLog, parseAbiItem, toEventSelector } from "viem";
 
 // Node gives each address 250 ms before trying the next; on a slow link that fails hosts that work.
@@ -739,59 +739,230 @@ export async function aptosFeeTransfers(feeAddress, afterVersion) {
 }
 
 /**
- * Xebra's fee payments on one EVM chain: USDC `Transfer` logs into a fee address (one or several),
- * each checked for Xebra's ERC-8021 tag. With no cursor, starts at the latest block: on 26 Nov 2026
- * neither fee address had ever received USDC or sent a transaction on any chain (balance and nonce
- * zero), so there is no earlier history to read.
+ * Where each EVM chain's logs are read from first, before the chain table's own endpoint. Probed on
+ * 4 Dec 2026 with a stretch the record was behind on: Optimism's table endpoint refuses older blocks,
+ * Base's and XDC's rate-limit, and Avalanche's serves only 100 blocks a call.
  */
-export async function evmFeeTransfers(chain, feeAddresses, fromBlock, isXebraTagged) {
-  const latest = BigInt(await rpc(chain.rpcUrl, "eth_blockNumber", []));
-  let a = fromBlock ?? latest;
-  let span = 2_000n;
-  const to = [feeAddresses].flat().map((f) => `0x${f.slice(2).toLowerCase().padStart(64, "0")}`);
-  const found = [];
-  while (a <= latest) {
-    const b = a + span - 1n < latest ? a + span - 1n : latest;
-    let logs;
-    try {
-      logs = await rpc(chain.rpcUrl, "eth_getLogs", [
-        {
-          address: chain.usdcAddress,
-          topics: [TRANSFER_TOPIC, null, to],
-          fromBlock: `0x${a.toString(16)}`,
-          toBlock: `0x${b.toString(16)}`,
-        },
-      ]);
-    } catch (e) {
-      // Public RPCs cap the range differently; narrow it rather than give up.
-      if (span > 100n && /range|limit|too many|exceed/i.test(String(e.message))) {
-        span /= 2n;
-        continue;
+const EVM_LOG_RPCS = {
+  hyperevm: ["https://rpc.hypurrscan.io"],
+  avalanche: ["https://avalanche-c-chain-rpc.publicnode.com"],
+  base: ["https://base-rpc.publicnode.com"],
+  optimism: ["https://mainnet.optimism.io"],
+  xdc: ["https://xdc.drpc.org", "https://erpc.xinfin.network", "https://rpc.xinfin.network"],
+};
+/** Block spans tried for `eth_getLogs`, widest first: endpoints cap the range differently. */
+const LOG_SPANS = [2_000n, 1_000n, 500n, 100n, 50n];
+/**
+ * Windows read at once where an endpoint serves 100 blocks a call or fewer: those cannot catch up one
+ * at a time. Wider ones are read singly, as their endpoints rate-limit a burst (HyperEVM, XDC).
+ */
+const LOG_PARALLEL = 4;
+/** How far before a fee payment its burn is looked for: the page asks for both within seconds. */
+const BURN_LOOKBACK_BLOCKS = 5_000n;
+const BURN_LOOKBACK_SECONDS = 15 * 60;
+const DEPOSIT_FOR_BURN = parseAbiItem(
+  "event DepositForBurn(address indexed burnToken, uint256 amount, address indexed depositor, bytes32 mintRecipient, uint32 destinationDomain, bytes32 destinationTokenMessenger, bytes32 destinationCaller, uint256 maxFee, uint32 indexed minFinalityThreshold, bytes hookData)",
+);
+const topicOf = (address) => `0x${address.slice(2).toLowerCase().padStart(64, "0")}`;
+/**
+ * Whether a call carries Xebra's tag. A smart-account wallet wraps the call the site built, so the
+ * tag can sit inside the calldata rather than at its end.
+ */
+const carriesTag = (input, isXebraTagged) =>
+  isXebraTagged(input) || input.toLowerCase().includes(attributionSuffix());
+/**
+ * Whether a payment is Xebra's fee on a burn: 0.01 USDC plus 0.01% of the amount, either of what
+ * was typed (burn plus fee) or of the burn alone where the fee is paid on top. In USDC units.
+ */
+const isFeeFor = (fee, burned) =>
+  [burned + fee, burned].some((amount) => {
+    const off = fee - (10_000n + amount / 10_000n);
+    return off >= -2n && off <= 2n;
+  });
+/** An endpoint saying the window is too wide, as opposed to one saying "slow down". */
+const isRangeError = (e) => {
+  const message = String(e?.message ?? e);
+  return !/rate|request limit/i.test(message) && /range|too many|exceed|limited to/i.test(message);
+};
+
+/** One chain's endpoints, remembering the one that last answered. */
+function endpoints(chain) {
+  const urls = [...new Set([...(EVM_LOG_RPCS[chain.id] ?? []), chain.rpcUrl])];
+  let preferred = 0;
+  return async (method, params) => {
+    let failure;
+    for (let i = 0; i < urls.length; i++) {
+      const at = (preferred + i) % urls.length;
+      try {
+        const result = await rpc(urls[at], method, params);
+        preferred = at;
+        return result;
+      } catch (e) {
+        // A window too wide is for the caller to narrow, not for the next endpoint to answer.
+        if (method === "eth_getLogs" && isRangeError(e)) {
+          preferred = at;
+          throw e;
+        }
+        failure = e;
       }
-      throw e;
     }
-    for (const log of logs) {
-      // The Arc contract paying out its own fees to the same address is not a transfer.
-      if (`0x${log.topics[1].slice(-40)}`.toLowerCase() === ARC_WRAPPER.toLowerCase()) continue;
-      const tx = await rpc(chain.rpcUrl, "eth_getTransactionByHash", [log.transactionHash]);
-      const block = await rpc(chain.rpcUrl, "eth_getBlockByNumber", [log.blockNumber, false]);
-      found.push({
-        id: `${chain.id}:${log.transactionHash}:${Number(BigInt(log.logIndex))}`,
-        source: chain.id,
-        proof: "fee-payment",
-        tagged: isXebraTagged(tx?.input ?? "0x"),
-        sourceTx: log.transactionHash,
-        sourceTxUrl: `${chain.explorerUrl}/tx/${log.transactionHash}`,
-        at: new Date(Number(BigInt(block.timestamp)) * 1000).toISOString(),
-        sender: `0x${log.topics[1].slice(-40)}`,
-        domain: null,
-        amount: null,
-        xebraFee: usdc(BigInt(log.data)),
-        circleFee: null,
-      });
+    throw failure;
+  };
+}
+
+const blockSeconds = async (call, number) =>
+  Number(BigInt((await call("eth_getBlockByNumber", [number, false])).timestamp));
+
+/**
+ * The CCTP burn a fee payment belongs to: the payer's last `DepositForBurn` of USDC before it, in
+ * the quarter hour before, which either carries Xebra's tag or is one this payment is exactly the
+ * fee for. Null when there is none (a fee paid some other way stays a bare payment). Throws when the
+ * chain cannot be read, so the stretch is read again rather than recorded without its transfer.
+ */
+async function burnBehind(chain, call, fee, span, isXebraTagged) {
+  const feeBlock = BigInt(fee.blockNumber);
+  const feeIndex = Number(BigInt(fee.logIndex));
+  const topics = [toEventSelector(DEPOSIT_FOR_BURN), topicOf(chain.usdcAddress), fee.topics[1]];
+  const floor = feeBlock > BURN_LOOKBACK_BLOCKS ? feeBlock - BURN_LOOKBACK_BLOCKS : 0n;
+  for (let to = feeBlock; to >= floor; to -= span) {
+    const from = to - span + 1n > floor ? to - span + 1n : floor;
+    const logs = await call("eth_getLogs", [
+      {
+        address: chain.tokenMessengerAddress,
+        topics,
+        fromBlock: `0x${from.toString(16)}`,
+        toBlock: `0x${to.toString(16)}`,
+      },
+    ]);
+    const before = logs.filter(
+      (l) => BigInt(l.blockNumber) < feeBlock || Number(BigInt(l.logIndex)) < feeIndex,
+    );
+    const log = before.at(-1);
+    if (!log) continue;
+    const [burnAt, feeAt] = [
+      await blockSeconds(call, log.blockNumber),
+      await blockSeconds(call, fee.blockNumber),
+    ];
+    if (feeAt - burnAt > BURN_LOOKBACK_SECONDS) return null;
+    const { args } = decodeEventLog({
+      abi: [DEPOSIT_FOR_BURN],
+      data: log.data,
+      topics: log.topics,
+    });
+    if (!isFeeFor(BigInt(fee.data), args.amount)) {
+      const tx = await call("eth_getTransactionByHash", [log.transactionHash]);
+      if (!carriesTag(tx?.input ?? "0x", isXebraTagged)) return null;
     }
-    a = b + 1n;
-    await sleep(150);
+    return {
+      tx: log.transactionHash,
+      at: new Date(burnAt * 1000).toISOString(),
+      amount: usdc(args.amount),
+      domain: Number(args.destinationDomain),
+    };
   }
-  return { found, cursor: latest + 1n };
+  return null;
+}
+
+/** The record's rows for one window's fee payments. */
+async function feeRows(chain, call, logs, span, isXebraTagged) {
+  const rows = [];
+  for (const log of logs) {
+    // The Arc contract paying out its own fees to the same address is not a transfer.
+    if (`0x${log.topics[1].slice(-40)}`.toLowerCase() === ARC_WRAPPER.toLowerCase()) continue;
+    const tx = await call("eth_getTransactionByHash", [log.transactionHash]);
+    const tagged = carriesTag(tx?.input ?? "0x", isXebraTagged);
+    const burn = await burnBehind(chain, call, log, span, isXebraTagged);
+    const at = burn
+      ? burn.at
+      : new Date((await blockSeconds(call, log.blockNumber)) * 1000).toISOString();
+    const sourceTx = burn ? burn.tx : log.transactionHash;
+    rows.push({
+      id: `${chain.id}:${log.transactionHash}:${Number(BigInt(log.logIndex))}`,
+      source: chain.id,
+      proof: "fee-payment",
+      tagged,
+      sourceTx,
+      sourceTxUrl: `${chain.explorerUrl}/tx/${sourceTx}`,
+      feeTx: log.transactionHash,
+      at,
+      sender: `0x${log.topics[1].slice(-40)}`,
+      domain: burn ? burn.domain : null,
+      amount: burn ? burn.amount : null,
+      xebraFee: usdc(BigInt(log.data)),
+      circleFee: null,
+    });
+  }
+  return rows;
+}
+
+/**
+ * Xebra's fee payments on one EVM chain: USDC `Transfer` logs into a fee address (one or several),
+ * each checked for Xebra's ERC-8021 tag (anywhere in the call) and joined to the burn it paid for. With no cursor, starts
+ * at the latest block.
+ *
+ * Stops at `until` (a time in ms), or at the first window that cannot be read, and returns what it
+ * has with the cursor at the first block not read, so a long backlog is worked off over several
+ * runs. `behind` says why it stopped short. Throws only when nothing at all could be read.
+ */
+export async function evmFeeTransfers(
+  chain,
+  feeAddresses,
+  fromBlock,
+  isXebraTagged,
+  { until = Number.POSITIVE_INFINITY, pause = 150 } = {},
+) {
+  const call = endpoints(chain);
+  const latest = BigInt(await call("eth_blockNumber", []));
+  const start = fromBlock ?? latest;
+  const to = [feeAddresses].flat().map(topicOf);
+  const found = [];
+  let a = start;
+  let width = 0; // index into LOG_SPANS
+  let failure = null;
+  while (a <= latest && Date.now() < until && !failure) {
+    const span = LOG_SPANS[width];
+    const windows = [];
+    for (
+      let from = a;
+      from <= latest && windows.length < (span <= 100n ? LOG_PARALLEL : 1);
+      from += span
+    ) {
+      windows.push([from, from + span - 1n < latest ? from + span - 1n : latest]);
+    }
+    const answers = await Promise.allSettled(
+      windows.map(([from, end]) =>
+        call("eth_getLogs", [
+          {
+            address: chain.usdcAddress,
+            topics: [TRANSFER_TOPIC, null, to],
+            fromBlock: `0x${from.toString(16)}`,
+            toBlock: `0x${end.toString(16)}`,
+          },
+        ]),
+      ),
+    );
+    // Only an unbroken run of windows from the cursor counts: nothing after a failure is skipped.
+    for (let i = 0; i < windows.length; i++) {
+      const answer = answers[i];
+      if (answer.status === "rejected") {
+        if (isRangeError(answer.reason) && width < LOG_SPANS.length - 1) width += 1;
+        else failure = answer.reason;
+        break;
+      }
+      try {
+        found.push(...(await feeRows(chain, call, answer.value, span, isXebraTagged)));
+      } catch (e) {
+        failure = e;
+        break;
+      }
+      a = windows[i][1] + 1n;
+    }
+    if (pause) await sleep(pause);
+  }
+  if (failure && a === start) throw failure;
+  const behind =
+    a <= latest
+      ? `read up to block ${a - 1n} of ${latest}; ${failure ? failure.message : "out of time"}`
+      : null;
+  return { found, cursor: a, ...(behind ? { behind } : {}) };
 }

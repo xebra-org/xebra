@@ -7,6 +7,46 @@
 export const STRENGTH = { contract: 5, "fee-in-burn": 4, relayed: 3, "fee-payment": 2, listed: 1 };
 
 /**
+ * A transfer from an EVM chain into Stellar is found twice with no transaction in common: the mint
+ * Xebra's relayer signed, and the fee paid on the source chain beside the burn. They are one when
+ * the chain, the payer and the amount agree and the mint follows the burn within six hours; the
+ * relayed row keeps its mint and takes the burn and the fee.
+ */
+function joinFeesToMints(rows) {
+  const account = (s) =>
+    String(s ?? "")
+      .slice(-40)
+      .toLowerCase();
+  const out = [...rows];
+  const isFee = (t) => t.proof === "fee-payment" && t.domain === 27 && t.feeTx;
+  const isOpenMint = (t) => t.proof === "relayed" && t.deliveryTx && !t.feeTx;
+  for (const fee of out.filter(isFee).sort((a, b) => a.at.localeCompare(b.at))) {
+    let best = -1;
+    let bestGap = Number.POSITIVE_INFINITY;
+    out.forEach((t, i) => {
+      if (!isOpenMint(t) || t.source !== fee.source || t.amount !== fee.amount) return;
+      if (account(t.sender) !== account(fee.sender)) return;
+      const gap = Date.parse(t.at) - Date.parse(fee.at);
+      if (gap >= -60_000 && gap <= 6 * 3_600_000 && Math.abs(gap) < bestGap) {
+        best = i;
+        bestGap = Math.abs(gap);
+      }
+    });
+    if (best === -1) continue;
+    out[best] = {
+      ...out[best],
+      sourceTx: fee.sourceTx,
+      sourceTxUrl: fee.sourceTxUrl,
+      feeTx: fee.feeTx,
+      xebraFee: fee.xebraFee,
+      at: fee.at,
+    };
+    out.splice(out.indexOf(fee), 1);
+  }
+  return out;
+}
+
+/**
  * One row per transfer, newest first. The same transfer can come from two places (a backfill row
  * and a live one, or a relayed mint and a listed burn): rows that share an id, a burn transaction
  * or a mint transaction are one. Each row gets `to`, the destination's name from `domains`, and an
@@ -16,7 +56,7 @@ export function mergeRows(rows, domains) {
   const kept = new Map(); // id -> row
   const byKey = new Map(); // id, burn or mint transaction -> id of the kept row
   const keysOf = (t) =>
-    [t.id, t.sourceTx, t.deliveryTx].filter(Boolean).map((k) => String(k).toLowerCase());
+    [t.id, t.sourceTx, t.deliveryTx, t.feeTx].filter(Boolean).map((k) => String(k).toLowerCase());
   for (const raw of rows) {
     const t = {
       ...raw,
@@ -43,7 +83,7 @@ export function mergeRows(rows, domains) {
     kept.set(winner.id, winner);
     for (const k of [...keysOf(winner), ...(loser ? keysOf(loser) : [])]) byKey.set(k, winner.id);
   }
-  return [...kept.values()].sort((a, b) => b.at.localeCompare(a.at));
+  return joinFeesToMints([...kept.values()]).sort((a, b) => b.at.localeCompare(a.at));
 }
 
 const round = (n) => Math.round(n * 1e6) / 1e6;
