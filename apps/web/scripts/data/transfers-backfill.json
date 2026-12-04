@@ -438,6 +438,24 @@
       "amount": 8,
       "xebraFee": 0.01,
       "circleFee": 0
+    },
+    {
+      "id": "injective:0x87d8da77e29bd37bbe1409feb4b9be5bddf5925aaeb45caa6a596b8c5e1b4d12",
+      "source": "injective",
+      "proof": "fee-payment",
+      "tagged": true,
+      "sourceTx": "0x87d8da77e29bd37bbe1409feb4b9be5bddf5925aaeb45caa6a596b8c5e1b4d12",
+      "sourceTxUrl": "https://blockscout.injective.network/tx/0x87d8da77e29bd37bbe1409feb4b9be5bddf5925aaeb45caa6a596b8c5e1b4d12",
+      "feeTx": "0x07559561aa9559784b1e1ae6cf1fdb8ecec2b8418a77db4538eff3d7890425bd",
+      "deliveryTx": "0xc1facc2bae086011f0bee2d8efb1a6e9bc46fc9b6ddc95067021e7af9f112ee3",
+      "deliveryTxUrl": "https://basescan.org/tx/0xc1facc2bae086011f0bee2d8efb1a6e9bc46fc9b6ddc95067021e7af9f112ee3",
+      "at": "2026-11-27T10:02:38.000Z",
+      "sender": "0x13e6f9ad5e9a2ac65b65421b7af074b3159f6ca9",
+      "domain": 6,
+      "amount": 18.408158,
+      "xebraFee": 0.011842,
+      "circleFee": 0.058768,
+      "note": "Paid before the record began reading EVM chains; added by hand from both chains and Circle's record."
     }
   ]
 }

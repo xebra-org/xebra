@@ -70,3 +70,37 @@ describe("a run", () => {
     expect(warn.mock.calls.some(([m]) => String(m).includes("out of time"))).toBe(true);
   });
 });
+
+describe("a reader that stops part way", () => {
+  it("keeps what it read, moves the cursor, and says it is behind", async () => {
+    const { evmFeeTransfers } = await import("./chain-readers.mjs");
+    vi.mocked(evmFeeTransfers).mockImplementationOnce(async () => ({
+      found: [
+        {
+          id: "base:0xfee:1",
+          source: "base",
+          proof: "fee-payment",
+          sourceTx: "0xburn",
+          feeTx: "0xfee",
+          at: "2026-12-04T00:00:00Z",
+          domain: null,
+        },
+      ],
+      cursor: 500n,
+      behind: "read up to block 499 of 900; out of time",
+    }));
+    const out = await runRecord({
+      backfill: [],
+      fees: {},
+      warn: () => {},
+      log: () => {},
+      state: { cursors: { "evm:base": "100" }, transfers: [] },
+    });
+    expect(out.cursors["evm:base"]).toBe("500");
+    expect(out.transfers).toHaveLength(1);
+    expect(out.lastRunErrors).toContainEqual(
+      expect.objectContaining({ source: "evm:base", message: expect.stringContaining("499") }),
+    );
+    expect(vi.mocked(evmFeeTransfers).mock.lastCall?.[4]).toEqual({ until: expect.any(Number) });
+  });
+});
