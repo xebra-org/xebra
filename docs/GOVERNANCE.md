@@ -67,8 +67,8 @@ reads, and every other command shows the call and asks for a typed `yes`.
 ## What this doesn't cover
 
 The Iris rate counter (`apps/web/convex/`) and frontend (`apps/web`) have no on-chain governance —
-they're ordinary deployed software, changed by ordinary PRs and deploys. Until the EVM wrapper is
-deployed and switched on, the routes between Arc and the EVM chains call Circle's contracts directly,
-so there is no contract of ours there to govern. Nothing about them requires a
+they're ordinary deployed software, changed by ordinary PRs and deploys. Transfers out of EVM chains
+other than Arc, and the Arc routes that skip the wrapper, call Circle's contracts directly, so there is
+no contract of ours there to govern. Nothing about them requires a
 timelock because they hold no funds and confer no authority the contract doesn't independently
 check; the contract is the only thing here whose bugs are irreversible by design.

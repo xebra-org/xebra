@@ -159,40 +159,71 @@ Known gaps, none of which lose money silently but all worth knowing:
 
 ## Turning on the Arc wrapper
 
-Transfers out of Arc are free today: the page calls Circle directly. `XebraCctpWrapper.sol`
-(`contracts/arc-evm`) takes Stellar's fee on them (0.10%, 0.30 USDC floor, Circle's delivery fee paid
-out of it). **Deployed on Arc mainnet** on 2026-10-15 at `0x11b30470DAE40B2Fc27b7AA90dc58e6B4fE9f4c3`
-(`deployments/mainnet.json`) and pinned in `XEBRA_WRAPPERS`; steps 1–4 below are done, the page does
-not use it until step 6, and no mainnet transfer has gone through it yet. Its keys are files in
-`~/.xebra-mainnet` on the maintainer's machine, like the Stellar admin and pauser identities.
+**Done, with one gap: seven destinations are refused** (below). Transfers out of Arc go through
+`XebraCctpWrapper.sol` (`contracts/arc-evm`) on Arc mainnet,
+`0x11b30470DAE40B2Fc27b7AA90dc58e6B4fE9f4c3` (`deployments/mainnet.json`, pinned in
+`XEBRA_WRAPPERS`). The site and `/v1` are switched to it (`NEXT_PUBLIC_ARC_USE_WRAPPER=1`).
 
-What is proven: the Foundry suite (unit, fuzz, and a deploy against Circle's real Arc testnet
+Read from the chain and the live site on 2026-12-05:
+
+- **Contract.** Deployed 2026-10-14 23:52 UTC (tx
+  `0x5a3855c72d0025f0e7848e538862abf4b4fb2888434e58db79379487e212719d`). Its code hash matches the
+  record. Not paused, nothing pending.
+- **Fee.** 0.01% of the amount, at least 0.01 USDC, with Circle's delivery fee paid out of it: when
+  Circle's fee is the larger, the sender pays Circle's alone. It was 0.10% (at least 0.30) at
+  deployment, 0.05% (at least 0.10) from 2026-11-13 and the present figure from 2026-11-22.
+- **Limits.** 1 to 100 USDC per transfer. A Fast `maxFee` may exceed the delivery cap by 5 bps.
+- **Mainnet use.** One transfer so far (`seq()` is 1): 2.80 USDC from Arc to Base on 2026-11-13,
+  [`0x1b5498de…5d95`](https://explorer.arc.io/tx/0x1b5498defbccd39bf8aeafa44bd4b6906e2e3e89f3b3fbc25bb1791794a55d95),
+  forwarded by Circle
+  ([`0xb9fb6e35…c4f6`](https://basescan.org/tx/0xb9fb6e35e9300faa0a341a1f52d57de9102e313bc4f0d77f1238cd24a306c4f6)).
+  Fees at that day's rate were 0.10: 0.046172 to Xebra, still accrued in the contract, and 0.053828
+  to Circle. It is on [xebra.exchange/transfers](https://xebra.exchange/transfers).
+
+**Not through the wrapper.** Arc → Stellar and Arc → Sui
+([`arc-to-stellar-and-sui.md`](./arc-to-stellar-and-sui.md)), and Arc → Injective, Morph and Pharos,
+where the recipient claims. Those call Circle directly and take Xebra's flat fee beside the burn.
+
+**Refused today.** The wrapper lists 14 EVM destinations and Solana. The site and `/v1/routes` also
+offer Arc → Ethereum, Linea, Plume, EDGE, Cronos, Plasma and X Layer (CCTP domains 0, 11, 22, 28,
+32, 33, 37), which are not on the list, so a quote answers "Xebra's contract on Arc does not send to
+Ethereum yet." Nothing can be sent or lost on those routes. Adding them is the admin's
+`propose-domain`, 48 hours, then `commit-domain` (`scripts/arc-wrapper-admin.sh`); the wrapper holds
+one pending domain at a time. The wrapper's delivery cap cannot exceed 2 USDC.
+
+What is proven besides: the Foundry suite (unit, fuzz, and a deploy against Circle's real Arc testnet
 contracts in a fork), and on 2026-10-14 a deployment on Arc testnet
 (`0xEdf6867df28F6A5EdE4c3B701c9E9e5091FDef75`) carrying five real transfers through
 `scripts/test-arc-wrapper-testnet.sh`: Base Sepolia, OP Sepolia, Arbitrum Sepolia and Avalanche Fuji
 each received 1.70 of 2 USDC, and a brand-new Solana devnet wallet 2.70 of 3 with its USDC account
-opened by Circle. Circle executed exactly the `maxFee` the wrapper passed every time. The burn cannot
-be run in a local fork, because Arc's USDC moves through Arc-only precompiles.
+opened by Circle. Circle executed exactly the `maxFee` the wrapper passed every time. That testnet
+deployment still charges the old 0.10% (at least 0.30). The burn cannot be run in a local fork,
+because Arc's USDC moves through Arc-only precompiles.
 
 Unlike the Soroban wrapper, this one holds the principal for the length of the transaction (see "What
-is not a risk" below). In this order:
+is not a risk" below). The launch steps, kept as the record and for the next chain:
 
 1. **Two EVM keys, held by different people**, for admin and pauser (`cast wallet new`, then
-   `cast wallet import <name> --private-key …`, or a hardware wallet), and an address for fees.
-2. **A deployer** keystore holding at least 0.2 USDC on Arc mainnet. The deployment costs about 0.083
-   (4.14M gas at 20 gwei, measured on testnet); the script refuses to start with less than 0.2. Give
-   the admin and pauser a few cents each too: their calls cost 0.001–0.002 USDC.
-3. **Deploy.** `pnpm --filter @xebra/network-config build`, then
+   `cast wallet import <name> --private-key …`, or a hardware wallet), and an address for fees. On
+   mainnet the two are different addresses; who holds them cannot be read from the chain. This
+   document recorded the keys as files in `~/.xebra-mainnet` on the maintainer's machine, which has
+   not been rechecked.
+2. ~~**A deployer** keystore holding at least 0.2 USDC on Arc mainnet. The deployment costs about
+   0.083 (4.14M gas at 20 gwei, measured on testnet); the script refuses to start with less than
+   0.2. Give the admin and pauser a few cents each too: their calls cost 0.001–0.002 USDC.~~
+3. ~~**Deploy.** `pnpm --filter @xebra/network-config build`, then
    `NETWORK=mainnet ACCOUNT=<deployer> ADMIN=0x… PAUSER=0x… FEE_RECIPIENT=0x… scripts/deploy-arc-wrapper.sh`
    for the dry run, and again with `CONFIRM="deploy the arc wrapper to mainnet"`. It reads the
-   contract back and records it in `deployments/mainnet.json` under `arcWrapper`.
-4. **Pin it.** Set `XEBRA_WRAPPERS = { arc: "0x…" }` in `packages/network-config/src/evm-chains.ts`
-   and `packages/sdk/src/core/chains/evm.ts`; a test holds both to the deployment record. The address is never
-   read from the environment, because a transfer approves it for the whole amount.
-5. **Verify the source** on Arc's block explorer (`forge verify-contract`).
-6. **Switch it on and send your own transfer first.** `NEXT_PUBLIC_ARC_USE_WRAPPER=1` in Vercel, then
-   a small transfer from the live site, and `NETWORK=mainnet scripts/arc-wrapper-admin.sh status` to
-   see the fee accrue.
+   contract back and records it in `deployments/mainnet.json` under `arcWrapper`.~~
+4. ~~**Pin it.** Set `XEBRA_WRAPPERS = { arc: "0x…" }` in `packages/network-config/src/evm-chains.ts`
+   and `packages/sdk/src/core/chains/evm.ts`; a test holds both to the deployment record. The address
+   is never read from the environment, because a transfer approves it for the whole amount.~~
+5. **Verify the source** on Arc's block explorer (`forge verify-contract`). Not confirmed: Sourcify
+   has no match for the address, and the explorer was not checked.
+6. ~~**Switch it on and send your own transfer first.** `NEXT_PUBLIC_ARC_USE_WRAPPER=1` in Vercel,
+   then a small transfer from the live site, and `NETWORK=mainnet scripts/arc-wrapper-admin.sh status`
+   to see the fee accrue.~~ Done by 2026-11-13 (the transfer above; the chain does not show which
+   client sent it).
 7. **Keep `maxTransfer` at 100 USDC** through the bug bounty. Raising it is
    `scripts/arc-wrapper-admin.sh propose-params …` and a 48-hour wait.
 
