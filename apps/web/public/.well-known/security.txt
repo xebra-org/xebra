@@ -1,0 +1,6 @@
+Contact: https://github.com/xebra-org/xebra/security/advisories/new
+Contact: mailto:partners@xebra.exchange
+Policy: https://github.com/xebra-org/xebra/blob/main/SECURITY.md
+Preferred-Languages: en
+Canonical: https://xebra.exchange/.well-known/security.txt
+Expires: 2027-12-01T00:00:00Z

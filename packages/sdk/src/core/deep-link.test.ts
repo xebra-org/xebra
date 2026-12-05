@@ -38,8 +38,18 @@ describe("parseDeepLink", () => {
     expect(parseDeepLink("from=Solana&to=STELLAR")).toEqual({ from: "solana", to: "stellar" });
   });
 
-  it("takes Stellar as a destination only from Solana, and never Solana to itself", () => {
-    expect(parseDeepLink("from=base&to=stellar")).toEqual({ from: "base" });
+  it("takes Stellar and Sui from an EVM chain", () => {
+    expect(parseDeepLink("from=base&to=stellar&amount=5")).toEqual({
+      from: "base",
+      to: "stellar",
+      amount: "5",
+    });
+    expect(parseDeepLink("from=arc&to=sui")).toEqual({ from: "arc", to: "sui" });
+    expect(parseDeepLink("from=stellar&to=sui")).toEqual({ from: "stellar", to: "sui" });
+    expect(parseDeepLink("from=solana&to=sui")).toEqual({ from: "solana" });
+  });
+
+  it("takes Stellar as a destination only with a source named, and never Solana to itself", () => {
     expect(parseDeepLink("to=stellar")).toEqual({});
     expect(parseDeepLink("from=solana&to=solana")).toEqual({ from: "solana" });
   });

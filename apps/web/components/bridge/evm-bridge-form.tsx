@@ -172,20 +172,36 @@ export function EvmBridgeForm({
   const [recipientInput, setRecipientInput] = useState("");
   const book = useBeneficiaries();
 
+  // What a link wrote for Stellar or Sui, handed to their panel.
+  const [linked, setLinked] = useState<{
+    to: "stellar" | "sui";
+    amount?: string;
+    recipient?: string;
+  } | null>(null);
+
   // A link's fields go in once; a destination this source does not send to is skipped, and so are
   // the amount and recipient written for it.
   const prefillApplied = useRef(false);
   useEffect(() => {
     if (!prefill || prefillApplied.current) return;
     prefillApplied.current = true;
-    const fields = linkFields(
-      prefill,
-      destinations.map((d) => d.id),
-    );
-    if (fields.to) setDestId(fields.to);
+    const fields = linkFields(prefill, [
+      ...destinations.map((d) => d.id),
+      ...(stellarOffered ? ["stellar" as const] : []),
+      ...(suiOffered ? ["sui" as const] : []),
+    ]);
+    if (fields.to === "stellar" || fields.to === "sui") {
+      setRelayedTo(fields.to);
+      setLinked({ ...fields, to: fields.to });
+      return;
+    }
+    if (fields.to) {
+      setRelayedTo(null);
+      setDestId(fields.to);
+    }
     if (fields.amount) setAmountInput(fields.amount);
     if (fields.recipient) setRecipientInput(fields.recipient);
-  }, [prefill, destinations]);
+  }, [prefill, destinations, stellarOffered, suiOffered]);
   const [speed, setSpeed] = useState<Speed>("fast");
   const [healthState, setHealthState] = useState<{
     key: string;
@@ -692,6 +708,7 @@ export function EvmBridgeForm({
   const claimedOn =
     !relayedTo && dest.evm && CLAIM_ONLY_DOMAINS.includes(dest.cctpDomainId) ? dest.evm : null;
   if (relayedTo || claimedOn) {
+    const initial = linked && linked.to === relayedTo ? linked : null;
     return (
       <>
         <h2 id="bridge-heading" className="sr-only">
@@ -702,7 +719,9 @@ export function EvmBridgeForm({
           {sourcePicker}
           {destinationPicker}
           <EvmStellarPanel
-            key={claimedOn?.id ?? relayedTo ?? "stellar"}
+            key={`${claimedOn?.id ?? relayedTo ?? "stellar"}${initial ? "-linked" : ""}`}
+            {...(initial?.amount ? { initialAmount: initial.amount } : {})}
+            {...(initial?.recipient ? { initialRecipient: initial.recipient } : {})}
             source={source}
             to={claimedOn}
             toSui={!claimedOn && relayedTo === "sui"}

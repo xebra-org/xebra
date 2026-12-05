@@ -14,7 +14,7 @@ export const OG_PAGES: Record<string, OgText> & { home: OgText } = {
   home: {
     eyebrow: "Native USDC · Circle CCTP",
     title: "Burned here. Minted there.",
-    sub: "Native USDC between Stellar, Solana, Arc and EVM chains.",
+    sub: "Native USDC between Stellar, Sui, Solana, Aptos and EVM chains.",
   },
   "how-it-works": {
     eyebrow: "How it works",
@@ -29,7 +29,7 @@ export const OG_PAGES: Record<string, OgText> & { home: OgText } = {
   routes: {
     eyebrow: "Routes",
     title: "Every route, one page each.",
-    sub: "Stellar, Solana, Sui, Aptos, Arc and twenty-one EVM chains.",
+    sub: "Stellar, Sui, Solana, Aptos, Arc and more than twenty EVM chains.",
   },
   security: {
     eyebrow: "Security",

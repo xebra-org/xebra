@@ -40,7 +40,7 @@ export function faqFor(arcViaWrapper: boolean): Faq[] {
     },
     {
       q: "Which wallets can I use?",
-      a: "To send from Stellar, Freighter or the LOBSTR browser extension. To send from Arc, any browser EVM wallet, such as MetaMask or Rabby. To receive, you only need an address on the destination chain; connecting a wallet there just fills it in.",
+      a: "To send from Stellar, Freighter or the LOBSTR browser extension. From Arc and other EVM chains, any browser EVM wallet such as MetaMask or Rabby. From Sui, a Sui wallet such as Slush; from Solana, Phantom, Solflare or Backpack; from Aptos, Petra or Nightly. To receive, you only need an address on the destination chain; connecting a wallet there just fills it in.",
     },
     {
       q: "Is there a minimum or maximum amount?",
@@ -48,7 +48,7 @@ export function faqFor(arcViaWrapper: boolean): Faq[] {
     },
     {
       q: "Which chains does Xebra support?",
-      a: "Stellar to Solana and Arc, with more EVM chains added one at a time; Arc to Avalanche, OP Mainnet, Arbitrum, Base, Polygon, Unichain, Codex, Sonic, World Chain, Monad, Sei, XDC, HyperEVM, Ink and Solana. See [routes](/routes) for what is live.",
+      a: "Stellar, Sui, Solana, Aptos, Arc and more than twenty EVM chains, including Ethereum, Base, Arbitrum, OP Mainnet, Polygon, Avalanche and Monad. Not every pair is offered in both directions; [routes](/routes) lists exactly what is live.",
     },
     {
       q: "Why does sending to a new Solana wallet cost more?",
@@ -57,6 +57,14 @@ export function faqFor(arcViaWrapper: boolean): Faq[] {
     {
       q: "Has Xebra been audited?",
       a: "Not externally yet. The contracts are open source, transfers are capped, and the contracts can be paused instantly while any other change waits 48 hours. See [security](/security) for the details and how to report a problem.",
+    },
+    {
+      q: "Can I bridge USDC to Stellar or Sui from an EVM chain?",
+      a: "Yes, from Ethereum, Base, Arbitrum, Monad and the other EVM chains Xebra lists. Circle does not deliver into Stellar or Sui, so Xebra's relayer completes the mint after Circle attests the burn. A Stellar recipient needs a USDC trustline; a Sui recipient needs nothing. See [routes](/routes).",
+    },
+    {
+      q: "Can an AI agent or my own app use Xebra?",
+      a: "Yes. There is a public API at https://api.xebra.exchange/v1, the @xebra/sdk package on npm, and an MCP server at https://xebra.exchange/mcp. They return quotes and unsigned transactions: the owner of the wallet signs, and no key is ever given to Xebra.",
     },
     {
       q: "What is CCTP?",

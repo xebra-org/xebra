@@ -43,10 +43,10 @@ const MANY_ROUTES = hasEvmRoutes(env.evmRoutes);
 const STELLAR_DESTINATIONS =
   env.stellarSendsTo.length > 0 ? "other chains" : env.arcEnabled ? "Solana or Arc" : "Solana";
 const TITLE = MANY_ROUTES
-  ? "Xebra — native USDC between chains"
+  ? "Xebra — bridge native USDC between chains"
   : `Xebra — USDC from Stellar to ${STELLAR_DESTINATIONS}`;
 const DESCRIPTION = MANY_ROUTES
-  ? "Move native USDC between Stellar, Solana, Arc and other chains over Circle's CCTP. No wrapped assets, no custody."
+  ? "Bridge native USDC between Stellar, Sui, Solana, Aptos, Arc and EVM chains over Circle's CCTP. No wrapped assets, no custody."
   : `Move native USDC from Stellar to ${STELLAR_DESTINATIONS} over Circle's CCTP. One signature, no wrapped assets, no custody.`;
 
 export const metadata: Metadata = {
