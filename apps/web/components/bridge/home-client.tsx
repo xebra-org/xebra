@@ -445,7 +445,7 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
           </h1>
           <p className="mt-6 max-w-[36ch] text-[0.9375rem] leading-relaxed text-bone/45">
             {manyRoutes ? (
-              "Circle burns your USDC on the chain you send from and mints the same dollars on the one you send to."
+              "Xebra is a bridge for native USDC. Circle burns it on the chain you send from and mints the same dollars on the one you send to."
             ) : (
               <>
                 Circle burns your USDC on Stellar and mints the same dollars on{" "}
