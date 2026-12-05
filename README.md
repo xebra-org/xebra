@@ -17,8 +17,14 @@
 <sub>The 67-second film, looping. [Full quality, 1080p](film/xebra-film.mp4). It shows the first
 version, where a relay paid for the mint; Circle's Forwarding Service does that now.</sub>
 
-USDC from Stellar to Solana, Arc and, one by one as the wrapper commits them, twenty-one EVM chains;
-and from Arc to those twenty-one chains and Solana. All over Circle's CCTP. One asset, **mainnet only**.
+**Bridge native USDC between Stellar, Sui, Solana, Aptos, Arc and EVM chains** (Ethereum, Base,
+Arbitrum, OP Mainnet, Polygon, Avalanche, Monad and more) over Circle's CCTP. One asset, no wrapped
+token, no pool, **mainnet only**. Live routes: [xebra.exchange/routes](https://xebra.exchange/routes).
+
+For developers and AI agents: [API](https://api.xebra.exchange/v1/openapi.json),
+[`@xebra/sdk`](https://www.npmjs.com/package/@xebra/sdk), an [MCP server](https://xebra.exchange/mcp)
+and [`llms.txt`](https://xebra.exchange/llms.txt). They return unsigned transactions; Xebra never
+holds a key of yours.
 
 A user connects a Stellar wallet, enters an amount and an address on the destination chain, and signs once. A
 Soroban wrapper contract takes the fee and hands the burn to Circle, with Circle's forwarding hook,

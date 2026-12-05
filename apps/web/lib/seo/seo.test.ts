@@ -1,4 +1,10 @@
-import { ARC_PEERS, type DomainForwardConfig, EVM_ARC_PEERS, EVM_CHAINS } from "@xebra/sdk/core";
+import {
+  ARC_PEERS,
+  type DomainForwardConfig,
+  EVM_ARC_PEERS,
+  EVM_CHAINS,
+  EVM_CHAIN_IDS,
+} from "@xebra/sdk/core";
 import { describe, expect, it } from "vitest";
 import robots from "../../app/robots";
 import { buildDocs } from "./docs";
@@ -143,6 +149,29 @@ describe("the written pages", () => {
     expect(page?.markdown).toContain("USDC trustline");
   });
 
+  it("give every EVM chain a page to Stellar and to Sui, within search limits", () => {
+    const all = offeredRoutes(LIVE, {
+      ...PRODUCTION,
+      evmRoutes: { ...PRODUCTION.evmRoutes, evmToStellar: EVM_CHAIN_IDS, evmToSui: EVM_CHAIN_IDS },
+    });
+    const pages = buildDocs(all, false);
+    const images = new Set(ogImageParams().map((p) => `/og/${p.path.join("/")}`));
+    for (const id of EVM_CHAIN_IDS) {
+      for (const to of ["stellar", "sui"]) {
+        const page = pages.find((d) => d.path === `/bridge/${id}-to-${to}`);
+        expect(page, `${id}-to-${to}`).toBeDefined();
+        expect(images.has(`/og/bridge/${id}-to-${to}`)).toBe(true);
+        expect(page?.description.length, page?.path).toBeLessThanOrEqual(160);
+        expect(`${page?.title} · Xebra`.length, page?.path).toBeLessThanOrEqual(60);
+      }
+    }
+    const sui = pages.find((d) => d.path === "/bridge/base-to-sui")?.markdown;
+    expect(sui).toContain("Circle does not deliver into Sui");
+    expect(sui).toContain("any Sui address");
+    expect(sui).not.toContain("trustline");
+    expect(pages.find((d) => d.path === "/fees")?.markdown).not.toMatch(/Arc → (Sui|Stellar)/);
+  });
+
   it("are all listed in llms.txt, and all in llms-full.txt", () => {
     const index = llmsTxt(docs);
     const full = llmsFullTxt(docs);
@@ -203,5 +232,48 @@ describe("robots.txt", () => {
   it("closes everything outside production, so a preview never competes with the site", () => {
     // VERCEL_ENV is not "production" under test.
     expect(robots().rules).toEqual([{ userAgent: "*", disallow: "/" }]);
+  });
+});
+
+describe("routes from chains other than Stellar and the EVM ones", () => {
+  const routes = offeredRoutes(new Map(LIVE).set(8, cfg(0n, false)), {
+    ...PRODUCTION,
+    stellarToSui: true,
+    suiSendsTo: ["stellar", "solana", ...EVM_CHAIN_IDS],
+    solanaSendsTo: ["stellar", ...EVM_CHAIN_IDS],
+    aptosSendsTo: ["stellar", "solana", ...EVM_CHAIN_IDS],
+  });
+  const docs = buildDocs(routes, false);
+  const page = (slug: string) => docs.find((d) => d.path === `/bridge/${slug}`);
+
+  it("get a page each, with an image and within search limits", () => {
+    const images = new Set(ogImageParams().map((p) => `/og/${p.path.join("/")}`));
+    for (const r of routes) {
+      expect(candidateSlugs()).toContain(r.slug);
+      expect(images.has(`/og/bridge/${r.slug}`), r.slug).toBe(true);
+      const d = page(r.slug);
+      expect(d?.description.length, r.slug).toBeLessThanOrEqual(160);
+      expect(`${d?.title} · Xebra`.length, r.slug).toBeLessThanOrEqual(60);
+    }
+    for (const slug of ["stellar-to-sui", "sui-to-stellar", "solana-to-base", "aptos-to-stellar"]) {
+      expect(page(slug), slug).toBeDefined();
+    }
+    expect(page("sui-to-sui")).toBeUndefined();
+  });
+
+  it("name the sender's wallet and who completes the transfer", () => {
+    expect(page("sui-to-stellar")?.markdown).toContain("a Sui wallet");
+    expect(page("sui-to-stellar")?.markdown).toContain("Circle does not deliver into Stellar");
+    expect(page("solana-to-base")?.markdown).toContain("Phantom");
+    expect(page("solana-to-base")?.markdown).toContain("Quoted live before you sign");
+    expect(page("stellar-to-sui")?.markdown).toContain("pay the Sui gas");
+    expect(docs.find((d) => d.path === "/fees")?.markdown).not.toContain("| 0 USDC");
+  });
+
+  it("lists every page in llms.txt, one line per source", () => {
+    const index = llmsTxt(docs);
+    expect(index).toContain("https://xebra.exchange/bridge/sui-to-stellar.md");
+    expect(index.split("\n").filter((l) => l.startsWith("- From Sui to:"))).toHaveLength(1);
+    expect(index).toContain("https://xebra.exchange/mcp");
   });
 });

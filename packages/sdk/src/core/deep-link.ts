@@ -17,8 +17,8 @@ import { type EvmChainId, isEvmChainId } from "./chains/evm.js";
  */
 export interface DeepLink {
   from?: "stellar" | "solana" | EvmChainId;
-  /** `stellar` only with `from: "solana"`. */
-  to?: "stellar" | "solana" | EvmChainId;
+  /** `stellar` only from Solana or an EVM chain; `sui` only from Stellar or an EVM chain. */
+  to?: "stellar" | "solana" | "sui" | EvmChainId;
   /** A decimal USDC amount, at most 6 places, as typed. */
   amount?: string;
   recipient?: string;
@@ -38,7 +38,9 @@ export function parseDeepLink(search: string): DeepLink {
   else if (from) return {};
 
   const to = params.get("to")?.trim().toLowerCase() ?? "";
-  if (to === "stellar" && link.from === "solana") link.to = to;
+  const fromEvm = link.from !== undefined && isEvmChainId(link.from);
+  if (to === "stellar" && (link.from === "solana" || fromEvm)) link.to = to;
+  else if (to === "sui" && (link.from === "stellar" || fromEvm)) link.to = to;
   else if (to === "solana" && link.from !== "solana") link.to = to;
   else if (isEvmChainId(to)) link.to = to;
   else if (to) return link;
