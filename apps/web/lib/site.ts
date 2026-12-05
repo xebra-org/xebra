@@ -10,6 +10,9 @@ import type { Metadata } from "next";
 export const SITE_URL = "https://xebra.exchange";
 export const SITE_NAME = "Xebra";
 export const SITE_TAGLINE = "bridge native USDC between chains";
+/** The name people search for: other products are also called Xebra, so the home page says which. */
+export const SITE_ALTERNATE_NAMES = ["Xebra Exchange", "Xebra Bridge"];
+export const HOME_TITLE = `Xebra Exchange: ${SITE_TAGLINE}`;
 export const SITE_DESCRIPTION =
   "Bridge native USDC between Stellar, Sui, Solana, Aptos, Arc and EVM chains over Circle's CCTP. Circle burns it on one chain and mints it on the other: no wrapped token, no pool, and nobody holds your funds.";
 export const SOURCE_URL = "https://github.com/xebra-org/xebra";
@@ -61,7 +64,7 @@ export function pageMetadata({
   /** The page's Markdown copy, linked as an alternate for agents that prefer it. */
   markdownPath?: string;
 }): Metadata {
-  const fullTitle = title ? `${title} · ${SITE_NAME}` : `${SITE_NAME} — ${SITE_TAGLINE}`;
+  const fullTitle = title ? `${title} · ${SITE_NAME}` : HOME_TITLE;
   const images = [{ url: image, width: 1200, height: 630, alt: fullTitle }];
   return {
     ...(title ? { title } : {}),

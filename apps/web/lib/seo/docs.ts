@@ -1,5 +1,5 @@
 import { EVM_CHAINS, isEvmChainId } from "@xebra/sdk/core";
-import { API_URL, DOCS_URL, NPM_URL, SITE_URL } from "../site";
+import { API_URL, DOCS_URL, HOME_TITLE, NPM_URL, SITE_URL } from "../site";
 import { CONTRACTS, FEES, usdc } from "./facts";
 import { type Faq, faqFor } from "./faq";
 import { ENDPOINT_NAMES, type RouteInfo } from "./routes";
@@ -37,14 +37,14 @@ function overview(routes: RouteInfo[], arcViaWrapper: boolean): Doc {
   return {
     path: "/",
     markdownPath: md("/"),
-    title: "Xebra — bridge native USDC between chains",
+    title: HOME_TITLE,
     description:
       "Bridge native USDC between Stellar, Sui, Solana, Aptos, Arc and EVM chains over Circle's CCTP. No wrapped tokens, no custody, always claimable.",
     section: "overview",
     breadcrumb: [{ name: "Xebra", path: "/" }],
-    markdown: `# Xebra: bridge native USDC between chains
+    markdown: `# ${HOME_TITLE}
 
-Xebra moves native USDC between blockchains over Circle's Cross-Chain Transfer Protocol (CCTP). Circle burns the USDC on the chain you send from and mints the same amount of native USDC on the chain you send to. There is no wrapped token, no liquidity pool, and nobody holds your funds in between.
+Xebra Exchange (xebra.exchange) moves native USDC between blockchains over Circle's Cross-Chain Transfer Protocol (CCTP). Circle burns the USDC on the chain you send from and mints the same amount of native USDC on the chain you send to. There is no wrapped token, no liquidity pool, and nobody holds your funds in between.
 
 ## What you can do
 

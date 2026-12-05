@@ -7,6 +7,7 @@ import type { Doc } from "../../lib/seo/docs";
 import { JsonLd, articleLd, breadcrumbLd, faqLd, ogImagePath } from "../../lib/seo/json-ld";
 import { getDoc } from "../../lib/seo/live";
 import { renderMarkdown } from "../../lib/seo/markdown";
+import { isIndexedRoute } from "../../lib/seo/routes";
 import { CONTENT_UPDATED, pageMetadata } from "../../lib/site";
 import { SiteFooter } from "../site/site-footer";
 import { ContentHeader } from "../site/site-nav";
@@ -15,13 +16,16 @@ import { ContentHeader } from "../site/site-nav";
 export async function docMetadata(path: string): Promise<Metadata> {
   const doc = await getDoc(path);
   if (!doc) return {};
-  return pageMetadata({
+  const metadata = pageMetadata({
     title: doc.title,
     description: doc.description,
     path: doc.path,
     image: ogImagePath(doc.path),
     markdownPath: doc.markdownPath,
   });
+  if (!doc.route || isIndexedRoute(doc.route)) return metadata;
+  // Still followed, so the links on it are crawled.
+  return { ...metadata, robots: { index: false, follow: true } };
 }
 
 /**
