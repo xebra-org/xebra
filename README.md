@@ -32,9 +32,8 @@ in the same transaction. Circle attests the burn and its Forwarding Service mint
 paying the gas and taking its delivery fee out of ours. If a forward fails, the transfer is still
 claimable by anyone — including the user, from `/claim`.
 
-From Arc, the page calls Circle's `TokenMessengerV2` directly today: no Xebra contract and no Xebra
-fee on those routes ([below](#routes-around-arc)). Xebra's EVM fee wrapper is deployed on Arc mainnet
-and takes over when it is switched on.
+From Arc, the user approves Xebra's EVM fee wrapper and it takes the fee and burns through Circle in
+one transaction; a few Arc destinations call Circle directly instead ([below](#routes-around-arc)).
 
 The Stellar wrapper never holds a user's principal. Either the fee is taken and the burn happens in
 the same transaction, or the whole transaction reverts and the user keeps every stroop. (The EVM
@@ -119,7 +118,7 @@ EVM chain.
 | Delivery | Circle's Forwarding Service. There is no relay and no hot wallet; a failed forward is claimed by its owner at `/claim` |
 | Sui → Stellar | **Pilot, off by default.** Two real 1 USDC transfers completed on mainnet on 2026-11-06: the first with the mint submitted by hand, the second finished from the user's own Stellar wallet, paying the fee themselves (the flow the page's claim button performs; the chain cannot show which client sent it). Shown as a source on the bridge screen when switched on. Automatic completion by a relayer is not switched on. Records and transaction links in [`docs/sui.md`](./docs/sui.md#first-real-transfer-2026-11-06-finished-by-hand) |
 | Routes around Arc | Arc → 14 EVM chains and Solana are live. Proven on testnet (2026-10-14); first mainnet transfer Arc → Base on 2026-10-15. EVM chains → Arc is built and switched off |
-| Arc fee wrapper | **Deployed on Arc mainnet** — `0x11b30470DAE40B2Fc27b7AA90dc58e6B4fE9f4c3` (`deployments/mainnet.json`, `arcWrapper`), five real transfers through it on Arc testnet. Not used by the page until `NEXT_PUBLIC_ARC_USE_WRAPPER=1` ([`docs/go-live.md`](./docs/go-live.md#turning-on-the-arc-wrapper)) |
+| Arc fee wrapper | **Deployed on Arc mainnet** — `0x11b30470DAE40B2Fc27b7AA90dc58e6B4fE9f4c3` (`deployments/mainnet.json`, `arcWrapper`), in use by the site and `/v1`. One mainnet transfer so far (2.80 USDC, Arc → Base, 2026-11-13); five on Arc testnet. Arc → Ethereum, Linea, Plume, EDGE, Cronos, Plasma and X Layer are not on its list and are refused ([`docs/go-live.md`](./docs/go-live.md#turning-on-the-arc-wrapper)) |
 | Frontend | **Live** — [xebra.exchange](https://xebra.exchange/) |
 | CI | lint, typecheck, `vitest`, `cargo test` and `forge test` on every push |
 
@@ -175,19 +174,22 @@ Both are explained in [`contracts/stellar-cctp-wrapper/README.md`](./contracts/s
 ## Routes around Arc
 
 Arc sends to Avalanche, OP Mainnet, Arbitrum, Base, Polygon, Unichain, Codex, Sonic, World Chain,
-Monad, Sei, XDC, HyperEVM and Ink, and to Solana. The wallet approves Circle's `TokenMessengerV2`
-for the amount and calls `depositForBurnWithHook` with the forwarding hook, so Circle mints on the
-destination and takes its delivery fee out of the amount. There is no contract of ours in between
-today, so the bounds a wrapper would enforce are applied in the page before signing
+Monad, Sei, XDC, HyperEVM and Ink, and to Solana. The wallet approves
+`contracts/arc-evm/src/XebraCctpWrapper.sol` for the amount and calls `bridge`: Stellar's fee (0.01%,
+0.01 USDC floor, Circle's delivery fee paid out of it), 1 to 100 USDC, the per-destination caps and
+the 48-hour governance are enforced on chain, and the wrapper burns through Circle with the forwarding
+hook, so Circle mints on the destination. The page applies its own bounds before signing too
 (`packages/sdk/src/core/fees/evm.ts`), and every constant is pinned in
-`packages/network-config/src/evm-chains.ts` and re-read from the chains by `pnpm check:evm`.
+`packages/network-config/src/evm-chains.ts` and re-read from the chains by `pnpm check:evm`. The
+wrapper is on Arc mainnet, pinned in `XEBRA_WRAPPERS` and switched on by
+`NEXT_PUBLIC_ARC_USE_WRAPPER=1`. Other source chains, and a build without that flag, call Circle's
+`TokenMessengerV2` directly.
 
-`contracts/arc-evm/src/XebraCctpWrapper.sol` changes that: Stellar's fee (0.01%, 0.01 USDC floor,
-Circle's delivery fee paid out of it), the same caps and the same 48-hour governance, enforced on
-chain. It is deployed on Arc mainnet and pinned in `XEBRA_WRAPPERS`; with
-`NEXT_PUBLIC_ARC_USE_WRAPPER=1` the page approves and calls it instead of Circle.
-Ethereum, Linea, Plume and EDGE, left out until 2026-11-15, are back, with Cronos, Plasma and X Layer
-new. Injective, Morph and Pharos (Circle does not deliver to them) come with claim-only routes.
+Ethereum, Linea, Plume, EDGE, Cronos, Plasma and X Layer are offered from Arc but are not on the
+wrapper's list yet, so a transfer there is refused until each is added
+([`docs/go-live.md`](./docs/go-live.md#turning-on-the-arc-wrapper)). Injective, Morph and Pharos
+(Circle does not deliver to them) are claim-only routes that skip the wrapper, as do Arc → Stellar
+and Arc → Sui.
 
 Two build-time lists switch them on, one direction at a time: `NEXT_PUBLIC_ARC_SENDS_TO` (chain
 names, `solana`, or `all`) and `NEXT_PUBLIC_ARC_RECEIVES_FROM` (EVM chains that may send into Arc).
@@ -224,7 +226,7 @@ apps/web/                    Next.js frontend (Vercel) and its server routes
   convex/                      the shared Iris rate counter (irisBudget)
 contracts/stellar-cctp-wrapper-v2/  XebraCctpWrapper v2, live: Circle mints on the destination (84 tests)
 contracts/stellar-cctp-wrapper/  v1, retired — fee-taking front door to CCTP V2 (41 tests)
-contracts/arc-evm/           XebraCctpWrapper.sol, the Arc fee wrapper, on Arc mainnet (34 Foundry tests);
+contracts/arc-evm/           XebraCctpWrapper.sol, the Arc fee wrapper, on Arc mainnet (44 Foundry tests);
                                also XebraEscrow.sol, which is not on the deployment path
 packages/
   cctp-solana/                 receiveMessage instruction, for /claim

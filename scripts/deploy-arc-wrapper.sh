@@ -44,7 +44,7 @@ case "$NETWORK" in
     MESSENGER=0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d
     ;;
   testnet)
-    RPC="${ARC_RPC_URL:-https://rpc.testnet.arc.network}"
+    RPC="${ARC_RPC_URL:-https://rpc.testnet.arc.io}"
     CHAIN_ID=5042002
     MESSENGER=0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA
     ;;

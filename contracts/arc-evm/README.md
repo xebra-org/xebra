@@ -19,17 +19,17 @@ being its own repo, which is what `forge install`'s default submodule flow expec
 ## XebraCctpWrapper
 
 The Solidity counterpart of `contracts/stellar-cctp-wrapper-v2`: the sender approves it and calls
-`bridge`; it keeps Xebra's fee (the larger of 0.05%, the 0.10 USDC floor and Circle's own fee, which
-is paid out of it) and burns the rest through Circle's `TokenMessengerV2` with the forwarding hook it
-builds itself. Same compile-time ceilings, per-destination caps, sender's fee ceiling and deadline,
-and governance as the Soroban wrapper ([`docs/GOVERNANCE.md`](../../docs/GOVERNANCE.md)). The
+`bridge`; it takes a fee that is the largest of its percentage, its floor and Circle's own fee, which
+is paid out of it (0.01% and 0.01 USDC on mainnet as of 2026-12-05), and burns the rest through
+Circle's `TokenMessengerV2` with the forwarding hook it builds itself. Same compile-time ceilings,
+per-destination caps, sender's fee ceiling and deadline, and governance as the Soroban wrapper ([`docs/GOVERNANCE.md`](../../docs/GOVERNANCE.md)). The
 difference that matters: Circle's EVM messenger burns from `msg.sender`, so the principal passes
 through this contract inside the transaction, and the transaction reverts unless the allowance to
 Circle is back to zero and the contract holds at least its accrued fees.
 
 ```bash
 forge test --match-contract XebraCctpWrapper            # unit and fuzz
-ARC_TESTNET_RPC_URL=https://rpc.testnet.arc.network \
+ARC_TESTNET_RPC_URL=https://rpc.testnet.arc.io \
   forge test --match-contract Fork                      # deploys against Circle's Arc testnet contracts
 ```
 
@@ -42,11 +42,13 @@ PRIVATE_KEY_FILE=… DEST=base ../../scripts/test-arc-wrapper-testnet.sh
 NETWORK=testnet ../../scripts/arc-wrapper-admin.sh status
 ```
 
-Deployed on Arc mainnet at `0x11b30470DAE40B2Fc27b7AA90dc58e6B4fE9f4c3` (2026-10-15,
+Deployed on Arc mainnet at `0x11b30470DAE40B2Fc27b7AA90dc58e6B4fE9f4c3` (2026-10-14 23:52 UTC,
 [`deployments/mainnet.json`](../../deployments/mainnet.json)) and on Arc testnet at
 `0xEdf6867df28F6A5EdE4c3B701c9E9e5091FDef75` (2026-10-14,
-[`deployments/testnet.json`](../../deployments/testnet.json)). What is left before the page uses it:
-[`docs/go-live.md`](../../docs/go-live.md#turning-on-the-arc-wrapper).
+[`deployments/testnet.json`](../../deployments/testnet.json)). The site and `/v1` send through the
+mainnet one; its state, first mainnet transfer and the destinations it does not list yet are in
+[`docs/go-live.md`](../../docs/go-live.md#turning-on-the-arc-wrapper). The testnet one still charges
+the fee it was deployed with (0.10%, 0.30 USDC floor).
 
 ## XebraEscrow
 
@@ -60,7 +62,7 @@ EIP-712 intent signing, bonded permissionless claim/challenge, single v1 admin a
 forge test -vv
 ```
 
-17 tests, including both dispute outcomes (`resolve(claimValid: true/false)`), nonce replay,
+27 tests, including both dispute outcomes (`resolve(claimValid: true/false)`), nonce replay,
 expired-intent rejection, wrong-source-token rejection, exact-bond enforcement, and a fuzz check
 that `requiredBond` never drops below the 25 USDC floor.
 

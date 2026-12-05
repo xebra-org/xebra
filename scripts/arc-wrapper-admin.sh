@@ -30,7 +30,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 NETWORK="${NETWORK:-mainnet}"
 case "$NETWORK" in
   mainnet) RPC="${ARC_RPC_URL:-https://rpc.mainnet.arc.io}" ;;
-  testnet) RPC="${ARC_RPC_URL:-https://rpc.testnet.arc.network}" ;;
+  testnet) RPC="${ARC_RPC_URL:-https://rpc.testnet.arc.io}" ;;
   *) echo "NETWORK must be mainnet or testnet" >&2; exit 1 ;;
 esac
 W="${WRAPPER:-$(python3 -c "import json;print(json.load(open('$REPO_ROOT/deployments/$NETWORK.json'))['arcWrapper']['address'])")}"
