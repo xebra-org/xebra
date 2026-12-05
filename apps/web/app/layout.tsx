@@ -5,7 +5,14 @@ import type React from "react";
 import { AmbientBackground } from "../components/site/ambient-background";
 import { env } from "../lib/env";
 import { JsonLd, organizationLd, websiteLd } from "../lib/seo/json-ld";
-import { IS_PRODUCTION_DEPLOYMENT, SITE_NAME, SITE_URL, SOURCE_URL, X_HANDLE } from "../lib/site";
+import {
+  HOME_TITLE,
+  IS_PRODUCTION_DEPLOYMENT,
+  SITE_NAME,
+  SITE_URL,
+  SOURCE_URL,
+  X_HANDLE,
+} from "../lib/site";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -42,9 +49,7 @@ const MANY_ROUTES = hasEvmRoutes(env.evmRoutes);
 // names any only promises "other chains".
 const STELLAR_DESTINATIONS =
   env.stellarSendsTo.length > 0 ? "other chains" : env.arcEnabled ? "Solana or Arc" : "Solana";
-const TITLE = MANY_ROUTES
-  ? "Xebra — bridge native USDC between chains"
-  : `Xebra — USDC from Stellar to ${STELLAR_DESTINATIONS}`;
+const TITLE = MANY_ROUTES ? HOME_TITLE : `Xebra — USDC from Stellar to ${STELLAR_DESTINATIONS}`;
 const DESCRIPTION = MANY_ROUTES
   ? "Bridge native USDC between Stellar, Sui, Solana, Aptos, Arc and EVM chains over Circle's CCTP. No wrapped assets, no custody."
   : `Move native USDC from Stellar to ${STELLAR_DESTINATIONS} over Circle's CCTP. One signature, no wrapped assets, no custody.`;

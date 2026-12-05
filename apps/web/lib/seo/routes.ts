@@ -57,6 +57,31 @@ export const ENDPOINT_NAMES: Record<Endpoint, string> = {
 
 export const routeSlug = (from: Endpoint, to: Endpoint) => `${from}-to-${to}`;
 
+/** Set to true to offer every route page to search engines. */
+export const INDEX_EVERY_ROUTE: boolean = false;
+
+/** EVM chains whose routes between each other are offered to search engines. */
+const INDEXED_EVM_PAIRS: ReadonlySet<Endpoint> = new Set<Endpoint>([
+  "ethereum",
+  "base",
+  "arbitrum",
+  "optimism",
+  "polygon",
+  "avalanche",
+]);
+
+/**
+ * Whether a route's page is offered to search engines. EVM route pages read almost the same as each
+ * other, and hundreds of near-copies can count against the whole site, so between two EVM chains
+ * only the busiest are offered. Every page stays online, and every route touching Stellar, Sui,
+ * Solana, Aptos or Arc is offered.
+ */
+export function isIndexedRoute({ from, to }: Pick<RouteInfo, "from" | "to">): boolean {
+  if (INDEX_EVERY_ROUTE) return true;
+  const evmOnly = [from, to].every((end) => end !== "arc" && Object.hasOwn(EVM_CHAINS, end));
+  return !evmOnly || (INDEXED_EVM_PAIRS.has(from) && INDEXED_EVM_PAIRS.has(to));
+}
+
 /** 7-decimal stroops, as the Stellar wrapper stores amounts, to 6-decimal USDC units. */
 const stroopsToUnits = (stroops: bigint) => Number(stroops / 10n);
 

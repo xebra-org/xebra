@@ -1,6 +1,8 @@
 import {
   CONTACT_EMAIL,
   LOGO_PATH,
+  NPM_URL,
+  SITE_ALTERNATE_NAMES,
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_URL,
@@ -36,10 +38,12 @@ export function organizationLd() {
     "@type": "Organization",
     "@id": ORG_ID,
     name: SITE_NAME,
+    alternateName: SITE_ALTERNATE_NAMES,
     url: SITE_URL,
+    description: SITE_DESCRIPTION,
     logo: absoluteUrl(LOGO_PATH),
     email: CONTACT_EMAIL,
-    sameAs: [X_URL, SOURCE_URL],
+    sameAs: [X_URL, SOURCE_URL, NPM_URL],
   };
 }
 
@@ -49,6 +53,7 @@ export function websiteLd() {
     "@type": "WebSite",
     "@id": SITE_ID,
     name: SITE_NAME,
+    alternateName: SITE_ALTERNATE_NAMES,
     url: SITE_URL,
     description: SITE_DESCRIPTION,
     publisher: { "@id": ORG_ID },
@@ -66,7 +71,6 @@ export function webApplicationLd() {
     applicationCategory: "FinanceApplication",
     operatingSystem: "Any (web browser)",
     browserRequirements: "A browser wallet: Freighter or LOBSTR for Stellar, or any EVM wallet",
-    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     publisher: { "@id": ORG_ID },
   };
 }

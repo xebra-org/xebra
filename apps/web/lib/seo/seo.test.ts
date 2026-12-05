@@ -12,7 +12,7 @@ import { articleLd, breadcrumbLd, faqLd, ogImagePath } from "./json-ld";
 import { llmsFullTxt, llmsTxt } from "./llms";
 import { absoluteMarkdown, renderMarkdown } from "./markdown";
 import { OG_PAGES, ogImageParams } from "./og";
-import { type SiteFlags, candidateSlugs, offeredRoutes, parseSlug } from "./routes";
+import { type SiteFlags, candidateSlugs, isIndexedRoute, offeredRoutes, parseSlug } from "./routes";
 
 /** Production as built on 2026-10-15: Arc sends everywhere, Stellar names every chain. */
 const PRODUCTION: SiteFlags = {
@@ -275,5 +275,27 @@ describe("routes from chains other than Stellar and the EVM ones", () => {
     expect(index).toContain("https://xebra.exchange/bridge/sui-to-stellar.md");
     expect(index.split("\n").filter((l) => l.startsWith("- From Sui to:"))).toHaveLength(1);
     expect(index).toContain("https://xebra.exchange/mcp");
+  });
+});
+
+describe("which route pages search engines are offered", () => {
+  it("offers every route touching a chain that is not EVM, or Arc", () => {
+    for (const [from, to] of [
+      ["monad", "stellar"],
+      ["stellar", "sui"],
+      ["solana", "monad"],
+      ["arc", "monad"],
+      ["monad", "arc"],
+      ["aptos", "base"],
+    ] as const) {
+      expect(isIndexedRoute({ from, to }), `${from} to ${to}`).toBe(true);
+    }
+  });
+
+  it("offers only the busiest pairs between EVM chains", () => {
+    expect(isIndexedRoute({ from: "base", to: "arbitrum" })).toBe(true);
+    expect(isIndexedRoute({ from: "ethereum", to: "avalanche" })).toBe(true);
+    expect(isIndexedRoute({ from: "base", to: "monad" })).toBe(false);
+    expect(isIndexedRoute({ from: "monad", to: "xdc" })).toBe(false);
   });
 });
