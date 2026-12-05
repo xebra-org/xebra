@@ -3,6 +3,8 @@
 Move native USDC between chains over Circle CCTP. Xebra prices the transfer and builds the
 transactions; your user's wallet signs them. Xebra never holds keys or funds.
 
+The bridge itself is at [xebra.exchange](https://xebra.exchange).
+
 ```sh
 npm install @xebra/sdk
 # or
