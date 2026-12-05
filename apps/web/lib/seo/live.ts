@@ -8,6 +8,7 @@ import { suiEvmDestinations, suiSendsToSolana, suiStellarEnabled } from "../sui-
 import { type Doc, buildDocs } from "./docs";
 import { type Faq, faqFor } from "./faq";
 import { type SiteFlags, offeredRoutes } from "./routes";
+import { sharedRead } from "./shared-read";
 
 /**
  * The written pages as this deployment serves them: this build's flags, and the Stellar wrapper's
@@ -37,24 +38,21 @@ export const SITE_FLAGS: SiteFlags = {
 /** Whether transfers out of Arc go through Xebra's contract (and pay its fee) in this build. */
 export const ARC_VIA_WRAPPER = env.arcUseWrapper && Boolean(XEBRA_WRAPPERS.arc);
 
+const readWrapper = sharedRead(() =>
+  getWrapperDomains({
+    wrapperContractId: env.cctpWrapperContractId,
+    sorobanRpcUrl: env.sorobanRpcUrl,
+    networkPassphrase: env.stellarNetworkPassphrase,
+  }),
+);
+
 /**
  * The Stellar wrapper's committed destinations and their caps. Null when the contract could not be
- * read in time: the pages then offer only Solana and Arc, whose caps are on record.
+ * read: the pages then offer only Solana and Arc, whose caps are on record.
  */
 export async function readStellarDomains(): Promise<Map<number, DomainForwardConfig> | null> {
   if (!env.cctpWrapperContractId) return null;
-  try {
-    return await Promise.race([
-      getWrapperDomains({
-        wrapperContractId: env.cctpWrapperContractId,
-        sorobanRpcUrl: env.sorobanRpcUrl,
-        networkPassphrase: env.stellarNetworkPassphrase,
-      }),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 8_000)),
-    ]);
-  } catch {
-    return null;
-  }
+  return readWrapper();
 }
 
 /** Every page, cached per render pass so a page, its metadata and its JSON-LD read the contract once. */
