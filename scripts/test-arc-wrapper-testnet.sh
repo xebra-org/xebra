@@ -20,7 +20,7 @@ export PATH="$HOME/.foundry/bin:$PATH"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-ARC_RPC="https://rpc.testnet.arc.network"
+ARC_RPC="https://rpc.testnet.arc.io"
 IRIS="https://iris-api-sandbox.circle.com"
 USDC=0x3600000000000000000000000000000000000000
 SOLANA_DEVNET_RPC="https://api.devnet.solana.com"

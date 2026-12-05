@@ -7,7 +7,7 @@ import {ITokenMessengerV2, XebraCctpWrapper} from "../src/XebraCctpWrapper.sol";
 
 /// Deploys against Circle's real contracts on an Arc testnet fork.
 ///
-/// Run with `ARC_TESTNET_RPC_URL=https://rpc.testnet.arc.network forge test --match-contract Fork`.
+/// Run with `ARC_TESTNET_RPC_URL=https://rpc.testnet.arc.io forge test --match-contract Fork`.
 /// Skipped without it, so the default suite needs no network.
 ///
 /// # Why the burn itself is not run here
