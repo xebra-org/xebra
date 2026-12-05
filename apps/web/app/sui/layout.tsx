@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
 import type React from "react";
+import { pageMetadata } from "../../lib/site";
 
-// A mainnet pilot behind a switch. Not for a search engine until it has carried real transfers.
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Send USDC from Sui",
-  robots: { index: false, follow: false },
-};
+  description:
+    "Bridge native USDC from Sui to Stellar, Solana and EVM chains over Circle's CCTP. No wrapped tokens, no custody, and every transfer claimable.",
+  path: "/sui",
+});
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return children;

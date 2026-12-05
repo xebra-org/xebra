@@ -10,10 +10,14 @@ import {
   XEBRA_WRAPPERS,
   evmDestinationsFrom,
   evmSendsToStellar,
+  evmSendsToSui,
   evmSources,
   stellarDestinations,
 } from "@xebra/sdk/core";
 import { RECORDED_STELLAR_CAPS } from "./facts";
+
+/** Sui's CCTP domain. */
+const SUI_DOMAIN = 8;
 
 /**
  * The routes the site has a page for, and the facts each page states.
@@ -25,7 +29,7 @@ import { RECORDED_STELLAR_CAPS } from "./facts";
  * and never before.
  */
 
-export type Endpoint = "stellar" | "solana" | EvmChainId;
+export type Endpoint = "stellar" | "solana" | "sui" | "aptos" | EvmChainId;
 
 export interface RouteInfo {
   /** `stellar-to-solana`: the page's path segment. */
@@ -33,7 +37,7 @@ export interface RouteInfo {
   from: Endpoint;
   to: Endpoint;
   /** Through Xebra's Stellar wrapper, Xebra's EVM wrapper, or straight to Circle. */
-  via: "stellar-wrapper" | "evm-wrapper" | "circle" | "stellar-relayer" | "claimed";
+  via: "stellar-wrapper" | "evm-wrapper" | "circle" | "stellar-relayer" | "sui-relayer" | "claimed";
   /** The most Circle may be paid to deliver, in USDC units (6 decimals). */
   deliveryCapUnits: number;
   /** The same when Circle also opens the recipient's Solana account; null where not offered. */
@@ -43,6 +47,8 @@ export interface RouteInfo {
 export const ENDPOINT_NAMES: Record<Endpoint, string> = {
   stellar: "Stellar",
   solana: "Solana",
+  sui: "Sui",
+  aptos: "Aptos",
   ...(Object.fromEntries(EVM_CHAIN_IDS.map((id) => [id, EVM_CHAINS[id].name])) as Record<
     EvmChainId,
     string
@@ -61,6 +67,12 @@ export interface SiteFlags {
   evmRoutes: EnabledRoutes;
   /** Transfers out of a chain with a pinned wrapper go through it (`NEXT_PUBLIC_ARC_USE_WRAPPER`). */
   useWrapper: boolean;
+  /** Stellar may send to Sui (`NEXT_PUBLIC_STELLAR_TO_SUI`). Absent means no. */
+  stellarToSui?: boolean;
+  /** Where each of these chains may send, from its own switches. Absent means nowhere. */
+  suiSendsTo?: readonly Endpoint[];
+  solanaSendsTo?: readonly Endpoint[];
+  aptosSendsTo?: readonly Endpoint[];
 }
 
 /** Every route this build offers, given the Stellar wrapper's committed domains (or null). */
@@ -96,6 +108,11 @@ export function offeredRoutes(
     });
   }
 
+  // Stellar to Sui: listed once the wrapper has committed Sui, which Circle does not deliver to.
+  if (flags.stellarToSui && stellarDomains?.get(SUI_DOMAIN)?.forward === false) {
+    routes.push(relayed("stellar", "sui", "sui-relayer"));
+  }
+
   for (const source of evmSources(flags.evmRoutes)) {
     const viaWrapper = flags.useWrapper && Boolean(XEBRA_WRAPPERS[source]);
     for (const to of evmDestinationsFrom(source, flags.evmRoutes)) {
@@ -128,13 +145,63 @@ export function offeredRoutes(
         deliveryCapNewAccountUnits: null,
       });
     }
+    // Sui is the same: no Circle delivery, and Xebra's Sui relayer submits the mint.
+    if (evmSendsToSui(source, flags.evmRoutes)) {
+      routes.push({
+        slug: routeSlug(source, "sui"),
+        from: source,
+        to: "sui",
+        via: "sui-relayer",
+        deliveryCapUnits: 0,
+        deliveryCapNewAccountUnits: null,
+      });
+    }
+  }
+
+  // Sui, Solana and Aptos call Circle directly. Into Stellar, Xebra's relayer completes the mint;
+  // everywhere else Circle delivers, up to the destination's usual ceiling.
+  for (const [from, destinations] of [
+    ["sui", flags.suiSendsTo],
+    ["solana", flags.solanaSendsTo],
+    ["aptos", flags.aptosSendsTo],
+  ] as const) {
+    for (const to of destinations ?? []) {
+      if (to === from || to === "sui" || to === "aptos") continue;
+      if (to === "stellar") {
+        routes.push(relayed(from, "stellar", "stellar-relayer"));
+        continue;
+      }
+      routes.push({
+        slug: routeSlug(from, to),
+        from,
+        to,
+        via: "circle",
+        deliveryCapUnits:
+          to === "solana" ? SOLANA_FROM_ARC.maxForwardFeeUnits : EVM_CHAINS[to].maxForwardFeeUnits,
+        deliveryCapNewAccountUnits:
+          to === "solana" ? SOLANA_FROM_ARC.maxForwardFeeNewAccountUnits : null,
+      });
+    }
   }
   return routes;
 }
 
+/** A route Circle does not deliver: Xebra's relayer completes it, and Circle charges nothing. */
+function relayed(from: Endpoint, to: Endpoint, via: RouteInfo["via"]): RouteInfo {
+  return {
+    slug: routeSlug(from, to),
+    from,
+    to,
+    via,
+    deliveryCapUnits: 0,
+    deliveryCapNewAccountUnits: null,
+  };
+}
+
 /**
  * Every route that could ever get a page, whatever this build offers: Stellar to Solana, Arc and
- * the EVM chains; Arc to the EVM chains and Solana; the EVM chains to Arc. Image routes are built
+ * the EVM chains; Arc to the EVM chains and Solana; the EVM chains to Arc, Solana, Stellar and
+ * Sui. Image routes are built
  * for all of them, so a route that switches on later already has its preview.
  */
 export function candidateSlugs(): string[] {
@@ -148,6 +215,13 @@ export function candidateSlugs(): string[] {
     ...evm.map((id) => routeSlug(id, "arc")),
     ...evm.map((id) => routeSlug(id, "solana")),
     ...EVM_CHAIN_IDS.map((id) => routeSlug(id, "stellar")),
+    ...EVM_CHAIN_IDS.map((id) => routeSlug(id, "sui")),
+    routeSlug("stellar", "sui"),
+    ...(["sui", "solana", "aptos"] as const).flatMap((from) => [
+      routeSlug(from, "stellar"),
+      ...(from === "solana" ? [] : [routeSlug(from, "solana")]),
+      ...EVM_CHAIN_IDS.map((id) => routeSlug(from, id)),
+    ]),
   ];
 }
 
