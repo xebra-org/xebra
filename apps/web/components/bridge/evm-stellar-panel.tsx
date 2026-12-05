@@ -52,6 +52,8 @@ export function EvmStellarPanel({
   source,
   to = null,
   toSui = false,
+  initialAmount = "5",
+  initialRecipient = "",
   onBusyChange,
 }: {
   source: EvmChain;
@@ -59,6 +61,9 @@ export function EvmStellarPanel({
   to?: EvmChain | null;
   /** Sui instead of Stellar: Xebra's Sui relayer submits the mint, or the recipient at /claim. */
   toSui?: boolean;
+  /** What a link asked to have filled in; the person still reviews and signs. */
+  initialAmount?: string;
+  initialRecipient?: string;
   onBusyChange?: (busy: boolean) => void;
 }) {
   const sui = !to && toSui;
@@ -80,8 +85,8 @@ export function EvmStellarPanel({
     [],
   );
 
-  const [amount, setAmount] = useState("5");
-  const [recipient, setRecipient] = useState("");
+  const [amount, setAmount] = useState(initialAmount);
+  const [recipient, setRecipient] = useState(initialRecipient);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [step, setStep] = useState<string | null>(null);

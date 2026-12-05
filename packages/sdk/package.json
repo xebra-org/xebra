@@ -75,7 +75,23 @@
   "bugs": {
     "url": "https://github.com/xebra-org/xebra/issues"
   },
-  "keywords": ["usdc", "cctp", "circle", "stellar", "bridge", "sdk"],
+  "keywords": [
+    "usdc",
+    "cctp",
+    "circle",
+    "bridge",
+    "cross-chain",
+    "stellar",
+    "sui",
+    "solana",
+    "aptos",
+    "evm",
+    "base",
+    "arbitrum",
+    "monad",
+    "stablecoin",
+    "sdk"
+  ],
   "publishConfig": {
     "access": "public",
     "provenance": true

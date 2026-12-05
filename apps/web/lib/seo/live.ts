@@ -1,7 +1,10 @@
 import { type DomainForwardConfig, XEBRA_WRAPPERS } from "@xebra/sdk/core";
 import { cache } from "react";
+import { aptosDestinations } from "../aptos/config";
 import { getWrapperDomains } from "../cctp-bridge";
 import { env } from "../env";
+import { solanaSends } from "../solana-source/config";
+import { suiEvmDestinations, suiSendsToSolana, suiStellarEnabled } from "../sui-stellar/config";
 import { type Doc, buildDocs } from "./docs";
 import { type Faq, faqFor } from "./faq";
 import { type SiteFlags, offeredRoutes } from "./routes";
@@ -16,6 +19,19 @@ export const SITE_FLAGS: SiteFlags = {
   stellarSendsTo: env.stellarSendsTo,
   evmRoutes: env.evmRoutes,
   useWrapper: env.arcUseWrapper,
+  stellarToSui: env.stellarToSui,
+  suiSendsTo: suiStellarEnabled()
+    ? [
+        "stellar",
+        ...suiEvmDestinations().map((c) => c.id),
+        ...(suiSendsToSolana() ? (["solana"] as const) : []),
+      ]
+    : [],
+  solanaSendsTo: [
+    ...(solanaSends().stellar ? (["stellar"] as const) : []),
+    ...solanaSends().evm.map((c) => c.id),
+  ],
+  aptosSendsTo: aptosDestinations(),
 };
 
 /** Whether transfers out of Arc go through Xebra's contract (and pay its fee) in this build. */

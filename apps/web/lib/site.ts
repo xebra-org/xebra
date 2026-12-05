@@ -9,9 +9,9 @@ import type { Metadata } from "next";
  */
 export const SITE_URL = "https://xebra.exchange";
 export const SITE_NAME = "Xebra";
-export const SITE_TAGLINE = "native USDC between chains";
+export const SITE_TAGLINE = "bridge native USDC between chains";
 export const SITE_DESCRIPTION =
-  "Move native USDC between Stellar, Solana, Arc and EVM chains over Circle's CCTP. Circle burns it on one chain and mints it on the other: no wrapped token, no pool, and nobody holds your funds.";
+  "Bridge native USDC between Stellar, Sui, Solana, Aptos, Arc and EVM chains over Circle's CCTP. Circle burns it on one chain and mints it on the other: no wrapped token, no pool, and nobody holds your funds.";
 export const SOURCE_URL = "https://github.com/xebra-org/xebra";
 /** Xebra on X. The handle is also what link previews name as the site's account. */
 export const X_HANDLE = "@xebra_exchange";
@@ -23,7 +23,12 @@ export const LOGO_PATH = "/icon-512.png";
  * When the written pages last changed, for the sitemap and structured data. A date, not the build
  * time: a page that has not changed should not tell crawlers it has every deploy.
  */
-export const CONTENT_UPDATED = "2026-10-15";
+export const CONTENT_UPDATED = "2026-12-04";
+
+/** For developers and agents: the same bridge as an API, an SDK and an MCP server. */
+export const DOCS_URL = "https://docs.xebra.exchange";
+export const API_URL = "https://api.xebra.exchange/v1";
+export const NPM_URL = "https://www.npmjs.com/package/@xebra/sdk";
 
 /** An absolute URL on this site. */
 export function absoluteUrl(path: string): string {
