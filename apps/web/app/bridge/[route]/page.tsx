@@ -3,15 +3,16 @@ import { notFound } from "next/navigation";
 import { DocPage, docMetadata } from "../../../components/content/doc-page";
 import { ArrowRight } from "../../../components/ui/icons";
 import { bridgeLink } from "../../../lib/seo/docs";
-import { getDocs } from "../../../lib/seo/live";
+import { findDoc, getDocs } from "../../../lib/seo/live";
 import { ENDPOINT_NAMES } from "../../../lib/seo/routes";
 
 /**
  * One page per route the bridge offers: `/bridge/stellar-to-solana`. Built for the routes live at
- * deploy time and regenerated hourly, so a Stellar chain committed on the contract after a deploy
- * gets its page within the hour. A route the bridge does not offer is a 404, never a promise.
+ * deploy time and regenerated daily, so a Stellar chain committed on the contract after a deploy
+ * gets its page within a day. Daily, not hourly: crawlers visit all of these, and each regeneration
+ * costs function CPU. A route the bridge does not offer is a 404, never a promise.
  */
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function RoutePage({ params }: Props) {
   const { route } = await params;
-  const doc = (await getDocs()).find((d) => d.path === `/bridge/${route}`);
+  const doc = await findDoc((d) => d.path === `/bridge/${route}`);
   if (!doc?.route) notFound();
   const { from, to } = doc.route;
   return (
