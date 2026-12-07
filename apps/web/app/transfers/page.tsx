@@ -91,7 +91,8 @@ export default async function Page() {
 
             {result.record.transfers.length === 0 ? (
               <p className="mt-10 text-sm text-bone/60">
-                No transfers recorded yet. A transfer shows up here within the hour after it lands.
+                No transfers recorded yet. A transfer shows up here at the next update, which can
+                take some hours.
               </p>
             ) : (
               <TransferList transfers={result.record.transfers} />

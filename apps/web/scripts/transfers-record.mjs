@@ -2,10 +2,10 @@
 /**
  * The public record of Xebra's transfers, read from the chains and kept in one JSON file.
  *
- * In production this is not run by hand: Convex's cron (`convex/transfersRecord.ts`) asks the site's
- * `/api/internal/transfers-record` for a run every 20 minutes, and Convex keeps the record. This
- * command is the same run on your machine, for a one-off refresh, a check, or building the file from
- * nothing. What is read, and how, is in `lib/record-run.mjs`.
+ * In production the `transfers record` workflow runs this on a schedule and commits the file to the
+ * `proof-data` branch, which the site reads. It runs there and not on the site because reading some
+ * thirty chains costs more CPU than the site's hosting plan has to spare. Run it on your machine for
+ * a check, or to build the file from nothing. What is read, and how, is in `lib/record-run.mjs`.
  *
  *   - Stellar and Arc: every `BridgeInitiated` event from Xebra's contracts (both Stellar ones).
  *   - Into Stellar: every mint Xebra's relayer accounts signed (Sui, Solana, Aptos to Stellar).
@@ -58,6 +58,8 @@ const out = await runRecord({
   state,
   backfill,
   warn,
+  // GitHub runs scheduled jobs hours apart, and the fastest chains add 100,000 blocks in that time.
+  evmBudgetMs: 20 * 60_000,
   fees: {
     evm: process.env.NEXT_PUBLIC_XEBRA_FEE_ADDRESS_EVM,
     solana: process.env.NEXT_PUBLIC_XEBRA_FEE_ADDRESS_SOLANA,

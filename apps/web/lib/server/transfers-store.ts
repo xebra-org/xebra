@@ -1,52 +1,28 @@
-import { ConvexHttpClient } from "convex/browser";
-import { makeFunctionReference } from "convex/server";
-
 /**
- * Where the transfers record lives: the Convex deployment the web app already uses
- * (`convex/transfersRecord.ts`). Convex hands out a link to the stored file; this reads it.
- *
- * Public data, so no secret: the record is what `/transfers` shows anyway.
+ * Where the transfers record lives: `transfers.json` on the repository's `proof-data` branch, kept by
+ * the `transfers record` workflow. Public data, so no key: it is what `/transfers` shows anyway.
  */
-const latest = makeFunctionReference<"query">("transfersRecord:latest");
+const COPY = "https://raw.githubusercontent.com/xebra-org/xebra/proof-data/transfers.json";
 
-/** How long Convex or its file store may take before the caller falls back. */
+/** How long GitHub may take before the caller gives up. */
 const CALL_MS = 4_000;
 
-const GITHUB_COPY = "https://raw.githubusercontent.com/xebra-org/xebra/proof-data/transfers.json";
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>;
-  const timeout = new Promise<T>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`no answer within ${ms} ms`)), ms);
-  });
-  return Promise.race([promise.finally(() => clearTimeout(timer)), timeout]) as Promise<T>;
-}
-
 /**
- * The record's JSON, from Convex; when Convex has none yet (before its first run) or cannot be
- * reached, from the last copy GitHub holds, so the page keeps showing something true. Returns the
- * parsed JSON, or null when no source answers.
+ * The record's parsed JSON, or null when it cannot be read. Cached for ten minutes: an uncached read
+ * would make every visit to `/transfers` render the page again.
  */
 export async function readRecordJson(fetcher: typeof fetch = fetch): Promise<unknown | null> {
-  const convexUrl = process.env.CONVEX_URL ?? process.env.NEXT_PUBLIC_CONVEX_URL;
-  if (convexUrl) {
-    try {
-      const client = new ConvexHttpClient(convexUrl);
-      const meta = (await withTimeout(client.query(latest, {}), CALL_MS)) as {
-        url: string;
-      } | null;
-      if (meta?.url) {
-        const res = await withTimeout(fetcher(meta.url, { cache: "no-store" }), CALL_MS);
-        if (res.ok) return await res.json();
-      }
-    } catch (e) {
-      console.warn(`transfers record: Convex copy not read (${(e as Error).message})`);
-    }
-  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`no answer within ${CALL_MS} ms`)), CALL_MS);
+  });
   try {
-    const res = await withTimeout(fetcher(GITHUB_COPY, { cache: "no-store" }), CALL_MS);
+    const res = await Promise.race([fetcher(COPY, { next: { revalidate: 600 } }), timeout]);
     return res.ok ? await res.json() : null;
-  } catch {
+  } catch (e) {
+    console.warn(`transfers record: not read (${(e as Error).message})`);
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
