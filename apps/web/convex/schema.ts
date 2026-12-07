@@ -17,19 +17,6 @@ import { v } from "convex/values";
  */
 
 export default defineSchema({
-  /**
-   * No longer read or written: the transfers record moved to the `proof-data` branch. Declared until
-   * the old row is deleted, so a deploy is not refused for a table that still holds a document.
-   */
-  transfersRecord: defineTable({
-    key: v.string(),
-    storageId: v.id("_storage"),
-    /** When the record was last written, as the record itself says. */
-    updatedAt: v.string(),
-    /** How many transfers it lists. */
-    transfers: v.number(),
-  }).index("by_key", ["key"]),
-
   irisBudget: defineTable({
     /** A single row, addressed by name so a second budget (a different Circle host) needs no
      *  schema change. */
