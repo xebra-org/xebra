@@ -7,6 +7,7 @@ import { solanaSends } from "../solana-source/config";
 import { suiEvmDestinations, suiSendsToSolana, suiStellarEnabled } from "../sui-stellar/config";
 import { type Doc, buildDocs } from "./docs";
 import { type Faq, faqFor } from "./faq";
+import { type DocList, docOrFail } from "./lookup";
 import { type SiteFlags, offeredRoutes } from "./routes";
 import { sharedRead } from "./shared-read";
 
@@ -55,11 +56,24 @@ export async function readStellarDomains(): Promise<Map<number, DomainForwardCon
   return readWrapper();
 }
 
-/** Every page, cached per render pass so a page, its metadata and its JSON-LD read the contract once. */
-export const getDocs = cache(async (): Promise<Doc[]> => {
-  const routes = offeredRoutes(await readStellarDomains(), SITE_FLAGS);
-  return buildDocs(routes, ARC_VIA_WRAPPER);
+/** Cached per render pass so a page, its metadata and its JSON-LD read the contract once. */
+const listDocs = cache(async (): Promise<DocList> => {
+  const domains = await readStellarDomains();
+  return {
+    docs: buildDocs(offeredRoutes(domains, SITE_FLAGS), ARC_VIA_WRAPPER),
+    complete: domains !== null || !env.cctpWrapperContractId,
+  };
 });
+
+/** Every page. */
+export async function getDocs(): Promise<Doc[]> {
+  return (await listDocs()).docs;
+}
+
+/** One page, for a route that answers 404 when there is none (see `docOrFail`). */
+export async function findDoc(wanted: (doc: Doc) => boolean): Promise<Doc | undefined> {
+  return docOrFail(await listDocs(), wanted);
+}
 
 export async function getDoc(path: string): Promise<Doc | undefined> {
   return (await getDocs()).find((d) => d.path === path);
