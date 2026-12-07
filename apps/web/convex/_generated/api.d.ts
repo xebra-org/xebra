@@ -13,7 +13,6 @@ import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
 import type * as irisBudget from "../irisBudget.js";
 import type * as rateLimit from "../rateLimit.js";
-import type * as transfersRecord from "../transfersRecord.js";
 
 import type {
   ApiFromModules,
@@ -27,7 +26,6 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   irisBudget: typeof irisBudget;
   rateLimit: typeof rateLimit;
-  transfersRecord: typeof transfersRecord;
 }>;
 
 /**

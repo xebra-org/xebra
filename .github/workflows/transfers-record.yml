@@ -1,16 +1,30 @@
 name: transfers record
 
-# MANUAL FALLBACK. The public record of Xebra's transfers is kept by Convex: a cron there
-# (`apps/web/convex/transfersRecord.ts`) asks the site for a run every 20 minutes, and the page
-# reads it back. This workflow no longer runs on a schedule. Run it by hand only if Convex's job is
-# down for long: Stellar's public RPC keeps about seven days of events, so a longer gap leaves rows
-# nobody can read afterwards. It writes `transfers.json` on the `proof-data` branch, which is also the
-# copy Convex's first run started from and the page's last fallback.
+# Keeps the public record of Xebra's transfers (`transfers.json` on the `proof-data` branch) up to
+# date from the chains. Read-only on every chain, no keys: the only write is the commit to
+# `proof-data`, which sits outside the main/dev rulesets. The site reads that file.
+#
+# It runs here and not on the site: reading the chains on a timer used up the site's function CPU.
+#
+# GitHub runs scheduled workflows late or not at all when it is busy, so this asks three times an
+# hour at odd minutes; in practice runs have been hours apart. Runs never overlap (concurrency
+# below), and each reads only what is new. Stellar's public RPC keeps about seven days of events, so a
+# missed day is fine; a missed week leaves a gap the file records.
 #
 # Fee addresses: the repository variables XEBRA_FEE_ADDRESS_EVM, _SOLANA, _SUI, _APTOS if set,
 # otherwise the live site's addresses (with a warning on the run's page).
 
 on:
+  schedule:
+    - cron: "7,27,47 * * * *"
+  # A release to main can change what is read: refresh the record right away.
+  push:
+    branches: [main]
+    paths:
+      - apps/web/scripts/transfers-record.mjs
+      - apps/web/scripts/lib/**
+      - apps/web/scripts/data/transfers-backfill.json
+      - .github/workflows/transfers-record.yml
   workflow_dispatch:
 
 permissions:
@@ -62,6 +76,20 @@ jobs:
             git worktree add --orphan -b proof-data record
           fi
 
+      # The site kept the record itself for a while, so its copy can be ahead of the branch. Start from
+      # whichever was written last; afterwards the site serves the branch and the two are the same.
+      - name: Continue from the newer copy
+        run: |
+          live="$RUNNER_TEMP/live.json"
+          curl -sfL --max-time 30 https://xebra.exchange/api/transfers-record -o "$live" || exit 0
+          jq -e '(.transfers | type == "array") and (.cursors | type == "object")
+                 and (.updatedAt | type == "string")' "$live" >/dev/null || exit 0
+          have=$(jq -r '.updatedAt // ""' record/transfers.json 2>/dev/null || true)
+          if [[ "$(jq -r .updatedAt "$live")" > "$have" ]]; then
+            cp "$live" record/transfers.json
+            echo "continuing from the site's copy"
+          fi
+
       - name: Read the chains
         working-directory: apps/web
         env:
@@ -81,7 +109,10 @@ jobs:
             echo "nothing new"
             exit 0
           fi
-          git add transfers.json
+          # Vercel would otherwise try to deploy each of these commits, for both projects, and fail.
+          mkdir -p apps/docs
+          echo '{ "git": { "deploymentEnabled": false } }' | tee vercel.json apps/docs/vercel.json >/dev/null
+          git add transfers.json vercel.json apps/docs/vercel.json
           git -c user.name="xebra-record" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -m "Record of Xebra transfers, $(date -u +%Y-%m-%dT%H:%MZ)"

@@ -1,7 +1,6 @@
 /**
- * The public record of Xebra's transfers, read from the chains every 20 minutes by a Convex cron
- * (`convex/transfersRecord.ts` asking `/api/internal/transfers-record`) and served as JSON at
- * `/api/transfers-record`. Every row names a transaction anyone can open on an explorer.
+ * The public record of Xebra's transfers, read from the chains by a scheduled GitHub workflow
+ * (`.github/workflows/transfers-record.yml`) and served as JSON at `/api/transfers-record`. Every row names a transaction anyone can open on an explorer.
  */
 
 /** Where anyone can read the record as JSON. */
