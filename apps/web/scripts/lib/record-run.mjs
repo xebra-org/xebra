@@ -1,7 +1,6 @@
 /**
  * One run of the transfers record: read what is new from the chains and return the whole record.
- * Used by the CLI (`transfers-record.mjs`) and by the site's `/api/internal/transfers-record`, which
- * Convex's cron calls. Read-only on every chain, no keys, no files: the caller keeps the record.
+ * Used by the CLI (`transfers-record.mjs`), which the `transfers record` workflow runs. Read-only on every chain, no keys, no files: the caller keeps the record.
  *
  * Each run reads only what is new since the cursors in `state`. A source that fails or times out
  * keeps its cursor and is read again next time, so nothing is skipped. Stellar RPC keeps about
@@ -58,6 +57,8 @@ export const RECORD_ABOUT =
  *   The configured fee addresses.
  * @param {number} [opts.deadlineMs] Total time this run may take; a source that cannot finish in what is
  *   left keeps its cursor. Default: no limit beyond each source's own budget.
+ * @param {number} [opts.evmBudgetMs] Time each EVM chain may take. Their backlog grows with the time
+ *   between runs, so a job that runs seldom needs more than the two minutes other sources get.
  * @param {(message: string) => void} [opts.warn]
  * @param {typeof console.log} [opts.log]
  */
@@ -66,6 +67,7 @@ export async function runRecord({
   backfill,
   fees,
   deadlineMs = Number.POSITIVE_INFINITY,
+  evmBudgetMs,
   warn = (m) => console.warn(`WARNING: ${m}`),
   log = console.log,
 }) {
@@ -149,8 +151,11 @@ export async function runRecord({
   // they are read side by side.
   await Promise.all(
     Object.values(EVM_CHAINS).map((chain) =>
-      source(`evm:${chain.id}`, (c, limit) =>
-        evmFeeTransfers(chain, FEE.evm, c ? BigInt(c) : undefined, isXebraTagged, limit),
+      source(
+        `evm:${chain.id}`,
+        (c, limit) =>
+          evmFeeTransfers(chain, FEE.evm, c ? BigInt(c) : undefined, isXebraTagged, limit),
+        evmBudgetMs,
       ),
     ),
   );

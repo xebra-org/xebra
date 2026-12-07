@@ -104,3 +104,25 @@ describe("a reader that stops part way", () => {
     expect(vi.mocked(evmFeeTransfers).mock.lastCall?.[4]).toEqual({ until: expect.any(Number) });
   });
 });
+
+describe("how long an EVM chain may be read", () => {
+  const base = { state: {}, backfill: [], fees: {}, warn: () => {}, log: () => {} };
+
+  /** Minutes from now until the time the EVM reader is told to stop at. */
+  const allowed = async (options) => {
+    const { evmFeeTransfers } = await import("./chain-readers.mjs");
+    vi.mocked(evmFeeTransfers).mockClear();
+    const before = Date.now();
+    await runRecord({ ...base, ...options });
+    const { until } = vi.mocked(evmFeeTransfers).mock.calls[0][4];
+    return Math.round((until - before) / 60_000 / 0.25) * 0.25;
+  };
+
+  it("is three quarters of two minutes unless the caller allows more", async () => {
+    expect(await allowed({})).toBe(1.5);
+  });
+
+  it("is longer for a job that runs seldom, so a long backlog is worked off", async () => {
+    expect(await allowed({ evmBudgetMs: 20 * 60_000 })).toBe(15);
+  });
+});
