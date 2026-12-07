@@ -152,7 +152,7 @@ What it serves for them, all built from the documents in `apps/web/lib/seo/docs.
 
 - The written pages (`/how-it-works`, `/fees`, `/routes`, `/security`, `/faq`, `/claim`) and one page per
   live route (`/bridge/stellar-to-solana`…). Stellar routes appear when the wrapper commits their
-  domain; route pages, the sitemap and `llms.txt` are re-read hourly.
+  domain; the sitemap and `llms.txt` are re-read hourly, route pages and their Markdown daily.
 - Each page's Markdown at `<page>.md` (`/index.md` for the home page), `/llms.txt` and
   `/llms-full.txt`, for assistants.
 - `/robots.txt` (AI crawlers named and allowed; previews closed), `/sitemap.xml`, a canonical URL,
@@ -194,17 +194,15 @@ can be committed from 2026-10-17 08:15 UTC; Monad (15) is next, then Arbitrum. P
 
 ## The public transfers record
 
-`/transfers` and `/api/transfers-record` show every transfer Xebra can prove on chain. A Convex cron
-(`apps/web/convex/transfersRecord.ts`, every 20 minutes) asks the site's
-`/api/internal/transfers-record` to read what is new from the chains, and Convex stores the result.
-Nothing to set up beyond what the API already needs:
+`/transfers` and `/api/transfers-record` show every transfer Xebra can prove on chain. The
+`transfers record` workflow reads what is new from the chains and commits `transfers.json` to the
+`proof-data` branch; the site reads that file and caches it for ten minutes. The site itself reads no
+chain for this: doing so on a 20-minute timer used up the hosting plan's function CPU.
 
-- On Convex: `XEBRA_API_SECRET` (the same value as on Vercel). Optional `XEBRA_SITE_URL`, default
-  `https://xebra.exchange`.
-- On Vercel: `XEBRA_API_SECRET`, and the four `NEXT_PUBLIC_XEBRA_FEE_ADDRESS_*` the site already uses.
-  The record reads the same addresses; there is no second copy to keep in step.
+The workflow asks to run three times an hour, but GitHub runs scheduled jobs late, often hours
+apart. Optional repository variables `XEBRA_FEE_ADDRESS_EVM`, `_SOLANA`, `_SUI`, `_APTOS` name the
+fee addresses; without them it reads the live site's.
 
-The first run continues from the last copy GitHub holds (`proof-data` branch). If the job is down for
-long, run the `transfers record` workflow by hand: Stellar's public RPC keeps about seven days of
-events, so a longer gap loses rows nobody can read afterwards. To check the job, look at the
-`refresh transfers record` runs in the Convex dashboard, or at `updatedAt` in `/api/transfers-record`.
+Stellar's public RPC keeps about seven days of events, so a longer gap loses rows nobody can read
+afterwards. To check the job, look at the workflow's runs, or at `updatedAt` in
+`/api/transfers-record`. GitHub switches a schedule off after 60 days without repository activity.
