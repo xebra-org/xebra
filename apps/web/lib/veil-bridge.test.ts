@@ -14,6 +14,7 @@ import {
   veilBackgroundCheckError,
   veilButtonState,
   veilCheckDelay,
+  veilChecksPausedForIdle,
   veilChecksStillValid,
   veilSendError,
 } from "./veil-bridge";
@@ -296,6 +297,8 @@ describe("veilBackgroundCheckError", () => {
       expect(e.body).toMatch(/Nothing has been sent/);
       expect(e.body).toMatch(/try again shortly/);
       expect(`${e.title} ${e.body}`).not.toMatch(/went out|go through|may have/i);
+      // The body adds to the title instead of repeating it.
+      expect(e.body.startsWith(e.title)).toBe(false);
     }
   });
 });
@@ -321,5 +324,50 @@ describe("submitBridgeWithVeil before Veil is asked", () => {
     expect(shown.funds).toBe("unmoved");
     expect(shown.body).toMatch(/nothing was sent/i);
     expect(shown.body).not.toMatch(/socket hang up/);
+  });
+});
+
+describe("when checks pause for idleness", () => {
+  const base = {
+    active: true,
+    running: false,
+    key: "k1",
+    now: NOW,
+    ready: null,
+    failed: null,
+    lastActivityAt: NOW - VEIL_CHECK_IDLE_MS,
+  };
+  const amounts = { typedAmount: 50_000_000n, sendAmount: 50_000_000n };
+
+  it("knows the checks are paused only because nobody has touched the page", () => {
+    expect(veilChecksPausedForIdle(base)).toBe(true);
+    expect(veilChecksPausedForIdle({ ...base, lastActivityAt: NOW })).toBe(false);
+    expect(veilChecksPausedForIdle({ ...base, running: true })).toBe(false);
+    expect(veilChecksPausedForIdle({ ...base, active: false })).toBe(false);
+  });
+
+  it("offers a refresh instead of claiming to check while nothing runs", () => {
+    expect(veilButtonState({ ...amounts, ready: null, key: "k1", now: NOW, paused: true })).toBe(
+      "refresh",
+    );
+    expect(veilButtonState({ ...amounts, ready: null, key: "k1", now: NOW, paused: false })).toBe(
+      "checking",
+    );
+  });
+
+  it("still sends at once on checks that are fresh, and still blocks above the cap", () => {
+    const ready = { key: "k1", at: NOW };
+    expect(veilButtonState({ ...amounts, ready, key: "k1", now: NOW, paused: true })).toBe("send");
+    const over = VEIL_MAX_SEND + 1n;
+    expect(
+      veilButtonState({
+        ready: null,
+        key: "k1",
+        now: NOW,
+        paused: true,
+        typedAmount: over,
+        sendAmount: over,
+      }),
+    ).toBe("blocked");
   });
 });
