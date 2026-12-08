@@ -1,8 +1,9 @@
 import type { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit";
-import { TransactionBuilder, rpc } from "@stellar/stellar-sdk";
+import { StrKey, TransactionBuilder, rpc } from "@stellar/stellar-sdk";
 import { describeRejectedTransaction } from "../cctp-bridge";
 import { env } from "../env";
 import { readJson } from "../read-json";
+import { VEIL_NEEDS_OTHER_WALLET } from "../wallets/veil";
 
 /**
  * Finish a transfer into Stellar (from Sui, Solana or Aptos) from the user's own Stellar wallet. The server prepares the
@@ -20,6 +21,9 @@ export async function claimOnStellar(
    */
   route: string | { url: string; key: string } = "/api/sui-stellar/claim",
 ): Promise<{ hash: string; delivered: boolean }> {
+  // A contract address is a Veil wallet: it cannot be a transaction's source account, so the server
+  // would refuse it as "no wallet". Say what will work before asking anything.
+  if (StrKey.isValidContract(payer)) throw new Error(VEIL_NEEDS_OTHER_WALLET);
   const via = typeof route === "string" ? { url: route, key: "digest" } : route;
   const res = await fetch(via.url, {
     method: "POST",

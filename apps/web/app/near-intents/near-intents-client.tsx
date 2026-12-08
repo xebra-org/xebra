@@ -24,6 +24,7 @@ import { env } from "../../lib/env";
 import { ensureChain, readChainId, sendTransaction, waitForReceipt } from "../../lib/evm-rpc";
 import { reportError } from "../../lib/format-error";
 import { type UserError, describeError } from "../../lib/user-error";
+import { veilStepProblem } from "../../lib/wallets/veil";
 
 /**
  * USDC from a chain NEAR Intents does not reach into anything Intents delivers, with Xebra carrying
@@ -294,6 +295,20 @@ export function NearIntentsClient() {
   const send = useCallback(async () => {
     if (!sender || !destination) return;
     if (isStellar && !kit) return;
+    // Veil signs only our own transfer, so it cannot send into NEAR Intents. Say so before a deposit
+    // address is asked for.
+    const veilProblem = isStellar ? veilStepProblem(connections.stellar) : null;
+    if (veilProblem) {
+      setSendError({
+        tone: "info",
+        title: "Veil can't send this transfer",
+        body: veilProblem,
+        steps: [],
+        funds: "unmoved",
+        detail: "",
+      });
+      return;
+    }
     const mine = ++attempt.current;
     const live = () => mine === attempt.current;
     setSendError(null);

@@ -2,6 +2,7 @@ import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { encodeBridgeRequest } from "@xebra/sdk/build";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  VEIL_NEEDS_OTHER_WALLET,
   VEIL_ORIGIN,
   VEIL_WALLET_KEY,
   type VeilArg,
@@ -11,8 +12,10 @@ import {
   connectVeil,
   kitForConnection,
   openVeilWindow,
+  veilAppId,
   veilBridgeArgs,
   veilErrorMessage,
+  veilStepProblem,
 } from "./veil";
 
 /**
@@ -246,6 +249,28 @@ describe("veilErrorMessage", () => {
       "Veil says no.",
     );
   });
+
+  it("passes Veil's refusal on without claiming nothing was sent, since a refusal can follow a payment", () => {
+    expect(veilErrorMessage(new VeilConnectError("refused", "Veil says no."))).not.toMatch(
+      /nothing was sent/i,
+    );
+  });
+});
+
+describe("veilAppId", () => {
+  it("uses the test entry on testnet, which Veil answers from http://localhost:3000", () => {
+    expect(veilAppId("mainnet")).toBe("xebra");
+    expect(veilAppId("testnet")).toBe("xebra-test");
+  });
+});
+
+describe("veilStepProblem", () => {
+  it("names the wallets that can do a step Veil cannot, and is silent for any other wallet", () => {
+    expect(veilStepProblem({ walletKey: VEIL_WALLET_KEY })).toBe(VEIL_NEEDS_OTHER_WALLET);
+    expect(VEIL_NEEDS_OTHER_WALLET).toMatch(/Freighter or LOBSTR/);
+    expect(veilStepProblem({ walletKey: "stellar:freighter" })).toBeNull();
+    expect(veilStepProblem(null)).toBeNull();
+  });
 });
 
 function answering(result: Record<string, unknown>): VeilSession {
@@ -292,9 +317,7 @@ describe("kitForConnection", () => {
 
   it("refuses to sign through an extension while Veil is the connected wallet", async () => {
     const k = kitForConnection(kit, { walletKey: VEIL_WALLET_KEY });
-    await expect(k.signTransaction("xdr-2", {})).rejects.toThrow(
-      /Veil can only send.*Freighter or LOBSTR/,
-    );
+    await expect(k.signTransaction("xdr-2", {})).rejects.toThrow(VEIL_NEEDS_OTHER_WALLET);
     expect(kit.signTransaction).not.toHaveBeenCalledWith("xdr-2", {});
   });
 });

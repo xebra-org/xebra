@@ -21,9 +21,25 @@ import type { Connection, WalletEntry } from "./types";
 
 export const VEIL_ORIGIN = "https://app.useveilapp.xyz";
 export const VEIL_WALLET_KEY = "stellar:veil";
-/** Our app id in Veil's registry, answered only from https://xebra.exchange. `xebra-test` is the
- *  same for http://localhost:3000 and Stellar testnet (scripts/veil-connect-testnet). */
-export const VEIL_APP_ID = "xebra";
+/**
+ * Our app id in Veil's registry for a network. `xebra` is answered only from https://xebra.exchange
+ * on mainnet; `xebra-test` only from http://localhost:3000 on Stellar testnet, so a testnet build of
+ * the site (and scripts/veil-connect-testnet) can run the same flow locally.
+ */
+export function veilAppId(network: "mainnet" | "testnet"): string {
+  return network === "testnet" ? "xebra-test" : "xebra";
+}
+
+/** Said before any step Veil cannot do here: a claim, or a NEAR Intents send from Stellar. */
+export const VEIL_NEEDS_OTHER_WALLET =
+  "This step needs Freighter or LOBSTR. Veil can only send transfers from Stellar on this site. Connect Freighter or LOBSTR, then try again.";
+
+/** {@link VEIL_NEEDS_OTHER_WALLET} when Veil is the connected Stellar wallet, otherwise null. */
+export function veilStepProblem(
+  connection: Pick<Connection, "walletKey"> | null | undefined,
+): string | null {
+  return connection?.walletKey === VEIL_WALLET_KEY ? VEIL_NEEDS_OTHER_WALLET : null;
+}
 
 /** Veil's own mark, from its SDK. Inline so listing the wallet loads nothing from Veil. */
 export const VEIL_ICON =
@@ -257,9 +273,7 @@ export function kitForConnection<
     get(target, prop, receiver) {
       if (prop === "signTransaction") {
         return async () => {
-          throw new Error(
-            "Veil can only send transfers from Stellar here. For this step, connect Freighter or LOBSTR instead.",
-          );
+          throw new Error(VEIL_NEEDS_OTHER_WALLET);
         };
       }
       return Reflect.get(target, prop, receiver);
@@ -327,7 +341,9 @@ export function veilErrorMessage(err: unknown): string {
     if (err.code === "cancelled") {
       return "The Veil window closed before Veil answered. If you had not approved yet, nothing was sent. If you had, check your Veil wallet's activity before sending again.";
     }
-    return `Veil did not approve this: ${err.message} Nothing was sent.`;
+    // Veil's own reason, as given: a refusal can come after Veil sent something (its payment step),
+    // so this page cannot add that nothing moved.
+    return `Veil did not approve this: ${err.message}`;
   }
   return err instanceof Error ? err.message : String(err);
 }
