@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { env } from "../../lib/env";
 import { reportError } from "../../lib/format-error";
 import { createStellarWalletKit, probeStellarWallet } from "../../lib/stellar-wallet";
 import {
@@ -45,6 +46,16 @@ import {
   watchSuiWallets,
 } from "../../lib/wallets/sui";
 import type { Connection, Eip1193Provider, Family, WalletEntry } from "../../lib/wallets/types";
+import {
+  VEIL_APP_ID,
+  VEIL_ENTRY,
+  VEIL_WALLET_KEY,
+  type VeilSession,
+  connectVeil,
+  kitForConnection,
+  openVeilWindow,
+  veilErrorMessage,
+} from "../../lib/wallets/veil";
 import { WalletModal } from "./wallet-modal";
 
 /**
@@ -113,9 +124,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const connectAttempt = useRef(0);
   const connectTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Veil's window for the connect in progress, closed if the person gives up here instead.
+  const veilWindow = useRef<VeilSession | null>(null);
 
   const cancelConnect = useCallback(() => {
     connectAttempt.current += 1;
+    veilWindow.current?.close();
+    veilWindow.current = null;
     if (connectTimeout.current) {
       clearTimeout(connectTimeout.current);
       connectTimeout.current = null;
@@ -174,7 +189,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   const entries = useMemo<Record<Family, WalletEntry[]>>(
     () => ({
-      stellar,
+      // Veil is listed as "Coming soon" by the modal until this build switches it on.
+      stellar: env.veilConnect ? [...stellar, VEIL_ENTRY] : stellar,
       solana: solanaEntries(solWallets),
       evm: evmEntries(evmMap, legacyProvider()),
       sui: suiModalEntries(suiWallets),
@@ -211,18 +227,41 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       setError(null);
       setPending(entry.key);
 
-      connectTimeout.current = setTimeout(() => {
-        if (connectAttempt.current === id) {
-          connectAttempt.current += 1;
-          connectTimeout.current = null;
+      // Veil's window has to open in this click's task, before anything is awaited, or the browser
+      // blocks it.
+      let veil: VeilSession | null = null;
+      if (entry.key === VEIL_WALLET_KEY) {
+        try {
+          veil = openVeilWindow(VEIL_APP_ID);
+          veilWindow.current = veil;
+        } catch (err) {
           setPending(null);
-          setError("The wallet did not answer. If no window opened, allow pop-ups for this site.");
+          setError(veilErrorMessage(err));
+          return;
         }
-      }, 60_000);
+      }
+
+      connectTimeout.current = setTimeout(
+        () => {
+          if (connectAttempt.current === id) {
+            connectAttempt.current += 1;
+            connectTimeout.current = null;
+            setPending(null);
+            veil?.close();
+            setError(
+              "The wallet did not answer. If no window opened, allow pop-ups for this site.",
+            );
+          }
+          // Someone new to Veil creates their wallet in its window first, which takes longer.
+        },
+        veil ? 300_000 : 60_000,
+      );
 
       try {
         let conn: Connection;
-        if (entry.family === "stellar") {
+        if (veil) {
+          conn = await connectVeil(veil, env.network);
+        } else if (entry.family === "stellar") {
           if (!kit) throw new Error("The Stellar wallet is still loading.");
           conn = await connectStellar(kit, entry);
         } else if (entry.family === "solana") {
@@ -273,7 +312,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           clearTimeout(connectTimeout.current);
           connectTimeout.current = null;
         }
-        setError(reportError("wallet connect failed", err));
+        veil?.close();
+        setError(veil ? veilErrorMessage(err) : reportError("wallet connect failed", err));
       } finally {
         if (connectAttempt.current === id) {
           if (connectTimeout.current) {
@@ -347,7 +387,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<WalletContextValue>(
     () => ({
       connections,
-      stellarKit: kit,
+      // While Veil is the Stellar wallet, pages that would hand the kit a ready transaction are
+      // told Veil cannot sign it, instead of an extension being asked to sign for Veil's address.
+      stellarKit: kit ? kitForConnection(kit, connections.stellar) : null,
       sui: suiSigner,
       open,
       disconnect,

@@ -106,7 +106,7 @@ export async function quoteBridge(
 
   const server = new rpc.Server(config.sorobanRpcUrl);
   const contract = new Contract(config.wrapperContractId);
-  const account = await server.getAccount(sourceAddress);
+  const account = await simulationAccount(server, sourceAddress);
 
   const tx = new TransactionBuilder(account, {
     fee: INCLUSION_FEE,
@@ -234,6 +234,22 @@ export async function getWrapperDomains(
 /** The all-zero account: a valid address nobody holds, used only as the source of a view. */
 const VIEW_SOURCE = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
+/**
+ * The source account for a read-only simulation on behalf of `address`.
+ *
+ * A contract wallet (Veil's `C…` address) is not an account and cannot be looked up as one, so
+ * asking the network for it fails every time. Simulation never checks the source's sequence
+ * number, so a view on its behalf runs from the all-zero account instead. A `G…` address is still
+ * looked up, so a missing one is reported as it was.
+ */
+export async function simulationAccount(
+  server: Pick<rpc.Server, "getAccount">,
+  address: string,
+): Promise<Account> {
+  if (address.startsWith("C")) return new Account(VIEW_SOURCE, "0");
+  return server.getAccount(address);
+}
+
 export async function simulateWithPassphrase(
   server: rpc.Server,
   networkPassphrase: string,
@@ -244,7 +260,7 @@ export async function simulateWithPassphrase(
   ...args: any[]
 ) {
   const contract = new Contract(contractId);
-  const account = await server.getAccount(sourceAddress);
+  const account = await simulationAccount(server, sourceAddress);
   const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase })
     .addOperation(contract.call(method, ...args))
     .setTimeout(30)
