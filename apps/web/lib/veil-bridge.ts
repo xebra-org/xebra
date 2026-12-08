@@ -26,19 +26,52 @@ export function veilAmountProblem(amount: bigint | null): string | null {
  * How long the checks run before a Veil send stay good for opening Veil.
  *
  * Veil drops a request that has not arrived within about 8 seconds of its window opening, and a
- * window can only open on a click. So with Veil the form checks first (the contract's settings,
- * Circle's fee, a fresh price), then a second click opens Veil and sends at once. After this long the
- * checks are run again rather than trusted.
+ * window can only open inside a click. So with Veil the form runs the send-time checks (the
+ * contract's settings, Circle's fee, a fresh price) in the background while the transfer is filled
+ * in, and keeps them fresh; the click then opens Veil and sends at once. Checks older than this are
+ * never used: the button waits for new ones instead.
  */
 export const VEIL_CHECKS_VALID_MS = 30_000;
+/** Fresh checks are run again this long after they were made, before they expire. */
+export const VEIL_CHECK_REFRESH_MS = 20_000;
+/** A changed transfer is checked once it has stopped changing for this long. */
+export const VEIL_CHECK_DEBOUNCE_MS = 800;
+
+type Checked = { key: string; at: number };
 
 /** Whether checks made at `ready.at` for transfer `ready.key` may still open Veil for `key`. */
-export function veilChecksStillValid(
-  ready: { key: string; at: number } | null,
-  key: string,
-  now: number,
-): boolean {
+export function veilChecksStillValid(ready: Checked | null, key: string, now: number): boolean {
   return ready !== null && ready.key === key && now - ready.at <= VEIL_CHECKS_VALID_MS;
+}
+
+/**
+ * When to run the background checks next, in ms from `now`, or null for not at all.
+ *
+ * - `active`: Veil is the connected wallet, the form holds a transfer it would send, and the tab is
+ *   in view. Otherwise nothing runs.
+ * - `ready`: the last checks that passed; `failed`: the last that stopped a transfer.
+ */
+export function veilCheckDelay(s: {
+  active: boolean;
+  running: boolean;
+  key: string;
+  now: number;
+  ready: Checked | null;
+  failed: Checked | null;
+}): number | null {
+  if (!s.active || s.running) return null;
+  const last = s.ready?.key === s.key ? s.ready : s.failed?.key === s.key ? s.failed : null;
+  if (!last) return VEIL_CHECK_DEBOUNCE_MS;
+  return Math.max(0, last.at + VEIL_CHECK_REFRESH_MS - s.now);
+}
+
+/** What the send button offers with Veil: send now, or wait for checks of this exact transfer. */
+export function veilButtonState(s: {
+  ready: Checked | null;
+  key: string;
+  now: number;
+}): "send" | "checking" {
+  return veilChecksStillValid(s.ready, s.key, s.now) ? "send" : "checking";
 }
 
 /**
