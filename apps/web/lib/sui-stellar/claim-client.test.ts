@@ -1,6 +1,7 @@
 import type { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { VEIL_NEEDS_OTHER_WALLET } from "../wallets/veil";
 import { claimOnStellar } from "./claim-client";
 
 vi.mock("../env", () => ({
@@ -32,6 +33,15 @@ afterEach(() => {
 });
 
 describe("claimOnStellar", () => {
+  it("stops before asking the server when the payer is a Veil wallet, which cannot pay for a claim here", async () => {
+    const fetchMock = stubFetch("{}", 200);
+    const { kit, signTransaction } = fakeKit();
+    const veil = "CBWEV4BPRKBQQRTMWQ4R22BMNYBW2MGHJZ5LHIB4NXUPRDLWG2GB5FS7";
+    await expect(claimOnStellar(kit, veil, DIGEST)).rejects.toThrow(VEIL_NEEDS_OTHER_WALLET);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(signTransaction).not.toHaveBeenCalled();
+  });
+
   it("treats a 409 with delivered: true as an already-finished transfer", async () => {
     stubFetch(
       JSON.stringify({ error: "This transfer was already completed.", delivered: true }),

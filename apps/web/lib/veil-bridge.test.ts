@@ -1,7 +1,16 @@
 import { APPROVAL_TTL_LEDGERS } from "@xebra/sdk/build";
 import { describe, expect, it, vi } from "vitest";
-import { VEIL_APPROVAL_TTL_LEDGERS, submitBridgeWithVeil } from "./veil-bridge";
-import type { VeilRequest, VeilSession } from "./wallets/veil";
+import {
+  VEIL_APPROVAL_TTL_LEDGERS,
+  VEIL_CHECKS_VALID_MS,
+  VEIL_MAX_SEND,
+  VeilAnswerMismatchError,
+  submitBridgeWithVeil,
+  veilAmountProblem,
+  veilChecksStillValid,
+  veilSendError,
+} from "./veil-bridge";
+import { VeilConnectError, type VeilRequest, type VeilSession } from "./wallets/veil";
 
 const WRAPPER = "CBFPNKGW74AVIC6JKUABIRWI2B4ZJWPSJTVGQD2VTMGCK3BSRR2AW7JC";
 const WALLET = "CCR6YO37MPPWN2764D35MQ6RUMV23S4VNF4VT4JQSUXBVGGYKHXGFZ36";
@@ -34,6 +43,7 @@ const PARAMS = {
   recipientOwner: null,
   maxWrapperFee: 2_005_000n,
   ttlSeconds: 900,
+  network: "testnet" as const,
 };
 
 const OK = {
@@ -43,6 +53,7 @@ const OK = {
   contract: WRAPPER,
   method: "bridge",
   signer: WALLET,
+  network: "testnet",
 };
 
 describe("submitBridgeWithVeil", () => {
@@ -78,10 +89,24 @@ describe("submitBridgeWithVeil", () => {
       { ...OK, method: "approve" },
       { ...OK, signer: "CSOMEONEELSE" },
       { ...OK, hash: "not-a-hash" },
+      { ...OK, network: "mainnet" },
+      { ...OK, network: undefined },
     ]) {
       const { s } = session(bad);
-      await expect(submitBridgeWithVeil(s, server, PARAMS, NOW)).rejects.toThrow(/Veil/);
+      await expect(submitBridgeWithVeil(s, server, PARAMS, NOW)).rejects.toBeInstanceOf(
+        VeilAnswerMismatchError,
+      );
     }
+  });
+
+  it("keeps the hash Veil gave when the answer does not match, so the person can look it up", async () => {
+    const { s } = session({ ...OK, network: "mainnet" });
+    const err = await submitBridgeWithVeil(s, server, PARAMS, NOW).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(VeilAnswerMismatchError);
+    expect((err as VeilAnswerMismatchError).txHash).toBe(HASH);
+    const { s: s2 } = session({ ...OK, contract: "COTHER", hash: "nope" });
+    const err2 = await submitBridgeWithVeil(s2, server, PARAMS, NOW).catch((e: unknown) => e);
+    expect((err2 as VeilAnswerMismatchError).txHash).toBeUndefined();
   });
 
   it("checks the request before opening anything on the network", async () => {
@@ -93,5 +118,57 @@ describe("submitBridgeWithVeil", () => {
       submitBridgeWithVeil(s, server, { ...PARAMS, ttlSeconds: 4000 }, NOW),
     ).rejects.toThrow(/ttlSeconds/);
     expect(s.send).not.toHaveBeenCalled();
+  });
+});
+
+describe("veilSendError", () => {
+  it("treats a mismatched answer as money that may have moved: the hash, and no Send again", () => {
+    const e = veilSendError(new VeilAnswerMismatchError(HASH));
+    expect(e.funds).toBe("uncertain");
+    expect(e.txHash).toBe(HASH);
+    expect(e.steps.join(" ")).not.toMatch(/send again/i);
+    expect(`${e.title} ${e.body}`).not.toMatch(/didn't go through|nothing was sent/i);
+  });
+
+  it("does not promise that nothing moved when Veil refuses", () => {
+    const e = veilSendError(new VeilConnectError("refused", "The payment did not go through."));
+    expect(e.body).toContain("The payment did not go through.");
+    expect(e.body).not.toMatch(/nothing was sent/i);
+    expect(e.funds).toBe("uncertain");
+  });
+
+  it("knows a blocked window sent nothing", () => {
+    const e = veilSendError(new VeilConnectError("blocked", "x"));
+    expect(e.funds).toBe("unmoved");
+    expect(e.body).toMatch(/allow pop-ups/i);
+  });
+
+  it("says a closed window may or may not have sent", () => {
+    expect(veilSendError(new VeilConnectError("cancelled", "x")).funds).toBe("uncertain");
+  });
+});
+
+describe("veilAmountProblem", () => {
+  it("allows up to Veil's 1,000 USDC for one request and explains anything above", () => {
+    expect(VEIL_MAX_SEND).toBe(1000n * 10_000_000n);
+    expect(veilAmountProblem(VEIL_MAX_SEND)).toBeNull();
+    expect(veilAmountProblem(null)).toBeNull();
+    const msg = veilAmountProblem(VEIL_MAX_SEND + 1n);
+    expect(msg).toMatch(/1,000 USDC/);
+    expect(msg).toMatch(/Veil/);
+    expect(msg).toMatch(/Freighter or LOBSTR/);
+  });
+});
+
+describe("veilChecksStillValid", () => {
+  const ready = { key: "a|b|5", at: NOW };
+  it("lets the person open Veil on checks made moments ago for exactly this transfer", () => {
+    expect(veilChecksStillValid(ready, "a|b|5", NOW + 1_000)).toBe(true);
+    expect(VEIL_CHECKS_VALID_MS).toBeLessThanOrEqual(30_000);
+  });
+  it("asks for the checks again once they are old or the transfer changed", () => {
+    expect(veilChecksStillValid(ready, "a|b|5", NOW + VEIL_CHECKS_VALID_MS + 1)).toBe(false);
+    expect(veilChecksStillValid(ready, "a|b|6", NOW + 1_000)).toBe(false);
+    expect(veilChecksStillValid(null, "a|b|5", NOW)).toBe(false);
   });
 });
