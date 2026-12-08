@@ -4,11 +4,14 @@ import {
   VEIL_APPROVAL_TTL_LEDGERS,
   VEIL_CHECKS_VALID_MS,
   VEIL_CHECK_DEBOUNCE_MS,
+  VEIL_CHECK_IDLE_MS,
   VEIL_CHECK_REFRESH_MS,
   VEIL_MAX_SEND,
   VeilAnswerMismatchError,
+  VeilNotAskedError,
   submitBridgeWithVeil,
   veilAmountProblem,
+  veilBackgroundCheckError,
   veilButtonState,
   veilCheckDelay,
   veilChecksStillValid,
@@ -116,11 +119,14 @@ describe("submitBridgeWithVeil", () => {
   it("checks the request before opening anything on the network", async () => {
     const { s } = session(OK);
     await expect(submitBridgeWithVeil(s, server, { ...PARAMS, amount: 0n }, NOW)).rejects.toThrow(
-      /greater than zero/,
+      /more than zero\. Nothing was sent/,
     );
     await expect(
       submitBridgeWithVeil(s, server, { ...PARAMS, ttlSeconds: 4000 }, NOW),
-    ).rejects.toThrow(/ttlSeconds/);
+    ).rejects.toMatchObject({
+      name: "VeilNotAskedError",
+      detail: expect.stringMatching(/ttlSeconds/),
+    });
     expect(s.send).not.toHaveBeenCalled();
   });
 });
@@ -219,13 +225,101 @@ describe("veilCheckDelay", () => {
 });
 
 describe("veilButtonState", () => {
+  const ok = { typedAmount: 50_000_000n, sendAmount: 50_000_000n };
   it("lets the person send only while checks for exactly this transfer are fresh", () => {
     const ready = { key: "k1", at: NOW };
-    expect(veilButtonState({ ready, key: "k1", now: NOW + 1_000 })).toBe("send");
-    expect(veilButtonState({ ready, key: "k2", now: NOW + 1_000 })).toBe("checking");
-    expect(veilButtonState({ ready, key: "k1", now: NOW + VEIL_CHECKS_VALID_MS + 1 })).toBe(
+    expect(veilButtonState({ ...ok, ready, key: "k1", now: NOW + 1_000 })).toBe("send");
+    expect(veilButtonState({ ...ok, ready, key: "k2", now: NOW + 1_000 })).toBe("checking");
+    expect(veilButtonState({ ...ok, ready, key: "k1", now: NOW + VEIL_CHECKS_VALID_MS + 1 })).toBe(
       "checking",
     );
-    expect(veilButtonState({ ready: null, key: "k1", now: NOW })).toBe("checking");
+    expect(veilButtonState({ ...ok, ready: null, key: "k1", now: NOW })).toBe("checking");
+  });
+
+  it("never offers to send an amount other than the one typed", () => {
+    const ready = { key: "k1", at: NOW };
+    const at = { ready, key: "k1", now: NOW };
+    expect(
+      veilButtonState({ ...at, typedAmount: 1_000_000_000n, sendAmount: 2_000_000_000n }),
+    ).toBe("checking");
+    expect(veilButtonState({ ...at, typedAmount: null, sendAmount: 50_000_000n })).toBe("checking");
+    expect(veilButtonState({ ...at, typedAmount: 50_000_000n, sendAmount: null })).toBe("checking");
+  });
+
+  it("never offers to send more than Veil takes in one request", () => {
+    const over = VEIL_MAX_SEND + 1n;
+    expect(
+      veilButtonState({
+        ready: { key: "k1", at: NOW },
+        key: "k1",
+        now: NOW,
+        typedAmount: over,
+        sendAmount: over,
+      }),
+    ).toBe("blocked");
+  });
+});
+
+describe("veilCheckDelay when nobody is using the page", () => {
+  const base = {
+    active: true,
+    key: "k1",
+    now: NOW,
+    ready: { key: "k1", at: NOW },
+    failed: null,
+    running: false,
+  };
+  it("keeps refreshing while the person was active in the last few minutes", () => {
+    expect(veilCheckDelay({ ...base, lastActivityAt: NOW - 60_000 })).toBe(VEIL_CHECK_REFRESH_MS);
+  });
+  it("stops refreshing after a few minutes with no input, until the next interaction", () => {
+    expect(VEIL_CHECK_IDLE_MS).toBeGreaterThanOrEqual(60_000);
+    expect(VEIL_CHECK_IDLE_MS).toBeLessThanOrEqual(5 * 60_000);
+    expect(veilCheckDelay({ ...base, lastActivityAt: NOW - VEIL_CHECK_IDLE_MS })).toBeNull();
+    // The next interaction starts it again.
+    expect(veilCheckDelay({ ...base, ready: null, lastActivityAt: NOW })).toBe(
+      VEIL_CHECK_DEBOUNCE_MS,
+    );
+  });
+});
+
+describe("veilBackgroundCheckError", () => {
+  it("says nothing was sent, whatever went wrong, since nobody pressed anything", () => {
+    for (const err of [
+      new TypeError("Failed to fetch"),
+      new Error("Network Error"),
+      new DOMException("The operation timed out.", "TimeoutError"),
+      "weird",
+    ]) {
+      const e = veilBackgroundCheckError(err);
+      expect(e.funds).toBe("unmoved");
+      expect(e.body).toMatch(/Nothing has been sent/);
+      expect(e.body).toMatch(/try again shortly/);
+      expect(`${e.title} ${e.body}`).not.toMatch(/went out|go through|may have/i);
+    }
+  });
+});
+
+describe("submitBridgeWithVeil before Veil is asked", () => {
+  it("refuses more than Veil takes in one request, reading the amount actually sent", async () => {
+    const { s } = session(OK);
+    await expect(
+      submitBridgeWithVeil(s, server, { ...PARAMS, amount: VEIL_MAX_SEND + 1n }, NOW),
+    ).rejects.toBeInstanceOf(VeilNotAskedError);
+    expect(s.send).not.toHaveBeenCalled();
+  });
+
+  it("marks a failure to read the latest ledger as nothing sent, in people words", async () => {
+    const { s } = session(OK);
+    const down = {
+      getLatestLedger: vi.fn(async () => Promise.reject(new Error("socket hang up"))),
+    };
+    const err = await submitBridgeWithVeil(s, down, PARAMS, NOW).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(VeilNotAskedError);
+    expect(s.send).not.toHaveBeenCalled();
+    const shown = veilSendError(err);
+    expect(shown.funds).toBe("unmoved");
+    expect(shown.body).toMatch(/nothing was sent/i);
+    expect(shown.body).not.toMatch(/socket hang up/);
   });
 });

@@ -164,7 +164,16 @@ document.getElementById("send")?.addEventListener("click", () => {
   const user = wallet;
   const now = Date.now();
   const ready = checked;
-  if (!ready || veilButtonState({ ready, key: transferKey(), now }) !== "send") {
+  if (
+    !ready ||
+    veilButtonState({
+      ready,
+      key: transferKey(),
+      now,
+      typedAmount: BigInt(Math.round(Number(amountUsdc) * 1e7)),
+      sendAmount: ready?.amount ?? null,
+    }) !== "send"
+  ) {
     // Never open Veil and then wait on slow calls: check again, and the next click sends.
     state.button = "checking";
     log("checks are not fresh; checking again");
