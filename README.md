@@ -40,74 +40,25 @@ the same transaction, or the whole transaction reverts and the user keeps every 
 wrapper does hold it, within one transaction, because Circle's EVM messenger burns from the caller;
 see [`SECURITY.md`](./SECURITY.md).)
 
-## NEAR HACKATHON: USDC into NEAR Intents from chains it cannot reach
+## Into NEAR Intents
 
-Built for [NEAR HACKATHON](https://nearhackathon.com) (tracks: Real-World Money, Unstoppable DeFi).
+Xebra can carry the USDC leg of a NEAR Intents swap from chains that 1Click does not quote, such as
+Stellar and Arc: Circle's CCTP mints native USDC into the deposit address 1Click issues, and NEAR
+Intents takes it from there. One signature on the source chain; nothing changes on the NEAR Intents side.
 
-**Demo video:** [x.com/xebra_exchange/status/2121538607965954189](https://x.com/xebra_exchange/status/2121538607965954189), a real 2.80 USDC transfer from Arc into NEAR Intents, in the builder's own voice.
+- [`/near-intents`](https://xebra.exchange/near-intents) prices both paths side by side and follows
+  each leg to delivery.
+- [`@xebra/sdk/intents`](packages/sdk/src/intents/index.ts): `createIntentsRouter` (`isRouteAvailable`,
+  `buildDeposit`), `intentsAccountFor`, and `createRebalancer` for market makers.
+- [Integration guide](https://docs.xebra.exchange/docs/guides/near-intents) and
+  [the numbers behind it](apps/docs/content/docs/concepts/evidence.mdx).
 
-**The problem.** NEAR Intents can swap into almost anything, but its solvers do not quote USDC that
-starts on Stellar: on 2026-11-12, 1Click answered `Quoting for this pair is not available` for Stellar
-USDC into USDC on Base, NEAR and Solana, at every amount tried. NEAR Intents moves money on and off
-NEAR through bridges; nothing in it moves USDC from one chain to another.
-
-**What we built.** Xebra carries the USDC part of the swap over Circle's CCTP (burn on Stellar, Circle
-mints native USDC on Base) straight into the deposit address 1Click issues, and NEAR Intents takes it
-from there. One signature on Stellar, 36 seconds on the first mainnet run, and 25 USDC on Stellar becomes
-about 24.90 USDC on NEAR in a live quote. Nothing changes on the NEAR Intents side.
-
-- [`@xebra/sdk/intents`](packages/sdk/src/intents/index.ts): `isRouteAvailable(from, to)` so NEAR
-  Intents asks Xebra first and keeps its usual path when the answer is no (new CCTP routes are picked
-  up with no code change); `usdcChainOf(token)` to recognise Circle's USDC by contract address;
-  `buildDeposit(...)` to send USDC straight to a 1Click deposit address; `intentsAccountFor(G...)`,
-  the NEAR Intents account a Stellar key already owns (SEP-53), for refunds.
-- [`/near-intents`](apps/web/app/near-intents): a page that prices the swap both ways side by side from
-  live quotes, asks for one Stellar signature, and follows both legs to delivery.
-- [Integration guide](apps/docs/content/docs/guides/near-intents.mdx) for NEAR Intents teams, live at
-  [docs.xebra.exchange/docs/guides/near-intents](https://docs.xebra.exchange/docs/guides/near-intents).
-
-**Then from every Circle chain Intents does not reach (2026-11-13).** 1Click lists no Circle USDC on
-Arc, Sonic, Ink, XDC, Sei, Unichain, World Chain or Codex, and refuses every quote from Stellar USDC.
-Circle counts about **2.05 billion USDC** on those nine chains. The same path now starts from any of
-them: the planner takes a source chain, `/v1` prices and builds EVM sends (through Xebra's fee wrapper
-on Arc), EVM chains can send to each other (`NEXT_PUBLIC_EVM_MESH`), and the page signs on the user's
-own chain. 25 USDC on Arc quoted as 7.05 wNEAR on NEAR. Every figure, with its raw API response:
-[The numbers](apps/docs/content/docs/concepts/evidence.mdx) and [`evidence/2026-11-13`](evidence/2026-11-13).
-
-**Proven on mainnet.** The first swap, 2026-11-12, USDC on Stellar to USDC on `that-guy.near`, took 36
-seconds from burn to wallet:
-[burned on Stellar](https://stellar.expert/explorer/public/tx/95efc874f62ed85b928c4886cdc943a0083594881e02c2916026b7bb4ced842b) 23:24:27 UTC,
-[minted on Base](https://basescan.org/tx/0x8d16acc88b2b07634a907a1f685fad0b7b4052094896d01d0651f2144dc8940a) into the 1Click deposit address 23:24:38,
-[delivered on NEAR](https://nearblocks.io/txns/Hv1xrVs5PLQvLPBm2CwR3kzbPirW1hK4Xd9KuoVzVAg7) 23:25:03.
-From Arc, which 1Click does not list, on 2026-11-13: 2.80 USDC in, 2.699683 USDC on `that-guy.near`,
-30 seconds, the first transfer through Xebra's Arc contract (the one in the demo video):
-[burned on Arc](https://explorer.arc.io/tx/0x1b5498defbccd39bf8aeafa44bd4b6906e2e3e89f3b3fbc25bb1791794a55d95) 21:37:06 UTC,
-[minted on Base](https://basescan.org/tx/0xb9fb6e35e9300faa0a341a1f52d57de9102e313bc4f0d77f1238cd24a306c4f6) into the 1Click deposit address 21:37:11,
-[delivered on NEAR](https://nearblocks.io/txns/F1kAhHaHeLHKh7QBGJ77zvAfLrKohkRcR9XLrhGN3WQY) 21:37:36.
-
-**Try it.**
-
-1. Open [xebra.exchange/near-intents](https://xebra.exchange/near-intents). Enter `10`, pick **USDC on
-   NEAR**, enter any existing NEAR account as recipient. You see "Straight into NEAR Intents: Not
-   available" next to "Through Xebra: 9.898 USDC", with Xebra's fee, Circle's fee and the time.
-2. Connect a Stellar wallet holding USDC and press **Send through Xebra**. Sign once. The page shows
-   the Stellar burn, Circle's mint on Base, then NEAR Intents' delivery, each with its explorer link.
-3. Locally: `pnpm install`, then `pnpm --filter @xebra/sdk test` runs the module's tests (no network).
-
-**What was built in the hackathon window.** Xebra itself (the CCTP bridge, contracts, API and SDK) was
-built before the hackathon and is live on mainnet. Only the NEAR Intents integration is entered:
-[`pre-hackathon...hackathon-submission`](https://github.com/xebra-org/xebra/compare/pre-hackathon...hackathon-submission).
-It uses NEAR Intents' public 1Click API and token list, Circle's CCTP, and our own `@xebra/sdk`.
-
-That diff also carries Xebra's own bridge work from the same days (Solana, Aptos and Sui as source
-chains, the fee cut, a 404 page), which is not entered. The entry is these paths:
-`packages/sdk/src/intents/`, `apps/web/app/near-intents/`, `apps/web/app/api/near-intents/`,
-`apps/web/lib/near-intents/`, `apps/web/scripts/near-intents-volume.mjs`, `evidence/2026-11-13/`,
-`evidence/near-intents/`, and the docs pages
-[`guides/near-intents.mdx`](apps/docs/content/docs/guides/near-intents.mdx) and
-[`concepts/evidence.mdx`](apps/docs/content/docs/concepts/evidence.mdx). The EVM mesh and the
-fee wrapper pricing in `/v1` (`461dea5`, `6d53251`) were built so Intents swaps can start on any
-EVM chain.
+First mainnet runs: Stellar to NEAR on 2026-11-12, 36 seconds
+([burn](https://stellar.expert/explorer/public/tx/95efc874f62ed85b928c4886cdc943a0083594881e02c2916026b7bb4ced842b),
+[delivery](https://nearblocks.io/txns/Hv1xrVs5PLQvLPBm2CwR3kzbPirW1hK4Xd9KuoVzVAg7)); Arc to NEAR on
+2026-11-13, 30 seconds
+([burn](https://explorer.arc.io/tx/0x1b5498defbccd39bf8aeafa44bd4b6906e2e3e89f3b3fbc25bb1791794a55d95),
+[delivery](https://nearblocks.io/txns/F1kAhHaHeLHKh7QBGJ77zvAfLrKohkRcR9XLrhGN3WQY)).
 
 ## Status
 
