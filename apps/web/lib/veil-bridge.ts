@@ -36,6 +36,11 @@ export const VEIL_CHECKS_VALID_MS = 30_000;
 export const VEIL_CHECK_REFRESH_MS = 20_000;
 /** A changed transfer is checked once it has stopped changing for this long. */
 export const VEIL_CHECK_DEBOUNCE_MS = 800;
+/**
+ * With no input for this long the refresh stops (an idle tab would otherwise check about 4,000 times
+ * a day). The next interaction checks again, and until then the button waits.
+ */
+export const VEIL_CHECK_IDLE_MS = 3 * 60_000;
 
 type Checked = { key: string; at: number };
 
@@ -58,20 +63,71 @@ export function veilCheckDelay(s: {
   now: number;
   ready: Checked | null;
   failed: Checked | null;
+  /** The person's last input on the page. Leave out to treat them as active. */
+  lastActivityAt?: number;
 }): number | null {
   if (!s.active || s.running) return null;
   const last = s.ready?.key === s.key ? s.ready : s.failed?.key === s.key ? s.failed : null;
-  if (!last) return VEIL_CHECK_DEBOUNCE_MS;
-  return Math.max(0, last.at + VEIL_CHECK_REFRESH_MS - s.now);
+  const delay = last
+    ? Math.max(0, last.at + VEIL_CHECK_REFRESH_MS - s.now)
+    : VEIL_CHECK_DEBOUNCE_MS;
+  if (s.lastActivityAt !== undefined && s.now + delay - s.lastActivityAt >= VEIL_CHECK_IDLE_MS) {
+    return null;
+  }
+  return delay;
 }
 
-/** What the send button offers with Veil: send now, or wait for checks of this exact transfer. */
+/**
+ * What the send button offers with Veil: send now; wait for checks of this exact transfer; or
+ * nothing, because the amount is over what Veil takes in one request.
+ *
+ * `typedAmount` is what the field says, `sendAmount` what the checked quote would send. They must
+ * be the same, so a price that lags the field can never send another amount.
+ */
 export function veilButtonState(s: {
   ready: Checked | null;
   key: string;
   now: number;
-}): "send" | "checking" {
+  typedAmount: bigint | null;
+  sendAmount: bigint | null;
+}): "send" | "checking" | "blocked" {
+  if (
+    (s.typedAmount !== null && s.typedAmount > VEIL_MAX_SEND) ||
+    (s.sendAmount !== null && s.sendAmount > VEIL_MAX_SEND)
+  ) {
+    return "blocked";
+  }
+  if (s.typedAmount === null || s.sendAmount === null || s.typedAmount !== s.sendAmount) {
+    return "checking";
+  }
   return veilChecksStillValid(s.ready, s.key, s.now) ? "send" : "checking";
+}
+
+/**
+ * A background check that could not finish. Nobody has pressed anything, so whatever the cause (a
+ * dropped connection, a timeout), nothing has been sent and the page simply tries again.
+ */
+export function veilBackgroundCheckError(err: unknown): UserError {
+  return {
+    tone: "info",
+    title: "We couldn't check this transfer just now",
+    body: "We couldn't check this transfer just now. Nothing has been sent; we'll try again shortly.",
+    steps: [],
+    funds: "unmoved",
+    detail: err instanceof Error ? err.message : String(err),
+  };
+}
+
+/** The transfer stopped before Veil was asked anything, so nothing was sent. */
+export class VeilNotAskedError extends Error {
+  constructor(
+    message: string,
+    /** The underlying failure, for "Technical details". */
+    readonly detail = "",
+  ) {
+    super(message);
+    this.name = "VeilNotAskedError";
+  }
 }
 
 /**
@@ -89,6 +145,16 @@ export class VeilAnswerMismatchError extends Error {
 
 /** What the form shows when sending from Veil fails, with how sure it is about the money. */
 export function veilSendError(err: unknown): UserError {
+  if (err instanceof VeilNotAskedError) {
+    return {
+      tone: "alarm",
+      title: "The transfer wasn't sent",
+      body: err.message,
+      steps: [],
+      funds: "unmoved",
+      detail: err.detail,
+    };
+  }
   if (err instanceof VeilAnswerMismatchError) {
     return {
       tone: "alarm",
@@ -171,12 +237,32 @@ export async function submitBridgeWithVeil(
   p: VeilBridgeParams,
   now: number = Date.now(),
 ): Promise<{ txHash: string }> {
-  if (p.amount <= 0n) throw new Error("amount must be greater than zero");
+  // Everything up to the request itself happens before Veil is asked anything: a failure here
+  // means nothing was sent, and is said so.
+  if (p.amount <= 0n) {
+    throw new VeilNotAskedError(
+      "The amount must be more than zero. Nothing was sent.",
+      "amount must be greater than zero",
+    );
+  }
+  const overCap = veilAmountProblem(p.amount);
+  if (overCap) throw new VeilNotAskedError(`${overCap} Nothing was sent.`);
   if (p.ttlSeconds <= 0 || p.ttlSeconds > 3600) {
-    throw new Error("ttlSeconds must be between 1 and 3600");
+    throw new VeilNotAskedError(
+      "This transfer could not be prepared. Nothing was sent. Reload the page and try again.",
+      "ttlSeconds must be between 1 and 3600",
+    );
   }
 
-  const { sequence } = await server.getLatestLedger();
+  let sequence: number;
+  try {
+    ({ sequence } = await server.getLatestLedger());
+  } catch (err) {
+    throw new VeilNotAskedError(
+      "We couldn't reach the Stellar network to prepare the transfer, so Veil was not asked anything and nothing was sent. Try again in a moment.",
+      err instanceof Error ? err.message : String(err),
+    );
+  }
   const args = veilBridgeArgs({
     user: p.user,
     amount: p.amount,

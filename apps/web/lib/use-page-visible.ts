@@ -15,3 +15,34 @@ export function usePageVisible(): boolean {
   }, []);
   return visible;
 }
+
+const ACTIVITY_EVENTS = ["pointerdown", "pointermove", "keydown", "focusin", "wheel"] as const;
+/** Activity is recorded at most this often: enough to tell "using the page" from "left open". */
+const ACTIVITY_STEP_MS = 10_000;
+
+/**
+ * When the person last used the page (pointer, keys, focus, or coming back to the tab), in ms since
+ * the epoch, updated at most every 10 seconds. Only listens while `enabled`.
+ */
+export function useLastActivity(enabled: boolean): number {
+  const [at, setAt] = useState(() => Date.now());
+  useEffect(() => {
+    if (!enabled) return;
+    let last = 0;
+    const mark = () => {
+      if (document.visibilityState === "hidden") return;
+      const now = Date.now();
+      if (now - last < ACTIVITY_STEP_MS) return;
+      last = now;
+      setAt(now);
+    };
+    mark();
+    for (const e of ACTIVITY_EVENTS) window.addEventListener(e, mark, { passive: true });
+    document.addEventListener("visibilitychange", mark);
+    return () => {
+      for (const e of ACTIVITY_EVENTS) window.removeEventListener(e, mark);
+      document.removeEventListener("visibilitychange", mark);
+    };
+  }, [enabled]);
+  return at;
+}
