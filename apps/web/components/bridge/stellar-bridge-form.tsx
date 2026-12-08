@@ -40,7 +40,7 @@ import { unitsToInput } from "../../lib/max-amount";
 import { type RecipientResolution, resolveRecipient } from "../../lib/solana-recipient";
 import { relayToSui, suiRelayAvailable } from "../../lib/stellar-sui-relay";
 import { recallStellarTransfer, rememberStellarTransfer } from "../../lib/stellar-transfer";
-import { usePageVisible } from "../../lib/use-page-visible";
+import { useLastActivity, usePageVisible } from "../../lib/use-page-visible";
 import {
   type ErrorContext,
   type UserError,
@@ -52,6 +52,7 @@ import {
   VEIL_CHECKS_VALID_MS,
   submitBridgeWithVeil,
   veilAmountProblem,
+  veilBackgroundCheckError,
   veilButtonState,
   veilCheckDelay,
   veilChecksStillValid,
@@ -1029,11 +1030,15 @@ export function StellarBridgeForm({
     address,
     destId,
     target.trim(),
+    amount,
     quote?.amount,
     quote?.fee,
     recipientNeedsAccount,
-    paySuiGas,
+    dest.claimOnly && suiRelayOffered && paySuiGas,
   ].join("|");
+  // The transfer on screen now, for a background check that finishes after it changed.
+  const sendKeyRef = useRef(sendKey);
+  sendKeyRef.current = sendKey;
   useEffect(() => {
     if (!veilReady) return;
     if (veilReady.key !== sendKey) {
@@ -1045,7 +1050,14 @@ export function StellarBridgeForm({
     return () => clearTimeout(timer);
   }, [veilReady, sendKey]);
 
-  const veilButton = veilButtonState({ ready: veilReady, key: sendKey, now: Date.now() });
+  const veilButton = veilButtonState({
+    ready: veilReady,
+    key: sendKey,
+    now: Date.now(),
+    typedAmount: amount,
+    sendAmount: quote?.amount ?? null,
+  });
+  const lastActivityAt = useLastActivity(sendsWithVeil);
   // A background check's reason for not sending, while Veil is connected and nothing else is shown.
   const shownError = submitError ?? (sendsWithVeil ? veilCheckError : null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a different transfer drops the old reason
@@ -1065,27 +1077,30 @@ export function StellarBridgeForm({
       now: Date.now(),
       ready: veilReady,
       failed: veilFailed,
+      lastActivityAt,
     });
     if (delay === null) return;
     const timer = setTimeout(() => void runVeilChecks(), delay);
     return () => clearTimeout(timer);
-  }, [veilChecksActive, veilChecking, sendKey, veilReady, veilFailed, veilRecheck]);
+  }, [veilChecksActive, veilChecking, sendKey, veilReady, veilFailed, veilRecheck, lastActivityAt]);
 
   async function runVeilChecks() {
     const key = sendKey;
     const startedAt = Date.now();
+    // Anything this check learns is about `key`. If the transfer changed meanwhile, it is dropped.
+    const current = () => sendKeyRef.current === key;
     setVeilChecking(true);
     try {
       // Nobody pressed anything yet: say what stops this transfer, not that a send failed.
-      const prepared = await checkBeforeSend(
-        (e) =>
-          setVeilCheckError(
-            e.title === "The transfer wasn't sent"
-              ? { ...e, title: "This transfer can't be sent right now" }
-              : e,
-          ),
-        true,
-      );
+      const prepared = await checkBeforeSend((e) => {
+        if (!current()) return;
+        setVeilCheckError(
+          e.title === "The transfer wasn't sent"
+            ? { ...e, title: "This transfer can't be sent right now" }
+            : e,
+        );
+      }, true);
+      if (!current()) return;
       if (prepared) {
         setVeilReady({ ...prepared, at: startedAt });
         setVeilFailed(null);
@@ -1125,7 +1140,10 @@ export function StellarBridgeForm({
         });
         return null;
       }
-      setDomains(latestDomains);
+      // In the background only the Veil state changes: the page's own reads (every minute, and on
+      // input) stay the only writers of what the form shows, so an old check can never overwrite
+      // it after the transfer has changed.
+      if (!background) setDomains(latestDomains);
       const latestCfg = latestDomains?.get(dest.domain);
       if (!latestCfg) {
         stop(`The bridge contract does not send to ${dest.name} right now, so nothing was sent.`, {
@@ -1137,7 +1155,7 @@ export function StellarBridgeForm({
       let choice: MaxFeeChoice = CLAIM_ONLY_FEE;
       if (!dest.claimOnly) {
         const fresh = await getRouteHealth(STELLAR_CCTP_DOMAIN, dest.domain, recipientNeedsAccount);
-        setHealthState({ key: healthKey, value: fresh });
+        if (!background) setHealthState({ key: healthKey, value: fresh });
         if (fresh?.status === "down") {
           stop(
             `Circle is not able to deliver to ${dest.name} right now, so nothing was sent. ${fresh.reasons[0] ?? ""}`.trim(),
@@ -1180,15 +1198,20 @@ export function StellarBridgeForm({
       );
       const problem = pathProblem(latest.forwarded, dest.claimOnly, dest.name);
       if (problem) {
-        setQuote(null);
+        if (!background) setQuote(null);
         stop(`${problem} Nothing was sent.`);
         return null;
       }
       if (latest.fee > quote.fee) {
+        if (background) {
+          // The page's own price catches up within a minute; the button waits until it has.
+          stop(
+            `Circle's delivery fee just went up to ${formatUsdc(latest.fee)} USDC. Nothing has been sent. The new total will show here within a minute, and then you can send.`,
+            { title: "The fee is changing" },
+          );
+          return null;
+        }
         setQuote(latest);
-        // In the background the new total simply shows, and the new transfer is checked again
-        // before it can be sent.
-        if (background) return null;
         stop(
           `Circle's delivery fee moved while you were reviewing: the fee is now ${formatUsdc(latest.fee)} USDC, was ${formatUsdc(quote.fee)}. Nothing was sent. Check the new total and confirm again.`,
           { title: "The fee changed while you were reviewing" },
@@ -1219,12 +1242,15 @@ export function StellarBridgeForm({
       return send;
     } catch (err) {
       reportError("checking the transfer failed", err);
+      // Nobody pressed anything in the background, so nothing can have gone out.
       report(
-        stellarSubmitError(err, {
-          wallet: connections.stellar?.walletName,
-          chain: "Stellar",
-          feeToken: "XLM",
-        }),
+        background
+          ? veilBackgroundCheckError(err)
+          : stellarSubmitError(err, {
+              wallet: connections.stellar?.walletName,
+              chain: "Stellar",
+              feeToken: "XLM",
+            }),
       );
       return null;
     }
