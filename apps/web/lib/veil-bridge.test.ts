@@ -3,10 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 import {
   VEIL_APPROVAL_TTL_LEDGERS,
   VEIL_CHECKS_VALID_MS,
+  VEIL_CHECK_DEBOUNCE_MS,
+  VEIL_CHECK_REFRESH_MS,
   VEIL_MAX_SEND,
   VeilAnswerMismatchError,
   submitBridgeWithVeil,
   veilAmountProblem,
+  veilButtonState,
+  veilCheckDelay,
   veilChecksStillValid,
   veilSendError,
 } from "./veil-bridge";
@@ -170,5 +174,58 @@ describe("veilChecksStillValid", () => {
     expect(veilChecksStillValid(ready, "a|b|5", NOW + VEIL_CHECKS_VALID_MS + 1)).toBe(false);
     expect(veilChecksStillValid(ready, "a|b|6", NOW + 1_000)).toBe(false);
     expect(veilChecksStillValid(null, "a|b|5", NOW)).toBe(false);
+  });
+});
+
+describe("veilCheckDelay", () => {
+  const base = { active: true, key: "k1", now: NOW, ready: null, failed: null, running: false };
+
+  it("does not check at all unless Veil is connected, the form holds a transfer and the tab is in view", () => {
+    expect(veilCheckDelay({ ...base, active: false })).toBeNull();
+  });
+
+  it("does not start a second check while one is running", () => {
+    expect(veilCheckDelay({ ...base, running: true })).toBeNull();
+  });
+
+  it("checks shortly after the transfer settles, so typing does not set off a check per keystroke", () => {
+    expect(veilCheckDelay(base)).toBe(VEIL_CHECK_DEBOUNCE_MS);
+    expect(VEIL_CHECK_DEBOUNCE_MS).toBeGreaterThanOrEqual(500);
+  });
+
+  it("refreshes fresh checks before they expire", () => {
+    expect(VEIL_CHECK_REFRESH_MS).toBeLessThan(VEIL_CHECKS_VALID_MS);
+    const ready = { key: "k1", at: NOW };
+    expect(veilCheckDelay({ ...base, ready })).toBe(VEIL_CHECK_REFRESH_MS);
+    expect(veilCheckDelay({ ...base, ready, now: NOW + 5_000 })).toBe(
+      VEIL_CHECK_REFRESH_MS - 5_000,
+    );
+    expect(veilCheckDelay({ ...base, ready, now: NOW + VEIL_CHECK_REFRESH_MS + 1 })).toBe(0);
+  });
+
+  it("treats checks for another transfer as none", () => {
+    expect(veilCheckDelay({ ...base, ready: { key: "old", at: NOW } })).toBe(
+      VEIL_CHECK_DEBOUNCE_MS,
+    );
+  });
+
+  it("waits a refresh period before retrying checks that stopped this same transfer", () => {
+    const failed = { key: "k1", at: NOW };
+    expect(veilCheckDelay({ ...base, failed })).toBe(VEIL_CHECK_REFRESH_MS);
+    expect(veilCheckDelay({ ...base, failed: { key: "old", at: NOW } })).toBe(
+      VEIL_CHECK_DEBOUNCE_MS,
+    );
+  });
+});
+
+describe("veilButtonState", () => {
+  it("lets the person send only while checks for exactly this transfer are fresh", () => {
+    const ready = { key: "k1", at: NOW };
+    expect(veilButtonState({ ready, key: "k1", now: NOW + 1_000 })).toBe("send");
+    expect(veilButtonState({ ready, key: "k2", now: NOW + 1_000 })).toBe("checking");
+    expect(veilButtonState({ ready, key: "k1", now: NOW + VEIL_CHECKS_VALID_MS + 1 })).toBe(
+      "checking",
+    );
+    expect(veilButtonState({ ready: null, key: "k1", now: NOW })).toBe("checking");
   });
 });
