@@ -55,6 +55,7 @@ import {
   veilBackgroundCheckError,
   veilButtonState,
   veilCheckDelay,
+  veilChecksPausedForIdle,
   veilChecksStillValid,
   veilSendError,
 } from "../../lib/veil-bridge";
@@ -1050,14 +1051,26 @@ export function StellarBridgeForm({
     return () => clearTimeout(timer);
   }, [veilReady, sendKey]);
 
+  const { at: lastActivityAt, touch: touchActivity } = useLastActivity(sendsWithVeil);
+  // Checks stopped only because nobody has used the page for a while: the button offers a refresh
+  // instead of saying it is checking while nothing runs.
+  const veilPaused = veilChecksPausedForIdle({
+    active: sendsWithVeil && ready && pageVisible && burnReceipt === null,
+    running: veilChecking,
+    key: sendKey,
+    now: Date.now(),
+    ready: veilReady,
+    failed: veilFailed,
+    lastActivityAt,
+  });
   const veilButton = veilButtonState({
     ready: veilReady,
     key: sendKey,
     now: Date.now(),
     typedAmount: amount,
     sendAmount: quote?.amount ?? null,
+    paused: veilPaused,
   });
-  const lastActivityAt = useLastActivity(sendsWithVeil);
   // A background check's reason for not sending, while Veil is connected and nothing else is shown.
   const shownError = submitError ?? (sendsWithVeil ? veilCheckError : null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a different transfer drops the old reason
@@ -1274,8 +1287,10 @@ export function StellarBridgeForm({
         sendWithVeil(veilReady);
         return;
       }
-      // Stale by the time of the click: check again rather than open Veil and keep it waiting.
+      // Stale by the time of the click, or paused for idleness: check again rather than open Veil
+      // and keep it waiting. The next click sends.
       setVeilReady(null);
+      touchActivity();
       setVeilRecheck((n) => n + 1);
       return;
     }
@@ -1809,7 +1824,10 @@ export function StellarBridgeForm({
           <Button
             size="lg"
             className="mt-6 w-full"
-            disabled={Boolean(address) && (!ready || (sendsWithVeil && veilButton !== "send"))}
+            disabled={
+              Boolean(address) &&
+              (!ready || (sendsWithVeil && veilButton !== "send" && veilButton !== "refresh"))
+            }
             onClick={address ? bridge : connect}
             trailing={<ArrowRight className="h-4 w-4" />}
           >
@@ -1819,7 +1837,9 @@ export function StellarBridgeForm({
                 ? (step ?? "Working…")
                 : sendsWithVeil && ready && veilButton === "checking"
                   ? "Checking the transfer…"
-                  : "Bridge USDC"}
+                  : sendsWithVeil && ready && veilButton === "refresh"
+                    ? "Tap to refresh the price"
+                    : "Bridge USDC"}
           </Button>
         )}
       </div>

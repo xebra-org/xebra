@@ -77,9 +77,24 @@ export function veilCheckDelay(s: {
   return delay;
 }
 
+function withoutActivity<T extends { lastActivityAt?: number }>(s: T): Omit<T, "lastActivityAt"> {
+  const { lastActivityAt: _ignored, ...rest } = s;
+  return rest;
+}
+
 /**
- * What the send button offers with Veil: send now; wait for checks of this exact transfer; or
- * nothing, because the amount is over what Veil takes in one request.
+ * Whether the background checks are stopped only because nobody has used the page for a while: they
+ * would run now if the person were active. The button then offers a refresh rather than claiming to
+ * check.
+ */
+export function veilChecksPausedForIdle(s: Parameters<typeof veilCheckDelay>[0]): boolean {
+  return veilCheckDelay(s) === null && veilCheckDelay(withoutActivity(s)) !== null;
+}
+
+/**
+ * What the send button offers with Veil: send now; wait for checks of this exact transfer; a refresh,
+ * when checks are paused for idleness (`paused`); or nothing, because the amount is over what Veil
+ * takes in one request.
  *
  * `typedAmount` is what the field says, `sendAmount` what the checked quote would send. They must
  * be the same, so a price that lags the field can never send another amount.
@@ -90,7 +105,8 @@ export function veilButtonState(s: {
   now: number;
   typedAmount: bigint | null;
   sendAmount: bigint | null;
-}): "send" | "checking" | "blocked" {
+  paused?: boolean;
+}): "send" | "checking" | "refresh" | "blocked" {
   if (
     (s.typedAmount !== null && s.typedAmount > VEIL_MAX_SEND) ||
     (s.sendAmount !== null && s.sendAmount > VEIL_MAX_SEND)
@@ -100,7 +116,8 @@ export function veilButtonState(s: {
   if (s.typedAmount === null || s.sendAmount === null || s.typedAmount !== s.sendAmount) {
     return "checking";
   }
-  return veilChecksStillValid(s.ready, s.key, s.now) ? "send" : "checking";
+  if (veilChecksStillValid(s.ready, s.key, s.now)) return "send";
+  return s.paused ? "refresh" : "checking";
 }
 
 /**
@@ -111,7 +128,7 @@ export function veilBackgroundCheckError(err: unknown): UserError {
   return {
     tone: "info",
     title: "We couldn't check this transfer just now",
-    body: "We couldn't check this transfer just now. Nothing has been sent; we'll try again shortly.",
+    body: "Nothing has been sent. We'll try again shortly.",
     steps: [],
     funds: "unmoved",
     detail: err instanceof Error ? err.message : String(err),

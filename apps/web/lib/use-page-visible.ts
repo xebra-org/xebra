@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 /** Whether the tab is in view. Background work that only matters to someone looking pauses while not. */
 export function usePageVisible(): boolean {
@@ -22,10 +22,12 @@ const ACTIVITY_STEP_MS = 10_000;
 
 /**
  * When the person last used the page (pointer, keys, focus, or coming back to the tab), in ms since
- * the epoch, updated at most every 10 seconds. Only listens while `enabled`.
+ * the epoch, updated at most every 10 seconds. Only listens while `enabled`. `touch` records
+ * activity now, for an action that should count whatever the throttle says.
  */
-export function useLastActivity(enabled: boolean): number {
+export function useLastActivity(enabled: boolean): { at: number; touch: () => void } {
   const [at, setAt] = useState(() => Date.now());
+  const touch = useCallback(() => setAt(Date.now()), []);
   useEffect(() => {
     if (!enabled) return;
     let last = 0;
@@ -44,5 +46,5 @@ export function useLastActivity(enabled: boolean): number {
       document.removeEventListener("visibilitychange", mark);
     };
   }, [enabled]);
-  return at;
+  return { at, touch };
 }
