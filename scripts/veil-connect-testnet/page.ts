@@ -17,10 +17,11 @@ import {
   type VeilSession,
   connectVeil,
   openVeilWindow,
+  veilAppId,
   veilErrorMessage,
 } from "../../apps/web/lib/wallets/veil";
 
-const APP_ID = "xebra-test";
+const APP_ID = veilAppId("testnet");
 const RPC_URL = "https://soroban-testnet.stellar.org";
 const PASSPHRASE = Networks.TESTNET;
 /** Xebra's v2 wrapper on testnet: same wasm as mainnet CCPVTWII…, listed for `xebra-test`. */
@@ -152,6 +153,7 @@ document.getElementById("send")?.addEventListener("click", () => {
       recipientOwner: null,
       maxWrapperFee: quote.fee,
       ttlSeconds: 900,
+      network: "testnet",
     });
     state.txHash = txHash;
     state.signedMs = Date.now() - started;

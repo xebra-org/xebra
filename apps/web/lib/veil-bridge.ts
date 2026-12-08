@@ -1,4 +1,97 @@
-import { type VeilSession, veilBridgeArgs } from "./wallets/veil";
+import type { UserError } from "./user-error";
+import {
+  VeilConnectError,
+  type VeilSession,
+  veilBridgeArgs,
+  veilErrorMessage,
+} from "./wallets/veil";
+
+/**
+ * The most one Veil request may move: 1,000 USDC, in Stellar's 7-decimal units.
+ *
+ * Veil counts everything a request lets leave the wallet together (Miracle656/veil
+ * frontend/wallet/lib/connectInvoke.ts, MAX_PAY_AMOUNT). For `bridge()` that is the whole amount:
+ * the wrapper's fee and Circle's allowance add up to it. Above this Veil refuses the request, so the
+ * form stops first and says why.
+ */
+export const VEIL_MAX_SEND = 1000n * 10_000_000n;
+
+/** Why an amount is too large to send from Veil in one go, or null when it is not. */
+export function veilAmountProblem(amount: bigint | null): string | null {
+  if (amount === null || amount <= VEIL_MAX_SEND) return null;
+  return "Veil sends at most 1,000 USDC in one transfer. Send 1,000 or less, or connect Freighter or LOBSTR to send more at once.";
+}
+
+/**
+ * How long the checks run before a Veil send stay good for opening Veil.
+ *
+ * Veil drops a request that has not arrived within about 8 seconds of its window opening, and a
+ * window can only open on a click. So with Veil the form checks first (the contract's settings,
+ * Circle's fee, a fresh price), then a second click opens Veil and sends at once. After this long the
+ * checks are run again rather than trusted.
+ */
+export const VEIL_CHECKS_VALID_MS = 30_000;
+
+/** Whether checks made at `ready.at` for transfer `ready.key` may still open Veil for `key`. */
+export function veilChecksStillValid(
+  ready: { key: string; at: number } | null,
+  key: string,
+  now: number,
+): boolean {
+  return ready !== null && ready.key === key && now - ready.at <= VEIL_CHECKS_VALID_MS;
+}
+
+/**
+ * Veil said it sent something, but not the transfer this page asked for: another contract, method,
+ * wallet or network, or no readable hash. Money may have moved, so this is never "nothing was sent".
+ */
+export class VeilAnswerMismatchError extends Error {
+  constructor(readonly txHash?: string) {
+    super(
+      "Veil answered with a different transaction than the one asked for, so this page will not track it.",
+    );
+    this.name = "VeilAnswerMismatchError";
+  }
+}
+
+/** What the form shows when sending from Veil fails, with how sure it is about the money. */
+export function veilSendError(err: unknown): UserError {
+  if (err instanceof VeilAnswerMismatchError) {
+    return {
+      tone: "alarm",
+      title: "We can't confirm what Veil sent",
+      body: `${err.message} Your USDC may have left your Veil wallet.`,
+      steps: [
+        err.txHash
+          ? "Look up the transaction below on a Stellar explorer, or check your Veil wallet's activity."
+          : "Check your Veil wallet's activity.",
+        "Find out whether this transfer went out before you start another.",
+      ],
+      funds: "uncertain",
+      txHash: err.txHash,
+      detail: "",
+    };
+  }
+  const body = veilErrorMessage(err);
+  if (err instanceof VeilConnectError && err.code === "blocked") {
+    return {
+      tone: "alarm",
+      title: "Veil's window didn't open",
+      body,
+      steps: [],
+      funds: "unmoved",
+      detail: "",
+    };
+  }
+  return {
+    tone: "alarm",
+    title: "Veil didn't send the transfer",
+    body,
+    steps: ["Check your Veil wallet's activity before sending again."],
+    funds: "uncertain",
+    detail: err instanceof VeilConnectError ? "" : body,
+  };
+}
 
 /**
  * How long Circle's allowance lasts when Veil signs, in ledgers past the latest one.
@@ -24,6 +117,8 @@ export interface VeilBridgeParams {
   maxWrapperFee: bigint;
   /** Seconds from now. The contract rejects anything beyond one hour. */
   ttlSeconds: number;
+  /** The network this page sends on. Veil's answer must name the same one. */
+  network: "mainnet" | "testnet";
 }
 
 const HASH = /^[0-9a-f]{64}$/;
@@ -75,11 +170,12 @@ export async function submitBridgeWithVeil(
     r.contract !== p.wrapperContractId ||
     r.method !== "bridge" ||
     r.signer !== p.user ||
+    r.network !== p.network ||
     typeof r.hash !== "string" ||
     !HASH.test(r.hash)
   ) {
-    throw new Error(
-      "Veil answered with a different transaction than the one asked for, so this page will not track it. Check your Veil wallet's activity before sending again.",
+    throw new VeilAnswerMismatchError(
+      typeof r.hash === "string" && HASH.test(r.hash) ? r.hash : undefined,
     );
   }
   return { txHash: r.hash };
