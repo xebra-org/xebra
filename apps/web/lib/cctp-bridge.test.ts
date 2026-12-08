@@ -6,6 +6,7 @@ import {
   classifyStellarSubmitError,
   describeRejectedTransaction,
   humanizeContractError,
+  simulationAccount,
   submitSigned,
 } from "./cctp-bridge";
 
@@ -264,5 +265,25 @@ describe("classifyStellarSubmitError", () => {
     );
     expect(caught).toBeInstanceOf(BridgeSubmitError);
     expect(classifyStellarSubmitError(caught).message).toMatch(/TRY_AGAIN_LATER/);
+  });
+});
+
+describe("simulationAccount", () => {
+  it("does not look a contract wallet (C…) up as an account, which would always fail", async () => {
+    const server = { getAccount: vi.fn().mockRejectedValue(new Error("Account not found")) };
+    const account = await simulationAccount(
+      server as unknown as rpc.Server,
+      "CCR6YO37MPPWN2764D35MQ6RUMV23S4VNF4VT4JQSUXBVGGYKHXGFZ36",
+    );
+    expect(server.getAccount).not.toHaveBeenCalled();
+    expect(account.accountId()).toBe("GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF");
+  });
+
+  it("still loads a G… account, so a missing one is reported as before", async () => {
+    const loaded = { accountId: () => "GABC" };
+    const server = { getAccount: vi.fn().mockResolvedValue(loaded) };
+    const account = await simulationAccount(server as unknown as rpc.Server, "GABC");
+    expect(server.getAccount).toHaveBeenCalledWith("GABC");
+    expect(account).toBe(loaded);
   });
 });
