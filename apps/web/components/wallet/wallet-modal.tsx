@@ -9,6 +9,7 @@ import {
   type Family,
   type WalletEntry,
 } from "../../lib/wallets/types";
+import { VEIL_ICON, VEIL_WALLET_KEY } from "../../lib/wallets/veil";
 import { cn } from "../ui/cn";
 
 /**
@@ -33,10 +34,6 @@ function askSolanaPays(): Promise<boolean> {
 
 const SOLANA_PAYS_BLURB =
   "Pays for and signs a transfer that starts on Solana, and fills in your Solana address as the recipient.";
-
-/** Veil's own mark, from its SDK. Inline so a wallet that cannot be used yet loads nothing. */
-const VEIL_ICON =
-  "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlZlaWwiPgogIDxyZWN0IHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgcng9IjIyIiBmaWxsPSIjMEYwRjBGIi8+CiAgPHJlY3QgeD0iMjIiIHk9IjI2IiB3aWR0aD0iNTIiIGhlaWdodD0iMTIiIHJ4PSI2IiBmaWxsPSIjRkREQTI0Ii8+CiAgPHJlY3QgeD0iMjgiIHk9IjQ0IiB3aWR0aD0iNDAiIGhlaWdodD0iMTIiIHJ4PSI2IiBmaWxsPSIjRkREQTI0IiBvcGFjaXR5PSIwLjYyIi8+CiAgPHJlY3QgeD0iMzQiIHk9IjYyIiB3aWR0aD0iMjgiIGhlaWdodD0iMTIiIHJ4PSI2IiBmaWxsPSIjRkREQTI0IiBvcGFjaXR5PSIwLjM0Ii8+Cjwvc3ZnPgo=";
 
 const BLURB: Record<Family, string> = {
   stellar: EVM_SENDS
@@ -275,7 +272,9 @@ export function WalletModal({
                       {w.installed
                         ? connections[w.family]?.walletKey === w.key
                           ? "Connected"
-                          : "Detected"
+                          : w.key === VEIL_WALLET_KEY
+                            ? "Passkey wallet"
+                            : "Detected"
                         : "Not detected · try anyway"}
                     </span>
                   </button>
@@ -293,9 +292,9 @@ export function WalletModal({
               </li>
             ))
           )}
-          {tab === "stellar" ? (
-            // Announced, not connectable: Veil has no signing window for other sites yet, so this
-            // is a plain row and not a button.
+          {tab === "stellar" && !list.some((w) => w.key === VEIL_WALLET_KEY) ? (
+            // Announced, not connectable: until Veil runs our mainnet bridge (NEXT_PUBLIC_VEIL_CONNECT),
+            // this is a plain row and not a button.
             <li className="flex items-center gap-3 rounded-2xl p-3 ring-1 ring-inset ring-bone/[0.07]">
               <img
                 src={VEIL_ICON}

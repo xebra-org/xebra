@@ -77,6 +77,7 @@ const RAW = {
   NEXT_PUBLIC_STELLAR_TO_SUI: process.env.NEXT_PUBLIC_STELLAR_TO_SUI,
   NEXT_PUBLIC_HYPERLIQUID_SOURCE: process.env.NEXT_PUBLIC_HYPERLIQUID_SOURCE,
   NEXT_PUBLIC_ARC_USE_WRAPPER: process.env.NEXT_PUBLIC_ARC_USE_WRAPPER,
+  NEXT_PUBLIC_VEIL_CONNECT: process.env.NEXT_PUBLIC_VEIL_CONNECT,
   NEXT_PUBLIC_STELLAR_ESCROW_CONTRACT_ID: process.env.NEXT_PUBLIC_STELLAR_ESCROW_CONTRACT_ID,
   NEXT_PUBLIC_STELLAR_CCTP_WRAPPER_CONTRACT_ID:
     process.env.NEXT_PUBLIC_STELLAR_CCTP_WRAPPER_CONTRACT_ID,
@@ -213,6 +214,14 @@ export const env = {
    * the whole amount, so it changes only by a commit. With no wrapper pinned this does nothing.
    */
   arcUseWrapper: optional("NEXT_PUBLIC_ARC_USE_WRAPPER") === "1",
+  /**
+   * Offer Veil (a passkey wallet) as a Stellar wallet that sends through the wrapper. Exactly `1` to
+   * switch on; off by default, and Veil is then listed as "Coming soon". Necessary and not
+   * sufficient: Veil answers our app id `xebra` only from https://xebra.exchange, and runs
+   * `bridge()` only once it lists the mainnet wrapper and Circle's TokenMessenger for that app id in
+   * its own code (frontend/wallet/lib/connect.ts). Until then a send would be refused by Veil.
+   */
+  veilConnect: optional("NEXT_PUBLIC_VEIL_CONNECT") === "1",
   /**
    * Xebra's fee addresses for the flat fee on routes without a Xebra contract (`lib/fee-addresses`).
    * EVM defaults to the Arc wrapper's fee recipient; Solana, Sui and Aptos have none, and their
