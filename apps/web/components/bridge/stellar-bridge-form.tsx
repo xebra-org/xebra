@@ -1,5 +1,6 @@
 "use client";
 
+import { rpc } from "@stellar/stellar-sdk";
 import type { CircleHealth } from "@xebra/cctp-client";
 import {
   type DeepLink,
@@ -46,6 +47,15 @@ import {
   isReadable,
   messageError,
 } from "../../lib/user-error";
+import { submitBridgeWithVeil } from "../../lib/veil-bridge";
+import {
+  VEIL_APP_ID,
+  VEIL_WALLET_KEY,
+  VeilConnectError,
+  type VeilSession,
+  openVeilWindow,
+  veilErrorMessage,
+} from "../../lib/wallets/veil";
 import { Button } from "../ui/button";
 import { ErrorNotice } from "../ui/error-notice";
 import { Field, Input } from "../ui/field";
@@ -985,8 +995,21 @@ export function StellarBridgeForm({
     !quoting &&
     !resolving;
 
+  const sendsWithVeil = connections.stellar?.walletKey === VEIL_WALLET_KEY;
+
   async function bridge() {
     if (!kit || !address || !quote || !mintRecipient) return;
+    // Veil's window has to open in this click's task, before the checks below are awaited, or the
+    // browser blocks it. The request follows once the checks pass; Veil waits about 8 seconds.
+    let veil: VeilSession | null = null;
+    if (sendsWithVeil) {
+      try {
+        veil = openVeilWindow(VEIL_APP_ID);
+      } catch (err) {
+        setSubmitError(messageError(veilErrorMessage(err), { title: "Veil's window didn't open" }));
+        return;
+      }
+    }
     setSubmitting(true);
     setSentTo(destId);
     const relayed = dest.claimOnly && suiRelayOffered && paySuiGas;
@@ -1085,10 +1108,10 @@ export function StellarBridgeForm({
       }
 
       // The wrapper approves and burns inside one invocation, so this is one signature.
-      setStep("Confirm the transfer in your wallet");
-      const { txHash: hash, maxTimeMs } = await submitBridge(kit, {
-        config,
-        userAddress: address,
+      setStep(
+        veil ? "Approve the transfer in the Veil window" : "Confirm the transfer in your wallet",
+      );
+      const send = {
         amount: quote.amount,
         // Solana: the TOKEN ACCOUNT, never the wallet address. Circle enforces
         // recipient_token_account.key() == mint_recipient; a wallet address here strands the
@@ -1105,7 +1128,20 @@ export function StellarBridgeForm({
         // Pin the fee the user was actually shown. If it moves between quote and signing, the
         // contract rejects rather than charging more than was displayed.
         maxWrapperFee: quote.fee,
-      });
+      };
+      // Veil builds, signs and sends the call itself and answers with the hash; it is confirmed on
+      // Stellar below exactly like a wallet-signed one.
+      // With no wrapper configured, submitBridge refuses before anything is signed.
+      const wrapperId = config.wrapperContractId;
+      const { txHash: hash, maxTimeMs } =
+        veil && wrapperId
+          ? await submitBridgeWithVeil(veil, new rpc.Server(config.sorobanRpcUrl), {
+              ...send,
+              wrapperContractId: wrapperId,
+              user: address,
+              destinationDomain: config.destinationDomain,
+            }).then((r): { txHash: string; maxTimeMs?: number } => r)
+          : await submitBridge(kit, { config, userAddress: address, ...send });
       // Saved before Stellar confirms it: a burn that lands while this tab waits, or after it is
       // closed, must still be on screen when the person comes back.
       setSaved(
@@ -1149,6 +1185,12 @@ export function StellarBridgeForm({
       }
     } catch (err) {
       reportError("transfer failed", err);
+      if (err instanceof VeilConnectError) {
+        setSubmitError(
+          messageError(veilErrorMessage(err), { title: "Veil didn't send the transfer" }),
+        );
+        return;
+      }
       setSubmitError(
         stellarSubmitError(err, {
           wallet: connections.stellar?.walletName,
@@ -1157,6 +1199,8 @@ export function StellarBridgeForm({
         }),
       );
     } finally {
+      // Nothing more is asked of Veil: a window still open after an early stop would only wait.
+      veil?.close();
       setSubmitting(false);
       setStep(null);
     }
@@ -1352,6 +1396,13 @@ export function StellarBridgeForm({
           destinationName={dest.name}
           claimOnly={dest.claimOnly}
         />
+
+        {sendsWithVeil && !txHash && (
+          <Notice tone="info" title="Sent from your Veil wallet address" className="mt-5">
+            The transfer spends the USDC held by your Veil wallet address (C…), shown in Veil as
+            funds in your contract wallet. USDC in your spending account (G…) is not used.
+          </Notice>
+        )}
 
         {/* After a send the balance re-reads lower (the burn spent it) while the quote stays, so
             the shortfall must not show under the receipt. */}
