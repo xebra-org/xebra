@@ -40,6 +40,7 @@ import { unitsToInput } from "../../lib/max-amount";
 import { type RecipientResolution, resolveRecipient } from "../../lib/solana-recipient";
 import { relayToSui, suiRelayAvailable } from "../../lib/stellar-sui-relay";
 import { recallStellarTransfer, rememberStellarTransfer } from "../../lib/stellar-transfer";
+import { usePageVisible } from "../../lib/use-page-visible";
 import {
   type ErrorContext,
   type UserError,
@@ -51,6 +52,8 @@ import {
   VEIL_CHECKS_VALID_MS,
   submitBridgeWithVeil,
   veilAmountProblem,
+  veilButtonState,
+  veilCheckDelay,
   veilChecksStillValid,
   veilSendError,
 } from "../../lib/veil-bridge";
@@ -433,11 +436,14 @@ export function StellarBridgeForm({
   const [submitting, setSubmitting] = useState(false);
   // Veil only: a transfer that passed its checks, waiting for the click that opens Veil.
   const [veilReady, setVeilReady] = useState<(PreparedSend & { at: number }) | null>(null);
+  // Veil only: the background checks. Running now; the last that stopped a transfer, and why.
+  const [veilChecking, setVeilChecking] = useState(false);
+  const [veilFailed, setVeilFailed] = useState<{ key: string; at: number } | null>(null);
+  const [veilCheckError, setVeilCheckError] = useState<UserError | null>(null);
+  const [veilRecheck, setVeilRecheck] = useState(0);
+  const pageVisible = usePageVisible();
   const [step, setStep] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<UserError | null>(null);
-  /** One of this form's own reasons for stopping before anything was signed. */
-  const stopWith = (text: string, opts?: { title?: string; steps?: string[] }) =>
-    setSubmitError(messageError(text, opts));
   const [burnReceipt, setBurnReceipt] = useState<StellarBurnReceiptState | null>(null);
   // False when the browser would not save the transfer: the receipt then asks the person to keep
   // the hash themselves, because a refresh would lose it.
@@ -1039,13 +1045,71 @@ export function StellarBridgeForm({
     return () => clearTimeout(timer);
   }, [veilReady, sendKey]);
 
+  const veilButton = veilButtonState({ ready: veilReady, key: sendKey, now: Date.now() });
+  // A background check's reason for not sending, while Veil is connected and nothing else is shown.
+  const shownError = submitError ?? (sendsWithVeil ? veilCheckError : null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a different transfer drops the old reason
+  useEffect(() => setVeilCheckError(null), [sendKey]);
+
+  // With Veil, the send-time checks run in the background while the form holds a transfer it would
+  // send, and are refreshed before they expire, so the click can open Veil and send at once. Nothing
+  // runs for other wallets, for an incomplete form, after sending, or while the tab is hidden.
+  const veilChecksActive =
+    sendsWithVeil && ready && pageVisible && burnReceipt === null && !veilChecking;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on the schedule's inputs; veilRecheck asks for a check now
+  useEffect(() => {
+    const delay = veilCheckDelay({
+      active: veilChecksActive,
+      running: veilChecking,
+      key: sendKey,
+      now: Date.now(),
+      ready: veilReady,
+      failed: veilFailed,
+    });
+    if (delay === null) return;
+    const timer = setTimeout(() => void runVeilChecks(), delay);
+    return () => clearTimeout(timer);
+  }, [veilChecksActive, veilChecking, sendKey, veilReady, veilFailed, veilRecheck]);
+
+  async function runVeilChecks() {
+    const key = sendKey;
+    const startedAt = Date.now();
+    setVeilChecking(true);
+    try {
+      // Nobody pressed anything yet: say what stops this transfer, not that a send failed.
+      const prepared = await checkBeforeSend(
+        (e) =>
+          setVeilCheckError(
+            e.title === "The transfer wasn't sent"
+              ? { ...e, title: "This transfer can't be sent right now" }
+              : e,
+          ),
+        true,
+      );
+      if (prepared) {
+        setVeilReady({ ...prepared, at: startedAt });
+        setVeilFailed(null);
+        setVeilCheckError(null);
+      } else {
+        setVeilFailed({ key, at: Date.now() });
+      }
+    } finally {
+      setVeilChecking(false);
+    }
+  }
+
   /**
    * The checks run right before sending: the contract's switch and caps for this destination, then
    * Circle, then a fresh price at the fee about to be signed. Returns what to send, or null after
    * saying why nothing was sent.
    */
-  async function checkBeforeSend(): Promise<PreparedSend | null> {
+  async function checkBeforeSend(
+    report: (e: UserError) => void = setSubmitError,
+    background = false,
+  ): Promise<PreparedSend | null> {
     if (!address || !quote || !mintRecipient) return null;
+    const stop = (text: string, opts?: { title?: string; steps?: string[] }) =>
+      report(messageError(text, opts));
     try {
       // The checks the page already ran may be a minute old. Ask again now that the user has
       // committed, because this is the last moment declining costs nothing: the contract's switch
@@ -1055,25 +1119,19 @@ export function StellarBridgeForm({
         latestDomains = await getWrapperDomains(wrapper);
       } catch (err) {
         reportError("reading the wrapper's destinations failed", err);
-        stopWith(
-          "We could not read the bridge contract's settings just now, so nothing was sent.",
-          {
-            title: "We couldn't check the bridge just now",
-            steps: ["Wait a minute, then send again."],
-          },
-        );
+        stop("We could not read the bridge contract's settings just now, so nothing was sent.", {
+          title: "We couldn't check the bridge just now",
+          steps: ["Wait a minute, then send again."],
+        });
         return null;
       }
       setDomains(latestDomains);
       const latestCfg = latestDomains?.get(dest.domain);
       if (!latestCfg) {
-        stopWith(
-          `The bridge contract does not send to ${dest.name} right now, so nothing was sent.`,
-          {
-            title: `${dest.name} isn't available right now`,
-            steps: ["Choose another destination, or try again later."],
-          },
-        );
+        stop(`The bridge contract does not send to ${dest.name} right now, so nothing was sent.`, {
+          title: `${dest.name} isn't available right now`,
+          steps: ["Choose another destination, or try again later."],
+        });
         return null;
       }
       let choice: MaxFeeChoice = CLAIM_ONLY_FEE;
@@ -1081,7 +1139,7 @@ export function StellarBridgeForm({
         const fresh = await getRouteHealth(STELLAR_CCTP_DOMAIN, dest.domain, recipientNeedsAccount);
         setHealthState({ key: healthKey, value: fresh });
         if (fresh?.status === "down") {
-          stopWith(
+          stop(
             `Circle is not able to deliver to ${dest.name} right now, so nothing was sent. ${fresh.reasons[0] ?? ""}`.trim(),
             {
               title: `Circle can't deliver to ${dest.name} right now`,
@@ -1092,7 +1150,7 @@ export function StellarBridgeForm({
         }
         // With no relay, a transfer signed without a live delivery fee is one nobody can deliver.
         if (!fresh?.quote) {
-          stopWith("We could not get Circle's delivery fee just now, so nothing was sent.", {
+          stop("We could not get Circle's delivery fee just now, so nothing was sent.", {
             title: "We couldn't get the delivery fee",
             steps: ["Wait a minute, then send again."],
           });
@@ -1106,7 +1164,7 @@ export function StellarBridgeForm({
         });
       }
       if (!choice.ok) {
-        stopWith(choice.reason);
+        stop(choice.reason);
         return null;
       }
 
@@ -1123,12 +1181,15 @@ export function StellarBridgeForm({
       const problem = pathProblem(latest.forwarded, dest.claimOnly, dest.name);
       if (problem) {
         setQuote(null);
-        stopWith(`${problem} Nothing was sent.`);
+        stop(`${problem} Nothing was sent.`);
         return null;
       }
       if (latest.fee > quote.fee) {
         setQuote(latest);
-        stopWith(
+        // In the background the new total simply shows, and the new transfer is checked again
+        // before it can be sent.
+        if (background) return null;
+        stop(
           `Circle's delivery fee moved while you were reviewing: the fee is now ${formatUsdc(latest.fee)} USDC, was ${formatUsdc(quote.fee)}. Nothing was sent. Check the new total and confirm again.`,
           { title: "The fee changed while you were reviewing" },
         );
@@ -1158,7 +1219,7 @@ export function StellarBridgeForm({
       return send;
     } catch (err) {
       reportError("checking the transfer failed", err);
-      setSubmitError(
+      report(
         stellarSubmitError(err, {
           wallet: connections.stellar?.walletName,
           chain: "Stellar",
@@ -1181,23 +1242,15 @@ export function StellarBridgeForm({
   async function bridge() {
     if (!kit || !address || !quote || !mintRecipient) return;
     if (sendsWithVeil) {
-      // Checked moments ago for exactly this transfer: open Veil now, inside this click.
+      // One click: the checks already ran in the background for exactly this transfer, so Veil opens
+      // inside this click and gets the request within its 8 seconds.
       if (veilReady && veilChecksStillValid(veilReady, sendKey, Date.now())) {
         sendWithVeil(veilReady);
         return;
       }
-      // Veil drops a request that does not reach it within about 8 seconds of its window opening, so
-      // the checks run first, with no window open, and a second click opens Veil and sends.
+      // Stale by the time of the click: check again rather than open Veil and keep it waiting.
       setVeilReady(null);
-      beginAttempt();
-      setStep("Checking the transfer");
-      try {
-        const prepared = await checkBeforeSend();
-        if (prepared) setVeilReady({ ...prepared, at: Date.now() });
-      } finally {
-        setSubmitting(false);
-        setStep(null);
-      }
+      setVeilRecheck((n) => n + 1);
       return;
     }
     beginAttempt();
@@ -1313,6 +1366,7 @@ export function StellarBridgeForm({
   // because a second send could move the USDC twice.
   function startOver() {
     rememberStellarTransfer(null);
+    setVeilReady(null);
     setSaved(true);
     setBurnReceipt(null);
     setDelivery(null);
@@ -1592,13 +1646,13 @@ export function StellarBridgeForm({
           </Notice>
         )}
 
-        {submitError && (
+        {shownError && (
           <ErrorNotice
-            error={submitError}
+            error={shownError}
             className="mt-5"
             txUrl={
-              submitError.txHash
-                ? stellarExplorerTxUrl(submitError.txHash, env.stellarNetworkPassphrase)
+              shownError.txHash
+                ? stellarExplorerTxUrl(shownError.txHash, env.stellarNetworkPassphrase)
                 : undefined
             }
           />
@@ -1729,7 +1783,7 @@ export function StellarBridgeForm({
           <Button
             size="lg"
             className="mt-6 w-full"
-            disabled={Boolean(address) && !ready}
+            disabled={Boolean(address) && (!ready || (sendsWithVeil && veilButton !== "send"))}
             onClick={address ? bridge : connect}
             trailing={<ArrowRight className="h-4 w-4" />}
           >
@@ -1737,8 +1791,8 @@ export function StellarBridgeForm({
               ? "Connect a Stellar wallet"
               : submitting
                 ? (step ?? "Working…")
-                : veilReady
-                  ? "Open Veil to approve"
+                : sendsWithVeil && ready && veilButton === "checking"
+                  ? "Checking the transfer…"
                   : "Bridge USDC"}
           </Button>
         )}

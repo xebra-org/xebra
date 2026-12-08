@@ -11,7 +11,11 @@ import {
   rpc,
   scValToNative,
 } from "@stellar/stellar-sdk";
-import { submitBridgeWithVeil } from "../../apps/web/lib/veil-bridge";
+import {
+  VEIL_CHECK_REFRESH_MS,
+  submitBridgeWithVeil,
+  veilButtonState,
+} from "../../apps/web/lib/veil-bridge";
 import {
   VEIL_ORIGIN,
   type VeilSession,
@@ -90,6 +94,8 @@ document.getElementById("connect")?.addEventListener("click", () => {
       )) as bigint;
       state.balanceBefore = balance.toString();
       log(`USDC on the wallet address: ${Number(balance) / 1e7}`);
+      // Connected: check the transfer now, before any click asks Veil for it.
+      void runChecks();
     })
     .catch((err) => {
       state.error = veilErrorMessage(err);
@@ -97,22 +103,19 @@ document.getElementById("connect")?.addEventListener("click", () => {
     });
 });
 
-document.getElementById("send")?.addEventListener("click", () => {
-  if (!wallet) {
-    log("connect first");
-    return;
-  }
-  const user = wallet;
-  // Opened now, on the click, as the site does; the request follows the checks below.
-  let session: VeilSession;
+// The send-time checks (Circle's fee, the wrapper's quote) run before the click, as the site does
+// with Veil, and are kept fresh; the click opens Veil and sends at once, inside Veil's 8 seconds.
+type Checked = { key: string; at: number; amount: bigint; maxFee: bigint; fee: bigint };
+let checked: Checked | null = null;
+let checking = false;
+const transferKey = () => [wallet, recipient, amountUsdc].join("|");
+
+async function runChecks(): Promise<void> {
+  if (!wallet || checking) return;
+  checking = true;
+  const key = transferKey();
+  const at = Date.now();
   try {
-    session = openVeilWindow(APP_ID, undefined, veilOrigin);
-  } catch (err) {
-    log(`send: ${veilErrorMessage(err)}`);
-    return;
-  }
-  (async () => {
-    const mintRecipient = evmRecipient(recipient);
     const amount = BigInt(Math.round(Number(amountUsdc) * 1e7));
     const fees = (await (
       await fetch(
@@ -131,27 +134,74 @@ document.getElementById("send")?.addEventListener("click", () => {
       nativeToScVal(maxFee, { type: "i128" }),
     )) as { fee: bigint; net_burned: bigint; forwarded: boolean };
     if (!quote.forwarded) throw new Error("the wrapper would not forward this transfer");
+    checked = { key, at, amount, maxFee, fee: quote.fee };
     state.quote = {
       amount: amount.toString(),
       fee: quote.fee.toString(),
       maxFee: maxFee.toString(),
     };
+    state.button = "send";
     log(
-      `quote: send ${Number(amount) / 1e7}, fee ${Number(quote.fee) / 1e7} (Circle max ${Number(maxFee) / 1e7}), burned ${Number(quote.net_burned) / 1e7}`,
+      `checked: send ${Number(amount) / 1e7}, fee ${Number(quote.fee) / 1e7} (Circle max ${Number(maxFee) / 1e7}), burned ${Number(quote.net_burned) / 1e7}`,
     );
+  } catch (err) {
+    log(`check failed: ${veilErrorMessage(err)}`);
+  } finally {
+    checking = false;
+  }
+}
 
+// Refresh before the checks expire, while the tab is in view.
+setInterval(() => {
+  if (wallet && document.visibilityState !== "hidden") void runChecks();
+}, VEIL_CHECK_REFRESH_MS);
+
+document.getElementById("send")?.addEventListener("click", () => {
+  if (!wallet) {
+    log("connect first");
+    return;
+  }
+  const user = wallet;
+  const now = Date.now();
+  const ready = checked;
+  if (!ready || veilButtonState({ ready, key: transferKey(), now }) !== "send") {
+    // Never open Veil and then wait on slow calls: check again, and the next click sends.
+    state.button = "checking";
+    log("checks are not fresh; checking again");
+    void runChecks();
+    return;
+  }
+  // Opened on the click; only the latest ledger is read before the request goes.
+  let session: VeilSession;
+  try {
+    session = openVeilWindow(APP_ID, undefined, veilOrigin);
+  } catch (err) {
+    log(`send: ${veilErrorMessage(err)}`);
+    return;
+  }
+  const opened = Date.now();
+  log(`one click: checks were ${opened - ready.at} ms old; Veil window opened`);
+  const timed = {
+    getLatestLedger: async () => {
+      const l = await server.getLatestLedger();
+      state.openToRequestMs = Date.now() - opened;
+      log(`request goes to Veil ${state.openToRequestMs} ms after the window opened`);
+      return l;
+    },
+  };
+  (async () => {
     const started = Date.now();
-    const { txHash } = await submitBridgeWithVeil(session, server, {
+    const { txHash } = await submitBridgeWithVeil(session, timed, {
       wrapperContractId: WRAPPER,
       user,
-      amount,
+      amount: ready.amount,
       destinationDomain: ARC_DOMAIN,
-      mintRecipient,
-      maxFee,
+      mintRecipient: evmRecipient(recipient),
+      maxFee: ready.maxFee,
       minFinalityThreshold: 2000,
       recipientNeedsAccount: false,
       recipientOwner: null,
-      maxWrapperFee: quote.fee,
+      maxWrapperFee: ready.fee,
       ttlSeconds: 900,
       network: "testnet",
     });
