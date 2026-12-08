@@ -47,14 +47,18 @@ import {
   isReadable,
   messageError,
 } from "../../lib/user-error";
-import { submitBridgeWithVeil } from "../../lib/veil-bridge";
 import {
-  VEIL_APP_ID,
+  VEIL_CHECKS_VALID_MS,
+  submitBridgeWithVeil,
+  veilAmountProblem,
+  veilChecksStillValid,
+  veilSendError,
+} from "../../lib/veil-bridge";
+import {
   VEIL_WALLET_KEY,
-  VeilConnectError,
   type VeilSession,
   openVeilWindow,
-  veilErrorMessage,
+  veilAppId,
 } from "../../lib/wallets/veil";
 import { Button } from "../ui/button";
 import { ErrorNotice } from "../ui/error-notice";
@@ -374,6 +378,20 @@ function stellarSubmitError(err: unknown, ctx: ErrorContext): UserError {
   return describeError(err, ctx);
 }
 
+/** One transfer, checked and priced, ready to sign. `key` names what was checked. */
+interface PreparedSend {
+  amount: bigint;
+  mintRecipient: Uint8Array;
+  recipientOwner: Uint8Array | null;
+  recipientNeedsAccount: boolean;
+  maxFee: bigint;
+  minFinalityThreshold: number;
+  ttlSeconds: number;
+  maxWrapperFee: bigint;
+  relayed: boolean;
+  key: string;
+}
+
 export function StellarBridgeForm({
   sourcePicker,
   onBusyChange,
@@ -413,6 +431,8 @@ export function StellarBridgeForm({
   const [quoting, setQuoting] = useState(false);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Veil only: a transfer that passed its checks, waiting for the click that opens Veil.
+  const [veilReady, setVeilReady] = useState<(PreparedSend & { at: number }) | null>(null);
   const [step, setStep] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<UserError | null>(null);
   /** One of this form's own reasons for stopping before anything was signed. */
@@ -665,7 +685,10 @@ export function StellarBridgeForm({
     amount < routeMinimum
       ? `The smallest transfer to ${dest.name} right now is about ${formatUsdc(suggestedMinimum(routeMinimum))} USDC. Circle's delivery fee is ${formatUsdc(maxFee)} USDC, and it cannot be more than a tenth of what is sent.`
       : null;
-  const amountProblem = amountError ?? routeMinimumProblem;
+  // Veil moves at most 1,000 USDC in one request; Freighter and LOBSTR keep the contract's own cap.
+  const sendsWithVeil = connections.stellar?.walletKey === VEIL_WALLET_KEY;
+  const amountProblem =
+    amountError ?? (sendsWithVeil ? veilAmountProblem(amount) : null) ?? routeMinimumProblem;
 
   // Quote is debounced: every keystroke would otherwise be a Soroban simulation.
   useEffect(() => {
@@ -995,29 +1018,34 @@ export function StellarBridgeForm({
     !quoting &&
     !resolving;
 
-  const sendsWithVeil = connections.stellar?.walletKey === VEIL_WALLET_KEY;
-
-  async function bridge() {
-    if (!kit || !address || !quote || !mintRecipient) return;
-    // Veil's window has to open in this click's task, before the checks below are awaited, or the
-    // browser blocks it. The request follows once the checks pass; Veil waits about 8 seconds.
-    let veil: VeilSession | null = null;
-    if (sendsWithVeil) {
-      try {
-        veil = openVeilWindow(VEIL_APP_ID);
-      } catch (err) {
-        setSubmitError(messageError(veilErrorMessage(err), { title: "Veil's window didn't open" }));
-        return;
-      }
+  // What the checks were run for. A change to any of it means checking again.
+  const sendKey = [
+    address,
+    destId,
+    target.trim(),
+    quote?.amount,
+    quote?.fee,
+    recipientNeedsAccount,
+    paySuiGas,
+  ].join("|");
+  useEffect(() => {
+    if (!veilReady) return;
+    if (veilReady.key !== sendKey) {
+      setVeilReady(null);
+      return;
     }
-    setSubmitting(true);
-    setSentTo(destId);
-    const relayed = dest.claimOnly && suiRelayOffered && paySuiGas;
-    setSentRelayed(relayed);
-    setSubmitError(null);
-    setBurnReceipt(null);
-    setPollError(null);
-    setStalled(false);
+    const left = veilReady.at + VEIL_CHECKS_VALID_MS - Date.now();
+    const timer = setTimeout(() => setVeilReady(null), Math.max(0, left));
+    return () => clearTimeout(timer);
+  }, [veilReady, sendKey]);
+
+  /**
+   * The checks run right before sending: the contract's switch and caps for this destination, then
+   * Circle, then a fresh price at the fee about to be signed. Returns what to send, or null after
+   * saying why nothing was sent.
+   */
+  async function checkBeforeSend(): Promise<PreparedSend | null> {
+    if (!address || !quote || !mintRecipient) return null;
     try {
       // The checks the page already ran may be a minute old. Ask again now that the user has
       // committed, because this is the last moment declining costs nothing: the contract's switch
@@ -1034,7 +1062,7 @@ export function StellarBridgeForm({
             steps: ["Wait a minute, then send again."],
           },
         );
-        return;
+        return null;
       }
       setDomains(latestDomains);
       const latestCfg = latestDomains?.get(dest.domain);
@@ -1046,7 +1074,7 @@ export function StellarBridgeForm({
             steps: ["Choose another destination, or try again later."],
           },
         );
-        return;
+        return null;
       }
       let choice: MaxFeeChoice = CLAIM_ONLY_FEE;
       if (!dest.claimOnly) {
@@ -1060,7 +1088,7 @@ export function StellarBridgeForm({
               steps: ["Try again later. This page checks every minute."],
             },
           );
-          return;
+          return null;
         }
         // With no relay, a transfer signed without a live delivery fee is one nobody can deliver.
         if (!fresh?.quote) {
@@ -1068,7 +1096,7 @@ export function StellarBridgeForm({
             title: "We couldn't get the delivery fee",
             steps: ["Wait a minute, then send again."],
           });
-          return;
+          return null;
         }
         choice = chooseMaxFee({
           quote: fresh.quote,
@@ -1079,7 +1107,7 @@ export function StellarBridgeForm({
       }
       if (!choice.ok) {
         stopWith(choice.reason);
-        return;
+        return null;
       }
 
       // Circle's fee drifts by a few percent over minutes. Price the transfer again at the fee about
@@ -1096,7 +1124,7 @@ export function StellarBridgeForm({
       if (problem) {
         setQuote(null);
         stopWith(`${problem} Nothing was sent.`);
-        return;
+        return null;
       }
       if (latest.fee > quote.fee) {
         setQuote(latest);
@@ -1104,14 +1132,10 @@ export function StellarBridgeForm({
           `Circle's delivery fee moved while you were reviewing: the fee is now ${formatUsdc(latest.fee)} USDC, was ${formatUsdc(quote.fee)}. Nothing was sent. Check the new total and confirm again.`,
           { title: "The fee changed while you were reviewing" },
         );
-        return;
+        return null;
       }
 
-      // The wrapper approves and burns inside one invocation, so this is one signature.
-      setStep(
-        veil ? "Approve the transfer in the Veil window" : "Confirm the transfer in your wallet",
-      );
-      const send = {
+      const send: PreparedSend = {
         amount: quote.amount,
         // Solana: the TOKEN ACCOUNT, never the wallet address. Circle enforces
         // recipient_token_account.key() == mint_recipient; a wallet address here strands the
@@ -1128,7 +1152,86 @@ export function StellarBridgeForm({
         // Pin the fee the user was actually shown. If it moves between quote and signing, the
         // contract rejects rather than charging more than was displayed.
         maxWrapperFee: quote.fee,
+        relayed: dest.claimOnly && suiRelayOffered && paySuiGas,
+        key: sendKey,
       };
+      return send;
+    } catch (err) {
+      reportError("checking the transfer failed", err);
+      setSubmitError(
+        stellarSubmitError(err, {
+          wallet: connections.stellar?.walletName,
+          chain: "Stellar",
+          feeToken: "XLM",
+        }),
+      );
+      return null;
+    }
+  }
+
+  function beginAttempt() {
+    setSubmitting(true);
+    setSentTo(destId);
+    setSubmitError(null);
+    setBurnReceipt(null);
+    setPollError(null);
+    setStalled(false);
+  }
+
+  async function bridge() {
+    if (!kit || !address || !quote || !mintRecipient) return;
+    if (sendsWithVeil) {
+      // Checked moments ago for exactly this transfer: open Veil now, inside this click.
+      if (veilReady && veilChecksStillValid(veilReady, sendKey, Date.now())) {
+        sendWithVeil(veilReady);
+        return;
+      }
+      // Veil drops a request that does not reach it within about 8 seconds of its window opening, so
+      // the checks run first, with no window open, and a second click opens Veil and sends.
+      setVeilReady(null);
+      beginAttempt();
+      setStep("Checking the transfer");
+      try {
+        const prepared = await checkBeforeSend();
+        if (prepared) setVeilReady({ ...prepared, at: Date.now() });
+      } finally {
+        setSubmitting(false);
+        setStep(null);
+      }
+      return;
+    }
+    beginAttempt();
+    const prepared = await checkBeforeSend();
+    if (!prepared) {
+      setSubmitting(false);
+      return;
+    }
+    await sendPrepared(prepared, null);
+  }
+
+  function sendWithVeil(prepared: PreparedSend) {
+    setVeilReady(null);
+    let veil: VeilSession;
+    try {
+      // In this click's task, or the browser blocks the window.
+      veil = openVeilWindow(veilAppId(env.network));
+    } catch (err) {
+      setSubmitError(veilSendError(err));
+      return;
+    }
+    beginAttempt();
+    void sendPrepared(prepared, veil);
+  }
+
+  async function sendPrepared(prepared: PreparedSend, veil: VeilSession | null) {
+    if (!kit || !address) return;
+    const { relayed, key: _checkedFor, ...send } = prepared;
+    setSentRelayed(relayed);
+    try {
+      // The wrapper approves and burns inside one invocation, so this is one signature.
+      setStep(
+        veil ? "Approve the transfer in the Veil window" : "Confirm the transfer in your wallet",
+      );
       // Veil builds, signs and sends the call itself and answers with the hash; it is confirmed on
       // Stellar below exactly like a wallet-signed one.
       // With no wrapper configured, submitBridge refuses before anything is signed.
@@ -1140,6 +1243,7 @@ export function StellarBridgeForm({
               wrapperContractId: wrapperId,
               user: address,
               destinationDomain: config.destinationDomain,
+              network: env.network,
             }).then((r): { txHash: string; maxTimeMs?: number } => r)
           : await submitBridge(kit, { config, userAddress: address, ...send });
       // Saved before Stellar confirms it: a burn that lands while this tab waits, or after it is
@@ -1185,10 +1289,8 @@ export function StellarBridgeForm({
       }
     } catch (err) {
       reportError("transfer failed", err);
-      if (err instanceof VeilConnectError) {
-        setSubmitError(
-          messageError(veilErrorMessage(err), { title: "Veil didn't send the transfer" }),
-        );
+      if (veil) {
+        setSubmitError(veilSendError(err));
         return;
       }
       setSubmitError(
@@ -1635,7 +1737,9 @@ export function StellarBridgeForm({
               ? "Connect a Stellar wallet"
               : submitting
                 ? (step ?? "Working…")
-                : "Bridge USDC"}
+                : veilReady
+                  ? "Open Veil to approve"
+                  : "Bridge USDC"}
           </Button>
         )}
       </div>

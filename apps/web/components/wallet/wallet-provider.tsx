@@ -47,13 +47,13 @@ import {
 } from "../../lib/wallets/sui";
 import type { Connection, Eip1193Provider, Family, WalletEntry } from "../../lib/wallets/types";
 import {
-  VEIL_APP_ID,
   VEIL_ENTRY,
   VEIL_WALLET_KEY,
   type VeilSession,
   connectVeil,
   kitForConnection,
   openVeilWindow,
+  veilAppId,
   veilErrorMessage,
 } from "../../lib/wallets/veil";
 import { WalletModal } from "./wallet-modal";
@@ -232,7 +232,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       let veil: VeilSession | null = null;
       if (entry.key === VEIL_WALLET_KEY) {
         try {
-          veil = openVeilWindow(VEIL_APP_ID);
+          veil = openVeilWindow(veilAppId(env.network));
           veilWindow.current = veil;
         } catch (err) {
           setPending(null);
