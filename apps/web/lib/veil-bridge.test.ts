@@ -6,17 +6,21 @@ import {
   VEIL_CHECK_DEBOUNCE_MS,
   VEIL_CHECK_IDLE_MS,
   VEIL_CHECK_REFRESH_MS,
+  VEIL_CHECK_TIMEOUT_MS,
   VEIL_MAX_SEND,
   VeilAnswerMismatchError,
+  VeilCheckTimeoutError,
   VeilNotAskedError,
   submitBridgeWithVeil,
   veilAmountProblem,
   veilBackgroundCheckError,
   veilButtonState,
   veilCheckDelay,
+  veilCheckStopError,
   veilChecksPausedForIdle,
   veilChecksStillValid,
   veilSendError,
+  withVeilCheckTimeout,
 } from "./veil-bridge";
 import { VeilConnectError, type VeilRequest, type VeilSession } from "./wallets/veil";
 
@@ -156,6 +160,97 @@ describe("veilSendError", () => {
 
   it("says a closed window may or may not have sent", () => {
     expect(veilSendError(new VeilConnectError("cancelled", "x")).funds).toBe("uncertain");
+  });
+});
+
+describe("a Veil that never answers", () => {
+  const silent = () =>
+    veilSendError(
+      new VeilConnectError(
+        "timeout",
+        "We haven't heard from Veil. Your USDC may or may not have left your Veil wallet.",
+      ),
+    );
+
+  it("says we haven't heard from Veil, that the money may or may not have left, and to check Veil", () => {
+    const e = silent();
+    expect(e.title).toBe("We haven't heard from Veil");
+    expect(e.body).toMatch(/may or may not have left/i);
+    expect(e.funds).toBe("uncertain");
+    expect(e.steps.join(" ")).toMatch(/Veil wallet's activity/);
+  });
+
+  it("offers no Send again step and never claims nothing was sent", () => {
+    const e = silent();
+    expect(`${e.title} ${e.body} ${e.steps.join(" ")}`).not.toMatch(
+      /send again|try again|nothing was sent|nothing has been sent/i,
+    );
+    expect(e.txHash).toBeUndefined();
+  });
+});
+
+describe("withVeilCheckTimeout", () => {
+  it("passes the answer through when the checks finish in time", async () => {
+    await expect(withVeilCheckTimeout(Promise.resolve("ok"), 1000)).resolves.toBe("ok");
+  });
+
+  it("passes the failure through when the checks fail in time", async () => {
+    await expect(
+      withVeilCheckTimeout(Promise.reject(new TypeError("Failed to fetch")), 1000),
+    ).rejects.toThrow("Failed to fetch");
+  });
+
+  it("gives up on checks that never finish, so the page can say so and try again", async () => {
+    vi.useFakeTimers();
+    try {
+      const hung = new Promise<never>(() => {});
+      const seen = withVeilCheckTimeout(hung, VEIL_CHECK_TIMEOUT_MS).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(VEIL_CHECK_TIMEOUT_MS);
+      expect(await seen).toBeInstanceOf(VeilCheckTimeoutError);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves no timer behind once the checks have finished", async () => {
+    vi.useFakeTimers();
+    try {
+      await withVeilCheckTimeout(Promise.resolve(1), 1000);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reads as the background message: nothing sent, trying again", () => {
+    const e = veilBackgroundCheckError(new VeilCheckTimeoutError());
+    expect(e.body).toMatch(/Nothing has been sent/);
+    expect(e.body).toMatch(/try again shortly/);
+    expect(e.detail).toMatch(/did not finish/i);
+  });
+});
+
+describe("veilCheckStopError", () => {
+  const foreground = {
+    tone: "alarm" as const,
+    title: "We couldn't check the bridge just now",
+    body: "We could not read the bridge contract's settings just now, so nothing was sent.",
+    steps: ["Wait a minute, then send again."],
+    funds: "unmoved" as const,
+    detail: "",
+  };
+
+  it("in the background, a failed read is 'couldn't check just now, we'll try again', not 'send again'", () => {
+    const e = veilCheckStopError(true, new TypeError("Failed to fetch"), foreground);
+    expect(e.title).toBe("We couldn't check this transfer just now");
+    expect(e.body).toMatch(/We'll try again shortly/);
+    expect(e.steps.join(" ")).not.toMatch(/send again/i);
+    expect(e.detail).toBe("Failed to fetch");
+  });
+
+  it("after a press, keeps what the send-time check said", () => {
+    expect(veilCheckStopError(false, new Error("x"), foreground)).toBe(foreground);
   });
 });
 

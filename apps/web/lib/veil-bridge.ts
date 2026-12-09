@@ -135,6 +135,51 @@ export function veilBackgroundCheckError(err: unknown): UserError {
   };
 }
 
+/**
+ * How long one round of background checks may take before the page gives up on it. Each is a few
+ * small reads (the contract, Circle, a price); a connection that has dropped can leave one waiting
+ * for far longer than that, and the page would then say nothing and never try again.
+ */
+export const VEIL_CHECK_TIMEOUT_MS = 15_000;
+
+/** The background checks did not finish in time. Nothing was sent; the page tries again. */
+export class VeilCheckTimeoutError extends Error {
+  constructor() {
+    super("The checks did not finish in time.");
+    this.name = "VeilCheckTimeoutError";
+  }
+}
+
+/** `work`, or a VeilCheckTimeoutError once `ms` has passed. The work itself is not cancelled. */
+export function withVeilCheckTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new VeilCheckTimeoutError()), ms);
+    work.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e: unknown) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
+  });
+}
+
+/**
+ * What to show when a check could not read something (the contract, Circle's fee). After a press the
+ * send-time wording stands. In the background nobody pressed anything and the page tries again by
+ * itself, so it says that instead of telling the person to send again.
+ */
+export function veilCheckStopError(
+  background: boolean,
+  err: unknown,
+  foreground: UserError,
+): UserError {
+  return background ? veilBackgroundCheckError(err) : foreground;
+}
+
 /** The transfer stopped before Veil was asked anything, so nothing was sent. */
 export class VeilNotAskedError extends Error {
   constructor(
@@ -189,6 +234,17 @@ export function veilSendError(err: unknown): UserError {
     };
   }
   const body = veilErrorMessage(err);
+  if (err instanceof VeilConnectError && err.code === "timeout") {
+    // No answer is not a refusal and not a closed window: the money may or may not have left.
+    return {
+      tone: "alarm",
+      title: "We haven't heard from Veil",
+      body,
+      steps: ["Check your Veil wallet's activity to see whether this transfer went out."],
+      funds: "uncertain",
+      detail: "",
+    };
+  }
   if (err instanceof VeilConnectError && err.code === "blocked") {
     return {
       tone: "alarm",
