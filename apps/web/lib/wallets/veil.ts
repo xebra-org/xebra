@@ -78,7 +78,24 @@ export type VeilRequest =
   | { type: "connect" }
   | { type: "invoke"; contract: string; method: string; args: VeilArg[] };
 
-export type VeilErrorCode = "cancelled" | "refused" | "blocked";
+export type VeilErrorCode = "cancelled" | "refused" | "blocked" | "timeout";
+
+/**
+ * How long we wait for Veil's answer to a transfer before saying we have not heard from it.
+ *
+ * A real approval took about 25 seconds from the click to the answer (unlock, read, passkey, Veil
+ * signs and submits). Five minutes is twelve times that, room for a slow unlock or a careful read,
+ * and it is the lifetime of the allowance we ask Veil for (60 ledgers, VEIL_APPROVAL_TTL_LEDGERS):
+ * past it a late approval can no longer move the money. Without a limit a Veil window that lost its
+ * network, or never loaded, would leave the form waiting for ever.
+ */
+export const VEIL_INVOKE_TIMEOUT_MS = 5 * 60_000;
+/** Asking for the address moves no money: it needs an unlock and one tap, so two minutes is plenty. */
+export const VEIL_CONNECT_TIMEOUT_MS = 2 * 60_000;
+
+const NO_ANSWER_CONNECT = "We haven't heard from Veil. Close the Veil window, then connect again.";
+const NO_ANSWER_INVOKE =
+  "We haven't heard from Veil. Your USDC may or may not have left your Veil wallet. Check your Veil wallet's activity before sending again.";
 
 export class VeilConnectError extends Error {
   readonly code: VeilErrorCode;
@@ -142,6 +159,7 @@ export function openVeilWindow(
     reject: (e: Error) => void;
   } | null = null;
   let watch: ReturnType<typeof setInterval> | undefined;
+  let giveUp: ReturnType<typeof setTimeout> | undefined;
 
   const post = () => {
     if (!ready || !pending) return;
@@ -155,6 +173,8 @@ export function openVeilWindow(
     host.removeEventListener("message", onMessage);
     if (watch !== undefined) clearInterval(watch);
     watch = undefined;
+    if (giveUp !== undefined) clearTimeout(giveUp);
+    giveUp = undefined;
   };
 
   const finish = (fn: () => void) => {
@@ -212,7 +232,20 @@ export function openVeilWindow(
           reject(new VeilConnectError("cancelled", "The Veil window was closed."));
           return;
         }
-        pending = { request: { ...request, id: newId() }, resolve, reject };
+        const p = { request: { ...request, id: newId() }, resolve, reject };
+        pending = p;
+        // Veil may never answer: it lost its network, or never loaded. The person would otherwise be
+        // left looking at a form that waits for ever.
+        const invoke = request.type === "invoke";
+        giveUp = setTimeout(
+          () =>
+            finish(() =>
+              p.reject(
+                new VeilConnectError("timeout", invoke ? NO_ANSWER_INVOKE : NO_ANSWER_CONNECT),
+              ),
+            ),
+          invoke ? VEIL_INVOKE_TIMEOUT_MS : VEIL_CONNECT_TIMEOUT_MS,
+        );
         post();
       });
     },
@@ -341,6 +374,7 @@ export function veilErrorMessage(err: unknown): string {
     if (err.code === "cancelled") {
       return "The Veil window closed before Veil answered. If you had not approved yet, nothing was sent. If you had, check your Veil wallet's activity before sending again.";
     }
+    if (err.code === "timeout") return err.message;
     // Veil's own reason, as given: a refusal can come after Veil sent something (its payment step),
     // so this page cannot add that nothing moved.
     return `Veil did not approve this: ${err.message}`;

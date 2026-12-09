@@ -2,12 +2,15 @@ import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { encodeBridgeRequest } from "@xebra/sdk/build";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  VEIL_CONNECT_TIMEOUT_MS,
+  VEIL_INVOKE_TIMEOUT_MS,
   VEIL_NEEDS_OTHER_WALLET,
   VEIL_ORIGIN,
   VEIL_WALLET_KEY,
   type VeilArg,
   VeilConnectError,
   type VeilHost,
+  type VeilRequest,
   type VeilSession,
   connectVeil,
   kitForConnection,
@@ -229,6 +232,100 @@ describe("openVeilWindow", () => {
     expect(f.listeners.size).toBe(0);
   });
 
+  describe("when Veil never answers", () => {
+    const INVOKE: VeilRequest = { type: "invoke", contract: WALLET, method: "bridge", args: [] };
+
+    it("gives up after 5 minutes on a transfer and says the money may or may not have left", async () => {
+      vi.useFakeTimers();
+      const f = fakeHost();
+      const answer = openVeilWindow("xebra", f.host).send(INVOKE);
+      const seen = answer.catch((e: unknown) => e);
+      f.emit(READY);
+      await vi.advanceTimersByTimeAsync(VEIL_INVOKE_TIMEOUT_MS - 1);
+      expect(f.listeners.size).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      const err = await seen;
+      expect(err).toBeInstanceOf(VeilConnectError);
+      expect((err as VeilConnectError).code).toBe("timeout");
+      expect((err as VeilConnectError).message).toMatch(/may or may not have left/i);
+      expect((err as VeilConnectError).message).toMatch(/Veil wallet's activity/);
+      expect(f.listeners.size).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("waits far longer than a real passkey approval, which took about 25 seconds", () => {
+      expect(VEIL_INVOKE_TIMEOUT_MS).toBe(5 * 60_000);
+      expect(VEIL_INVOKE_TIMEOUT_MS).toBeGreaterThanOrEqual(10 * 25_000);
+    });
+
+    it("gives up on a connect after 2 minutes without talking about money", async () => {
+      vi.useFakeTimers();
+      const f = fakeHost();
+      const seen = openVeilWindow("xebra", f.host)
+        .send({ type: "connect" })
+        .catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(VEIL_CONNECT_TIMEOUT_MS);
+      const err = (await seen) as VeilConnectError;
+      expect(err.code).toBe("timeout");
+      expect(err.message).not.toMatch(/money|USDC|sent/i);
+    });
+
+    it("counts from when the request is sent, even if Veil never said it was ready", async () => {
+      vi.useFakeTimers();
+      const f = fakeHost();
+      const session = openVeilWindow("xebra", f.host);
+      await vi.advanceTimersByTimeAsync(VEIL_INVOKE_TIMEOUT_MS * 2);
+      const seen = session.send(INVOKE).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(VEIL_INVOKE_TIMEOUT_MS);
+      expect(((await seen) as VeilConnectError).code).toBe("timeout");
+    });
+
+    it("does not time out an answer that arrives, and leaves no timer behind", async () => {
+      vi.useFakeTimers();
+      const f = fakeHost();
+      const answer = openVeilWindow("xebra", f.host).send(INVOKE);
+      f.emit(READY);
+      const id = (f.posted[0]?.data as { request: { id: string } }).request.id;
+      await vi.advanceTimersByTimeAsync(60_000);
+      f.emit({
+        channel: "veil-connect",
+        v: 1,
+        kind: "result",
+        id,
+        result: { ok: true, hash: "h" },
+      });
+      await expect(answer).resolves.toMatchObject({ ok: true });
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("still reports a closed window as cancelled, not as a timeout", async () => {
+      vi.useFakeTimers();
+      const f = fakeHost();
+      const answer = openVeilWindow("xebra", f.host).send(INVOKE);
+      const seen = answer.catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(30_000);
+      f.popup.closed = true;
+      await vi.advanceTimersByTimeAsync(600);
+      expect(((await seen) as VeilConnectError).code).toBe("cancelled");
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("ignores a late answer after it has given up", async () => {
+      vi.useFakeTimers();
+      const f = fakeHost();
+      const seen = openVeilWindow("xebra", f.host)
+        .send(INVOKE)
+        .catch((e: unknown) => e);
+      f.emit(READY);
+      const id = (f.posted[0]?.data as { request: { id: string } }).request.id;
+      await vi.advanceTimersByTimeAsync(VEIL_INVOKE_TIMEOUT_MS);
+      await seen;
+      expect(() =>
+        f.emit({ channel: "veil-connect", v: 1, kind: "result", id, result: { ok: true } }),
+      ).not.toThrow();
+    });
+  });
+
   it("closes the window and stops listening when the app gives up before sending", () => {
     const f = fakeHost();
     const session = openVeilWindow("xebra", f.host);
@@ -248,6 +345,9 @@ describe("veilErrorMessage", () => {
     expect(veilErrorMessage(new VeilConnectError("refused", "Veil says no."))).toContain(
       "Veil says no.",
     );
+    // A silent Veil is not a closed window: we say we have not heard, and that the money may have left.
+    const silent = veilErrorMessage(new VeilConnectError("timeout", "We haven't heard from Veil."));
+    expect(silent).toBe("We haven't heard from Veil.");
   });
 
   it("passes Veil's refusal on without claiming nothing was sent, since a refusal can follow a payment", () => {

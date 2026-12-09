@@ -50,14 +50,17 @@ import {
 } from "../../lib/user-error";
 import {
   VEIL_CHECKS_VALID_MS,
+  VEIL_CHECK_TIMEOUT_MS,
   submitBridgeWithVeil,
   veilAmountProblem,
   veilBackgroundCheckError,
   veilButtonState,
   veilCheckDelay,
+  veilCheckStopError,
   veilChecksPausedForIdle,
   veilChecksStillValid,
   veilSendError,
+  withVeilCheckTimeout,
 } from "../../lib/veil-bridge";
 import {
   VEIL_WALLET_KEY,
@@ -1039,6 +1042,8 @@ export function StellarBridgeForm({
   ].join("|");
   // The transfer on screen now, for a background check that finishes after it changed.
   const sendKeyRef = useRef(sendKey);
+  // Which round of background checks is the latest, so a round that was given up on stays silent.
+  const veilRunRef = useRef(0);
   sendKeyRef.current = sendKey;
   useEffect(() => {
     if (!veilReady) return;
@@ -1102,18 +1107,25 @@ export function StellarBridgeForm({
     const startedAt = Date.now();
     // Anything this check learns is about `key`. If the transfer changed meanwhile, it is dropped.
     const current = () => sendKeyRef.current === key;
+    // A round that took too long was given up on; whatever it reports later is not shown.
+    const run = ++veilRunRef.current;
+    let over = false;
+    const live = () => current() && veilRunRef.current === run && !over;
     setVeilChecking(true);
     try {
       // Nobody pressed anything yet: say what stops this transfer, not that a send failed.
-      const prepared = await checkBeforeSend((e) => {
-        if (!current()) return;
-        setVeilCheckError(
-          e.title === "The transfer wasn't sent"
-            ? { ...e, title: "This transfer can't be sent right now" }
-            : e,
-        );
-      }, true);
-      if (!current()) return;
+      const prepared = await withVeilCheckTimeout(
+        checkBeforeSend((e) => {
+          if (!live()) return;
+          setVeilCheckError(
+            e.title === "The transfer wasn't sent"
+              ? { ...e, title: "This transfer can't be sent right now" }
+              : e,
+          );
+        }, true),
+        VEIL_CHECK_TIMEOUT_MS,
+      );
+      if (!live()) return;
       if (prepared) {
         setVeilReady({ ...prepared, at: startedAt });
         setVeilFailed(null);
@@ -1121,8 +1133,17 @@ export function StellarBridgeForm({
       } else {
         setVeilFailed({ key, at: Date.now() });
       }
+    } catch (err) {
+      // The checks hung (a dropped connection can leave a request waiting for ever). Nothing was
+      // sent, so say that, and the schedule tries again.
+      reportError("background checks did not finish", err);
+      if (live()) {
+        setVeilCheckError(veilBackgroundCheckError(err));
+        setVeilFailed({ key, at: Date.now() });
+      }
+      over = true;
     } finally {
-      setVeilChecking(false);
+      if (veilRunRef.current === run) setVeilChecking(false);
     }
   }
 
@@ -1147,10 +1168,20 @@ export function StellarBridgeForm({
         latestDomains = await getWrapperDomains(wrapper);
       } catch (err) {
         reportError("reading the wrapper's destinations failed", err);
-        stop("We could not read the bridge contract's settings just now, so nothing was sent.", {
-          title: "We couldn't check the bridge just now",
-          steps: ["Wait a minute, then send again."],
-        });
+        // In the background this is "couldn't check just now, trying again", not "send again".
+        report(
+          veilCheckStopError(
+            background,
+            err,
+            messageError(
+              "We could not read the bridge contract's settings just now, so nothing was sent.",
+              {
+                title: "We couldn't check the bridge just now",
+                steps: ["Wait a minute, then send again."],
+              },
+            ),
+          ),
+        );
         return null;
       }
       // In the background only the Veil state changes: the page's own reads (every minute, and on
@@ -1181,10 +1212,19 @@ export function StellarBridgeForm({
         }
         // With no relay, a transfer signed without a live delivery fee is one nobody can deliver.
         if (!fresh?.quote) {
-          stop("We could not get Circle's delivery fee just now, so nothing was sent.", {
-            title: "We couldn't get the delivery fee",
-            steps: ["Wait a minute, then send again."],
-          });
+          report(
+            veilCheckStopError(
+              background,
+              new Error("Circle's delivery fee could not be read."),
+              messageError(
+                "We could not get Circle's delivery fee just now, so nothing was sent.",
+                {
+                  title: "We couldn't get the delivery fee",
+                  steps: ["Wait a minute, then send again."],
+                },
+              ),
+            ),
+          );
           return null;
         }
         choice = chooseMaxFee({
