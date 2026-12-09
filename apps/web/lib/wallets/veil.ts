@@ -90,8 +90,13 @@ export type VeilErrorCode = "cancelled" | "refused" | "blocked" | "timeout";
  * network, or never loaded, would leave the form waiting for ever.
  */
 export const VEIL_INVOKE_TIMEOUT_MS = 5 * 60_000;
-/** Asking for the address moves no money: it needs an unlock and one tap, so two minutes is plenty. */
-export const VEIL_CONNECT_TIMEOUT_MS = 2 * 60_000;
+/**
+ * Asking for the address moves no money. Someone new to Veil creates their wallet in its window
+ * first, which takes longer than an unlock and a tap, so this matches the five minutes the wallet
+ * picker (components/wallet/wallet-provider.tsx) gives a Veil connect: the session's limit must
+ * not fire before the picker's.
+ */
+export const VEIL_CONNECT_TIMEOUT_MS = 5 * 60_000;
 
 const NO_ANSWER_CONNECT = "We haven't heard from Veil. Close the Veil window, then connect again.";
 const NO_ANSWER_INVOKE =
