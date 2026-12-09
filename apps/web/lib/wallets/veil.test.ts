@@ -258,7 +258,13 @@ describe("openVeilWindow", () => {
       expect(VEIL_INVOKE_TIMEOUT_MS).toBeGreaterThanOrEqual(10 * 25_000);
     });
 
-    it("gives up on a connect after 2 minutes without talking about money", async () => {
+    it("waits as long as the connect window of the wallet picker, so a first-time Veil user is not cut off", () => {
+      // wallet-provider.tsx gives a Veil connect 300 s: someone new creates their wallet in Veil's
+      // window first. The session's own limit must not fire before that.
+      expect(VEIL_CONNECT_TIMEOUT_MS).toBeGreaterThanOrEqual(300_000);
+    });
+
+    it("gives up on a connect without talking about money", async () => {
       vi.useFakeTimers();
       const f = fakeHost();
       const seen = openVeilWindow("xebra", f.host)
