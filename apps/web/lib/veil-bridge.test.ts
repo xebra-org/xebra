@@ -11,6 +11,7 @@ import {
   VeilAnswerMismatchError,
   VeilCheckTimeoutError,
   VeilNotAskedError,
+  checkVeilMoney,
   submitBridgeWithVeil,
   veilAmountProblem,
   veilBackgroundCheckError,
@@ -19,6 +20,7 @@ import {
   veilCheckStopError,
   veilChecksPausedForIdle,
   veilChecksStillValid,
+  veilMoneyAfterClose,
   veilSendError,
   withVeilCheckTimeout,
 } from "./veil-bridge";
@@ -160,6 +162,105 @@ describe("veilSendError", () => {
 
   it("says a closed window may or may not have sent", () => {
     expect(veilSendError(new VeilConnectError("cancelled", "x")).funds).toBe("uncertain");
+  });
+});
+
+describe("a Veil window that closed", () => {
+  const AMOUNT = 20_000_000n;
+  const closed = new VeilConnectError("cancelled", "The Veil window was closed.");
+
+  it("never prints the check-your-activity sentence twice", () => {
+    for (const money of [undefined, "unknown"] as const) {
+      const e = veilSendError(closed, money);
+      const all = `${e.title} ${e.body} ${e.steps.join(" ")}`;
+      expect(all.match(/Veil wallet's activity/gi)?.length ?? 0).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("says nothing was sent when the balance in Veil did not change", () => {
+    const e = veilSendError(closed, "unmoved");
+    expect(e.title).toBe("Veil didn't send the transfer");
+    expect(e.body).toMatch(/hasn't changed/i);
+    expect(e.body).toMatch(/nothing was sent/i);
+    expect(e.funds).not.toBe("uncertain");
+    expect(e.steps.join(" ")).not.toMatch(/activity/i);
+  });
+
+  it("says the money may have left when the balance dropped, and not to send again", () => {
+    const e = veilSendError(closed, "moved");
+    expect(e.funds).toBe("uncertain");
+    expect(e.body).toMatch(/went down/i);
+    expect(e.steps.join(" ")).toMatch(/activity/i);
+    expect(e.steps.join(" ")).toMatch(/before you send again|don't send again/i);
+  });
+
+  it("stays uncertain when the balance could not be read", () => {
+    const e = veilSendError(closed, "unknown");
+    expect(e.funds).toBe("uncertain");
+    expect(e.body).toMatch(/couldn't check your balance/i);
+  });
+
+  it("keeps Veil's own refusal text out of the headline when it is raw, and in the details", () => {
+    const raw = "Re-simulation (enforce mode) failed: HostError: Error(Auth, InvalidAction)";
+    const e = veilSendError(new VeilConnectError("refused", raw), "unmoved");
+    expect(`${e.title} ${e.body}`).not.toMatch(/HostError|Error\(Auth|enforce mode/);
+    expect(e.detail).toContain(raw);
+    expect(e.body).toMatch(/nothing was sent/i);
+  });
+
+  it("still shows a plain sentence from Veil", () => {
+    const e = veilSendError(new VeilConnectError("refused", "The payment did not go through."));
+    expect(e.body).toContain("The payment did not go through.");
+    expect(e.funds).toBe("uncertain");
+  });
+
+  describe("veilMoneyAfterClose", () => {
+    it("moved when the balance fell by the amount or more", () => {
+      expect(veilMoneyAfterClose(50_000_000n, 30_000_000n, AMOUNT)).toBe("moved");
+      expect(veilMoneyAfterClose(50_000_000n, 29_000_000n, AMOUNT)).toBe("moved");
+    });
+    it("unmoved when the balance is the same or higher", () => {
+      expect(veilMoneyAfterClose(50_000_000n, 50_000_000n, AMOUNT)).toBe("unmoved");
+      expect(veilMoneyAfterClose(50_000_000n, 60_000_000n, AMOUNT)).toBe("unmoved");
+    });
+    it("unknown on a partial drop or an unread balance", () => {
+      expect(veilMoneyAfterClose(50_000_000n, 45_000_000n, AMOUNT)).toBe("unknown");
+      expect(veilMoneyAfterClose(null, 50_000_000n, AMOUNT)).toBe("unknown");
+      expect(veilMoneyAfterClose(50_000_000n, null, AMOUNT)).toBe("unknown");
+    });
+  });
+
+  describe("checkVeilMoney", () => {
+    const sleep = vi.fn(async () => {});
+    const opts = { tries: 3, waitMs: 5000, sleep };
+
+    it("reports unmoved only after every read shows the same balance", async () => {
+      const read = vi.fn(async () => 50_000_000n);
+      await expect(checkVeilMoney(read, 50_000_000n, AMOUNT, opts)).resolves.toBe("unmoved");
+      expect(read).toHaveBeenCalledTimes(3);
+    });
+
+    it("stops as soon as the balance has fallen", async () => {
+      const reads = [50_000_000n, 30_000_000n];
+      const read = vi.fn(async () => reads.shift() as bigint);
+      await expect(checkVeilMoney(read, 50_000_000n, AMOUNT, opts)).resolves.toBe("moved");
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+
+    it("is unknown when a read failed and the balance never visibly fell", async () => {
+      const reads = [50_000_000n, null, 50_000_000n];
+      const read = vi.fn(async () => {
+        const v = reads.shift();
+        if (v === null || v === undefined) throw new Error("rpc down");
+        return v;
+      });
+      await expect(checkVeilMoney(read, 50_000_000n, AMOUNT, opts)).resolves.toBe("unknown");
+    });
+
+    it("is unknown without a balance from before the send", async () => {
+      const read = vi.fn(async () => 50_000_000n);
+      await expect(checkVeilMoney(read, null, AMOUNT, opts)).resolves.toBe("unknown");
+    });
   });
 });
 
@@ -405,6 +506,22 @@ describe("submitBridgeWithVeil before Veil is asked", () => {
       submitBridgeWithVeil(s, server, { ...PARAMS, amount: VEIL_MAX_SEND + 1n }, NOW),
     ).rejects.toBeInstanceOf(VeilNotAskedError);
     expect(s.send).not.toHaveBeenCalled();
+  });
+
+  it("does not wait for ever on a latest-ledger read that never answers", async () => {
+    vi.useFakeTimers();
+    try {
+      const { s } = session(OK);
+      const hung = { getLatestLedger: vi.fn(() => new Promise<{ sequence: number }>(() => {})) };
+      const seen = submitBridgeWithVeil(s, hung, PARAMS, NOW).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(VEIL_CHECK_TIMEOUT_MS);
+      const err = await seen;
+      expect(err).toBeInstanceOf(VeilNotAskedError);
+      expect(veilSendError(err).funds).toBe("unmoved");
+      expect(s.send).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("marks a failure to read the latest ledger as nothing sent, in people words", async () => {

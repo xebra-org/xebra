@@ -51,6 +51,8 @@ import {
 import {
   VEIL_CHECKS_VALID_MS,
   VEIL_CHECK_TIMEOUT_MS,
+  type VeilMoney,
+  checkVeilMoney,
   submitBridgeWithVeil,
   veilAmountProblem,
   veilBackgroundCheckError,
@@ -64,6 +66,7 @@ import {
 } from "../../lib/veil-bridge";
 import {
   VEIL_WALLET_KEY,
+  VeilConnectError,
   type VeilSession,
   openVeilWindow,
   veilAppId,
@@ -1345,6 +1348,11 @@ export function StellarBridgeForm({
 
   function sendWithVeil(prepared: PreparedSend) {
     setVeilReady(null);
+    // A background round still running would go on to say "Nothing has been sent" over the Veil
+    // window that is about to wait for an approval. Retire it and clear what it said.
+    veilRunRef.current++;
+    setVeilChecking(false);
+    setVeilCheckError(null);
     let veil: VeilSession;
     try {
       // In this click's task, or the browser blocks the window.
@@ -1361,6 +1369,16 @@ export function StellarBridgeForm({
     if (!kit || !address) return;
     const { relayed, key: _checkedFor, ...send } = prepared;
     setSentRelayed(relayed);
+    // The wallet's USDC before Veil is asked, read alongside the request and not ahead of it, so the
+    // 8 seconds Veil waits for the request are not spent here. If Veil's window closes with no
+    // hash, the balance afterwards says whether the transfer went out.
+    const balanceBefore: Promise<bigint | null> =
+      veil && address
+        ? getUsdcBalance(config, address).then(
+            (b) => b,
+            () => null,
+          )
+        : Promise.resolve(null);
     try {
       // The wrapper approves and burns inside one invocation, so this is one signature.
       setStep(
@@ -1424,7 +1442,21 @@ export function StellarBridgeForm({
     } catch (err) {
       reportError("transfer failed", err);
       if (veil) {
-        setSubmitError(veilSendError(err));
+        // Veil answers a failure its window showed with "closed", and a send that was in flight
+        // looks the same. Read the balance to tell them apart.
+        let money: VeilMoney | undefined;
+        if (
+          err instanceof VeilConnectError &&
+          (err.code === "cancelled" || err.code === "refused")
+        ) {
+          setStep("Checking your Veil balance");
+          money = await checkVeilMoney(
+            () => getUsdcBalance(config, address),
+            await balanceBefore,
+            send.amount,
+          );
+        }
+        setSubmitError(veilSendError(err, money));
         return;
       }
       setSubmitError(

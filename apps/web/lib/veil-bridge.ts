@@ -205,8 +205,116 @@ export class VeilAnswerMismatchError extends Error {
   }
 }
 
-/** What the form shows when sending from Veil fails, with how sure it is about the money. */
-export function veilSendError(err: unknown): UserError {
+/**
+ * Whether the USDC left the Veil wallet, judged from its balance: `moved` when it fell by the
+ * transfer, `unmoved` when it did not change, `unknown` when a balance could not be read or fell by
+ * some other amount.
+ */
+export type VeilMoney = "moved" | "unmoved" | "unknown";
+
+/** The verdict from two balance readings, `before` the request and `after` Veil's window closed. */
+export function veilMoneyAfterClose(
+  before: bigint | null,
+  after: bigint | null,
+  amount: bigint,
+): VeilMoney {
+  if (before === null || after === null) return "unknown";
+  const drop = before - after;
+  if (drop >= amount) return "moved";
+  if (drop <= 0n) return "unmoved";
+  return "unknown";
+}
+
+/**
+ * Veil's popup answers only "closed" or the hash: when its window shows a failure and the person
+ * closes it, all we hear is `cancelled`, and that could also be a send that was in flight. So when
+ * the window closes with no hash, read the wallet's USDC balance again for about 15 seconds (a
+ * submitted transaction lands within two or three ledgers) and say what the balance shows.
+ *
+ * `read` is the wallet's current balance; `before` the balance when the request was made.
+ */
+export async function checkVeilMoney(
+  read: () => Promise<bigint>,
+  before: bigint | null,
+  amount: bigint,
+  opts: { tries?: number; waitMs?: number; sleep?: (ms: number) => Promise<void> } = {},
+): Promise<VeilMoney> {
+  const tries = opts.tries ?? 4;
+  const waitMs = opts.waitMs ?? 5000;
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  if (before === null) return "unknown";
+  let unread = false;
+  for (let i = 0; i < tries; i++) {
+    if (i > 0) await sleep(waitMs);
+    let after: bigint | null = null;
+    try {
+      after = await read();
+    } catch {
+      unread = true;
+      continue;
+    }
+    const verdict = veilMoneyAfterClose(before, after, amount);
+    if (verdict !== "unmoved") return verdict;
+  }
+  return unread ? "unknown" : "unmoved";
+}
+
+/** A sentence from Veil that is fit to show: short, one line, no host-error dump. */
+function plainReason(reason: string): boolean {
+  return reason.length <= 160 && !/[\n\r]|HostError|Error\(|enforce mode|simulation/i.test(reason);
+}
+
+/** The Veil window closed, or Veil refused, with no hash: what the form says given what the balance showed. */
+function veilClosedError(err: VeilConnectError, money: VeilMoney | undefined): UserError {
+  const refused = err.code === "refused";
+  const detail = refused ? err.message : "";
+  if (money === "unmoved") {
+    return {
+      tone: "alarm",
+      title: "Veil didn't send the transfer",
+      body: refused
+        ? "Veil refused the request. Your USDC balance in Veil hasn't changed, so nothing was sent."
+        : "The Veil window closed before sending anything. Your USDC balance in Veil hasn't changed, so nothing was sent.",
+      steps: [
+        refused
+          ? "If it keeps happening, copy the technical details below and message us."
+          : "If Veil's window showed a message, message us with what it said.",
+      ],
+      funds: null,
+      detail,
+    };
+  }
+  if (money === "moved") {
+    return {
+      tone: "alarm",
+      title: "Your Veil balance went down",
+      body: "Veil closed without telling us, but your USDC balance in Veil went down by the transfer amount, so the transfer may have gone out.",
+      steps: [
+        "Check your Veil wallet's activity to find the transaction.",
+        "Don't send again until you have found it.",
+      ],
+      funds: "uncertain",
+      detail,
+    };
+  }
+  const said = refused && plainReason(err.message) ? ` ${err.message}` : "";
+  return {
+    tone: "alarm",
+    title: "Veil didn't send the transfer",
+    body: refused
+      ? `Veil did not complete this transfer.${said} We couldn't check your balance to see whether anything left your wallet.`
+      : "The Veil window closed before Veil answered, and we couldn't check your balance. If you had not approved yet, nothing was sent.",
+    steps: ["Check your Veil wallet's activity before sending again."],
+    funds: "uncertain",
+    detail,
+  };
+}
+
+/**
+ * What the form shows when sending from Veil fails, with how sure it is about the money. `money` is
+ * what the wallet's balance showed after Veil's window closed, when the form checked.
+ */
+export function veilSendError(err: unknown, money?: VeilMoney): UserError {
   if (err instanceof VeilNotAskedError) {
     return {
       tone: "alarm",
@@ -233,13 +341,12 @@ export function veilSendError(err: unknown): UserError {
       detail: "",
     };
   }
-  const body = veilErrorMessage(err);
   if (err instanceof VeilConnectError && err.code === "timeout") {
     // No answer is not a refusal and not a closed window: the money may or may not have left.
     return {
       tone: "alarm",
       title: "We haven't heard from Veil",
-      body,
+      body: veilErrorMessage(err),
       steps: ["Check your Veil wallet's activity to see whether this transfer went out."],
       funds: "uncertain",
       detail: "",
@@ -249,19 +356,21 @@ export function veilSendError(err: unknown): UserError {
     return {
       tone: "alarm",
       title: "Veil's window didn't open",
-      body,
+      body: veilErrorMessage(err),
       steps: [],
       funds: "unmoved",
       detail: "",
     };
   }
+  if (err instanceof VeilConnectError) return veilClosedError(err, money);
+  const body = veilErrorMessage(err);
   return {
     tone: "alarm",
     title: "Veil didn't send the transfer",
     body,
     steps: ["Check your Veil wallet's activity before sending again."],
     funds: "uncertain",
-    detail: err instanceof VeilConnectError ? "" : body,
+    detail: body,
   };
 }
 
@@ -329,7 +438,7 @@ export async function submitBridgeWithVeil(
 
   let sequence: number;
   try {
-    ({ sequence } = await server.getLatestLedger());
+    ({ sequence } = await withVeilCheckTimeout(server.getLatestLedger(), VEIL_CHECK_TIMEOUT_MS));
   } catch (err) {
     throw new VeilNotAskedError(
       "We couldn't reach the Stellar network to prepare the transfer, so Veil was not asked anything and nothing was sent. Try again in a moment.",
