@@ -264,18 +264,34 @@ function plainReason(reason: string): boolean {
   return reason.length <= 160 && !/[\n\r]|HostError|Error\(|enforce mode|simulation/i.test(reason);
 }
 
+/**
+ * Veil shows its refusal of a spending address that is not the person's own only in its window, and
+ * answers this page with "closed" when they close it. So the form says what to do about it.
+ */
+const WRONG_SPENDING_ADDRESS_STEP =
+  "If Veil's window said the call needs approval from an address that is not your wallet, the spending address here is not this Veil wallet's. In Veil, open Receive, copy the Spending address, paste it here and send again.";
+
 /** The Veil window closed, or Veil refused, with no hash: what the form says given what the balance showed. */
-function veilClosedError(err: VeilConnectError, money: VeilMoney | undefined): UserError {
+function veilClosedError(
+  err: VeilConnectError,
+  money: VeilMoney | undefined,
+  fromSpending: boolean,
+): UserError {
   const refused = err.code === "refused";
   const detail = refused ? err.message : "";
+  const balance = fromSpending
+    ? "The USDC balance of your spending account"
+    : "Your USDC balance in Veil";
+  const addressStep = fromSpending ? [WRONG_SPENDING_ADDRESS_STEP] : [];
   if (money === "unmoved") {
     return {
       tone: "alarm",
       title: "Veil didn't send the transfer",
       body: refused
-        ? "Veil refused the request. Your USDC balance in Veil hasn't changed, so nothing was sent."
-        : "The Veil window closed before sending anything. Your USDC balance in Veil hasn't changed, so nothing was sent.",
+        ? `Veil refused the request. ${balance} hasn't changed, so nothing was sent.`
+        : `The Veil window closed before sending anything. ${balance} hasn't changed, so nothing was sent.`,
       steps: [
+        ...addressStep,
         refused
           ? "If it keeps happening, copy the technical details below and message us."
           : "If Veil's window showed a message, message us with what it said.",
@@ -288,7 +304,7 @@ function veilClosedError(err: VeilConnectError, money: VeilMoney | undefined): U
     return {
       tone: "alarm",
       title: "Your Veil balance went down",
-      body: "Veil closed without telling us, but your USDC balance in Veil went down by the transfer amount, so the transfer may have gone out.",
+      body: `Veil closed without telling us, but ${balance.charAt(0).toLowerCase()}${balance.slice(1)} went down by the transfer amount, so the transfer may have gone out.`,
       steps: [
         "Check your Veil wallet's activity to find the transaction.",
         "Don't send again until you have found it.",
@@ -304,7 +320,7 @@ function veilClosedError(err: VeilConnectError, money: VeilMoney | undefined): U
     body: refused
       ? `Veil did not complete this transfer.${said} We couldn't check your balance to see whether anything left your wallet.`
       : "The Veil window closed before Veil answered, and we couldn't check your balance. If you had not approved yet, nothing was sent.",
-    steps: ["Check your Veil wallet's activity before sending again."],
+    steps: ["Check your Veil wallet's activity before sending again.", ...addressStep],
     funds: "uncertain",
     detail,
   };
@@ -312,9 +328,14 @@ function veilClosedError(err: VeilConnectError, money: VeilMoney | undefined): U
 
 /**
  * What the form shows when sending from Veil fails, with how sure it is about the money. `money` is
- * what the wallet's balance showed after Veil's window closed, when the form checked.
+ * what the sending address's balance showed after Veil's window closed, when the form checked.
+ * `fromSpending` when the transfer spends the spending account (G…) rather than the wallet.
  */
-export function veilSendError(err: unknown, money?: VeilMoney): UserError {
+export function veilSendError(
+  err: unknown,
+  money?: VeilMoney,
+  { fromSpending = false }: { fromSpending?: boolean } = {},
+): UserError {
   if (err instanceof VeilNotAskedError) {
     return {
       tone: "alarm",
@@ -362,7 +383,7 @@ export function veilSendError(err: unknown, money?: VeilMoney): UserError {
       detail: "",
     };
   }
-  if (err instanceof VeilConnectError) return veilClosedError(err, money);
+  if (err instanceof VeilConnectError) return veilClosedError(err, money, fromSpending);
   const body = veilErrorMessage(err);
   return {
     tone: "alarm",
@@ -386,8 +407,13 @@ export const VEIL_APPROVAL_TTL_LEDGERS = 60;
 
 export interface VeilBridgeParams {
   wrapperContractId: string;
-  /** The Veil wallet, a `C…` address. The USDC it holds is what the transfer spends. */
+  /**
+   * Whose USDC the transfer spends: the Veil wallet (`C…`), or its spending account (`G…`), in
+   * which case `wallet` names the wallet that is connected.
+   */
   user: string;
+  /** The connected Veil wallet (`C…`), when `user` is its spending account. */
+  wallet?: string;
   amount: bigint;
   destinationDomain: number;
   mintRecipient: Uint8Array;
@@ -467,10 +493,14 @@ export async function submitBridgeWithVeil(
   });
 
   // Track only the transfer that was asked for. Anything else is not a hash this page may follow.
+  // `signer` is the connected wallet either way; `from` is the spending account that carried the
+  // transaction, so it must be the sender when that is whose USDC was asked for.
+  const wallet = p.wallet ?? p.user;
   if (
     r.contract !== p.wrapperContractId ||
     r.method !== "bridge" ||
-    r.signer !== p.user ||
+    r.signer !== wallet ||
+    (p.user !== wallet && r.from !== p.user) ||
     r.network !== p.network ||
     typeof r.hash !== "string" ||
     !HASH.test(r.hash)
