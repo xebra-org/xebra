@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import {
   ARC_PEERS,
   type DomainForwardConfig,
@@ -87,6 +89,57 @@ describe("which routes get a page", () => {
       expect(candidateSlugs()).toContain(r.slug);
     }
     expect(parseSlug("stellar-to-starknet")).toBeNull();
+  });
+});
+
+/** Every switch on: the most pages any build can have. */
+const EVERYTHING: SiteFlags = {
+  arcEnabled: true,
+  stellarSendsTo: EVM_ARC_PEERS,
+  evmRoutes: {
+    arcSendsTo: ARC_PEERS,
+    arcReceivesFrom: EVM_ARC_PEERS,
+    evmMesh: EVM_ARC_PEERS,
+    evmToSolana: EVM_ARC_PEERS,
+    evmToStellar: EVM_CHAIN_IDS,
+    evmToSui: EVM_CHAIN_IDS,
+  },
+  useWrapper: false,
+  stellarToSui: true,
+  suiSendsTo: ["stellar", "solana", ...EVM_CHAIN_IDS],
+  solanaSendsTo: ["stellar", ...EVM_CHAIN_IDS],
+  aptosSendsTo: ["stellar", "solana", ...EVM_CHAIN_IDS],
+};
+
+/** Every wrapper domain committed, Sui's as one Circle does not deliver. */
+const ALL_COMMITTED = new Map<number, DomainForwardConfig>([
+  ...LIVE,
+  ...EVM_CHAIN_IDS.filter((id) => id !== "arc").map(
+    (id) => [EVM_CHAINS[id].cctpDomainId, cfg(2_500_000n)] as const,
+  ),
+  [8, cfg(0n, false)],
+]);
+
+describe("link-preview images", () => {
+  // Every route page names `/og/bridge/<slug>` as its image, indexed or not. Search Console found
+  // 44 of them answering 404: the pairs between two EVM chains.
+  it("exist for every page any build can write, EVM to EVM included", () => {
+    const docs = buildDocs(offeredRoutes(ALL_COMMITTED, EVERYTHING), false);
+    expect(docs.some((d) => d.path === "/bridge/ink-to-plume")).toBe(true);
+    const images = new Set(ogImageParams().map((p) => `/og/${p.path.join("/")}`));
+    expect(docs.map((d) => ogImagePath(d.path)).filter((i) => !images.has(i))).toEqual([]);
+    for (const d of docs) {
+      if (!d.route) continue;
+      expect(parseSlug(d.route.slug), d.path).toEqual({ from: d.route.from, to: d.route.to });
+      for (const end of [d.route.from, d.route.to]) {
+        expect(existsSync(join(process.cwd(), `public/chains/${end}.png`)), end).toBe(true);
+      }
+    }
+  });
+
+  it("are listed once each", () => {
+    const all = ogImageParams().map((p) => p.path.join("/"));
+    expect(new Set(all).size).toBe(all.length);
   });
 });
 

@@ -7,14 +7,16 @@ import { ENDPOINT_NAMES, parseSlug } from "../../../lib/seo/routes";
 /**
  * Each page's link preview, 1200×630, in the site's own type and colours.
  *
- * Drawn on its first request and then cached for a day, not at build time: some fifty images at
- * several seconds each made the build fail its per-page time limit on a busy machine. Any page or
- * candidate route has one, so a Stellar chain that goes live after a deploy already has its image;
- * anything else is a 404. The fonts and logos it reads are traced into the function by
- * `outputFileTracingIncludes` in `next.config.ts`.
+ * Drawn on its first request and then kept until the next deploy, not drawn at build time: some
+ * fifty images at several seconds each made the build fail its per-page time limit on a busy
+ * machine, and there are now several hundred. What an image says comes from the code alone, so
+ * redrawing it between deploys would only spend function CPU. Any page or candidate route has one,
+ * so a Stellar chain that goes live after a deploy already has its image; anything else is a 404.
+ * The fonts and logos it reads are traced into the function by `outputFileTracingIncludes` in
+ * `next.config.ts`.
  */
 export const dynamic = "force-static";
-export const revalidate = 86400;
+export const revalidate = false;
 
 /** None at build time; each is drawn on first request and kept (incremental static regeneration). */
 export function generateStaticParams() {
