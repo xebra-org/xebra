@@ -26,7 +26,7 @@ export const LOGO_PATH = "/icon-512.png";
  * When the written pages last changed, for the sitemap and structured data. A date, not the build
  * time: a page that has not changed should not tell crawlers it has every deploy.
  */
-export const CONTENT_UPDATED = "2026-12-04";
+export const CONTENT_UPDATED = "2026-12-10";
 
 /** For developers and agents: the same bridge as an API, an SDK and an MCP server. */
 export const DOCS_URL = "https://docs.xebra.exchange";
