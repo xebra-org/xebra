@@ -133,20 +133,40 @@ describe("remembering the choice, per Veil wallet", () => {
 });
 
 describe("readSpendingAccount", () => {
+  const PASSPHRASE = "Public Global Stellar Network ; September 2015";
+  const ISSUER = "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
+  const SAC = "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75";
+
   function horizon(status: number, body: unknown = {}) {
     return vi.fn(async () => new Response(JSON.stringify(body), { status }));
   }
-  const account = {
-    subentry_count: 1,
+  const usdc = (balance: () => Promise<bigint>) => ({
+    sacAddress: SAC,
+    networkPassphrase: PASSPHRASE,
+    balance: vi.fn(balance),
+  });
+  const native = { asset_type: "native", balance: "3.0000000", selling_liabilities: "0.0000000" };
+  const trustline = (issuer: string) => ({
+    asset_type: "credit_alphanum4",
+    asset_code: "USDC",
+    asset_issuer: issuer,
+    balance: "2.1000000",
+  });
+  const account = (...lines: object[]) => ({
+    subentry_count: lines.length,
     num_sponsoring: 0,
     num_sponsored: 0,
-    balances: [{ asset_type: "native", balance: "3.0000000", selling_liabilities: "0.0000000" }],
+    balances: [...lines, native],
+  });
+  /** All mainnet.sorobanrpc.com says for an account with no USDC trustline. */
+  const NO_TRUSTLINE = async (): Promise<bigint> => {
+    throw new Error("HostError: Error(Contract, #13)");
   };
 
   it("reads USDC and the XLM left after the reserve", async () => {
-    const fetch = horizon(200, account);
-    const usdc = vi.fn(async () => 21_000_000n);
-    await expect(readSpendingAccount(HORIZON, G, usdc, fetch)).resolves.toEqual({
+    const fetch = horizon(200, account(trustline(ISSUER)));
+    const read = usdc(async () => 21_000_000n);
+    await expect(readSpendingAccount(HORIZON, G, read, fetch)).resolves.toEqual({
       exists: true,
       usdc: 21_000_000n,
       // 3 XLM less 1 (two base reserves) and 0.5 (the USDC trustline).
@@ -156,36 +176,64 @@ describe("readSpendingAccount", () => {
   });
 
   it("says the account does not exist on a 404, without reading USDC", async () => {
-    const usdc = vi.fn(async () => 1n);
-    await expect(readSpendingAccount(HORIZON, G, usdc, horizon(404))).resolves.toEqual({
+    const read = usdc(async () => 1n);
+    await expect(readSpendingAccount(HORIZON, G, read, horizon(404))).resolves.toEqual({
       exists: false,
       usdc: null,
       xlmFree: 0n,
     });
-    expect(usdc).not.toHaveBeenCalled();
+    expect(read.balance).not.toHaveBeenCalled();
   });
 
-  it("reads a missing trustline as no USDC trustline, not as zero", async () => {
-    const usdc = vi.fn(async () => {
-      throw new Error("HostError: ... trustline entry is missing for account ...");
-    });
+  it("knows there is no USDC trustline from the account's balances, not from an error", async () => {
+    const read = usdc(NO_TRUSTLINE);
     await expect(
-      readSpendingAccount(HORIZON, G, usdc, horizon(200, account)),
+      readSpendingAccount(HORIZON, G, read, horizon(200, account())),
+    ).resolves.toMatchObject({ exists: true, usdc: null });
+    expect(read.balance).not.toHaveBeenCalled();
+  });
+
+  it("does not take another issuer's USDC for Circle's", async () => {
+    const other = Keypair.random().publicKey();
+    const read = usdc(NO_TRUSTLINE);
+    await expect(
+      readSpendingAccount(HORIZON, G, read, horizon(200, account(trustline(other)))),
     ).resolves.toMatchObject({ exists: true, usdc: null });
   });
 
   it("throws on an outage rather than reporting an empty account", async () => {
-    await expect(readSpendingAccount(HORIZON, G, async () => 1n, horizon(503))).rejects.toThrow();
     await expect(
       readSpendingAccount(
         HORIZON,
         G,
-        async () => {
+        usdc(async () => 1n),
+        horizon(503),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      readSpendingAccount(
+        HORIZON,
+        G,
+        usdc(async () => {
           throw new Error("fetch failed");
-        },
-        horizon(200, account),
+        }),
+        horizon(200, account(trustline(ISSUER))),
       ),
     ).rejects.toThrow("fetch failed");
+  });
+
+  it("does not hang on a balance read that never answers", async () => {
+    vi.useFakeTimers();
+    try {
+      const read = usdc(() => new Promise<bigint>(() => {}));
+      const result = expect(
+        readSpendingAccount(HORIZON, G, read, horizon(200, account(trustline(ISSUER)))),
+      ).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(15_000);
+      await result;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
