@@ -39,6 +39,12 @@ const params = new URLSearchParams(location.search);
 /** The Arc testnet address to deliver to, `0x` + 40 hex. */
 const recipient = params.get("to") ?? "";
 const amountUsdc = params.get("amount") ?? "5";
+/**
+ * Spend from this G… (the Veil wallet's spending account) instead of the wallet address, as the
+ * site's "Spending account" choice does. It must be the connected wallet's own: Veil refuses any
+ * other in its window.
+ */
+const from = params.get("from");
 /** Veil's origin. Defaults to the live wallet; set only to try a local build of Veil. */
 const veilOrigin = params.get("veil") ?? VEIL_ORIGIN;
 
@@ -90,10 +96,12 @@ document.getElementById("connect")?.addEventListener("click", () => {
       const balance = (await view(
         USDC,
         "balance",
-        nativeToScVal(c.address, { type: "address" }),
+        nativeToScVal(from ?? c.address, { type: "address" }),
       )) as bigint;
       state.balanceBefore = balance.toString();
-      log(`USDC on the wallet address: ${Number(balance) / 1e7}`);
+      log(
+        `USDC on ${from ? "the spending account" : "the wallet address"}: ${Number(balance) / 1e7}`,
+      );
       // Connected: check the transfer now, before any click asks Veil for it.
       void runChecks();
     })
@@ -161,7 +169,8 @@ document.getElementById("send")?.addEventListener("click", () => {
     log("connect first");
     return;
   }
-  const user = wallet;
+  const connected = wallet;
+  const user = from ?? connected;
   const now = Date.now();
   const ready = checked;
   if (
@@ -203,6 +212,7 @@ document.getElementById("send")?.addEventListener("click", () => {
     const { txHash } = await submitBridgeWithVeil(session, timed, {
       wrapperContractId: WRAPPER,
       user,
+      wallet: connected,
       amount: ready.amount,
       destinationDomain: ARC_DOMAIN,
       mintRecipient: evmRecipient(recipient),

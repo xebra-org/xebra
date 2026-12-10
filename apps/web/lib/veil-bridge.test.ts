@@ -583,3 +583,65 @@ describe("when checks pause for idleness", () => {
     ).toBe("blocked");
   });
 });
+
+describe("spending from the Veil wallet's spending account", () => {
+  const G = "GA5PWA6YK23FZPHI2T7UDVNLLHH2K7WBJFUXYIWMXCNYE3EDQ3ETXRMN";
+  const OTHER_G = "GDZZZBIIRHWT5G3URU3CG3I7TLPS42SRMGAUE3HOU6FZAIMPPPVQFMCY";
+  const FROM_G = { ...PARAMS, user: G, wallet: WALLET };
+  const REPLY = { ...OK, from: G };
+
+  it("names the spending account as the sender and accepts Veil's answer signed by the wallet", async () => {
+    const { s, sent } = session(REPLY);
+    await expect(submitBridgeWithVeil(s, server, FROM_G, NOW)).resolves.toEqual({ txHash: HASH });
+    const req = sent[0] as Extract<VeilRequest, { type: "invoke" }>;
+    const struct = req.args[0] as { fields: Array<{ name: string; value: string }> };
+    expect(struct.fields.find((f) => f.name === "user")?.value).toBe(G);
+  });
+
+  it.each([
+    ["paid from another account", { ...REPLY, from: OTHER_G }],
+    ["no paying account named", OK],
+    ["another wallet", { ...REPLY, signer: WRAPPER }],
+  ])("does not track an answer with %s", async (_name, reply) => {
+    const { s } = session(reply);
+    await expect(submitBridgeWithVeil(s, server, FROM_G, NOW)).rejects.toThrow(
+      VeilAnswerMismatchError,
+    );
+  });
+
+  it("holds the 1,000 USDC cap", async () => {
+    const { s, sent } = session(REPLY);
+    await expect(
+      submitBridgeWithVeil(s, server, { ...FROM_G, amount: VEIL_MAX_SEND + 1n }, NOW),
+    ).rejects.toThrow(VeilNotAskedError);
+    expect(sent).toHaveLength(0);
+  });
+
+  const closed = new VeilConnectError("cancelled", "The Veil window was closed.");
+
+  it("says how to fix a wrong spending address when Veil's window closes with nothing sent", () => {
+    // Veil refuses a wrong G in its own window; closing it is all this page hears.
+    const e = veilSendError(closed, "unmoved", { fromSpending: true });
+    expect(e.body).toContain("spending account");
+    expect(e.body).toContain("nothing was sent");
+    expect(e.steps.join(" ")).toContain("approval from an address that is not your wallet");
+    expect(e.steps.join(" ")).toMatch(/Receive/);
+  });
+
+  it("gives the same fix when the balance could not be read, still without claiming it is safe", () => {
+    const e = veilSendError(closed, "unknown", { fromSpending: true });
+    expect(e.funds).toBe("uncertain");
+    expect(e.steps.join(" ")).toContain("approval from an address that is not your wallet");
+  });
+
+  it("does not blame the address when the balance went down", () => {
+    const e = veilSendError(closed, "moved", { fromSpending: true });
+    expect(e.steps.join(" ")).not.toContain("approval from an address");
+  });
+
+  it("leaves the wallet-balance messages as they were", () => {
+    const e = veilSendError(closed, "unmoved");
+    expect(e.body).toContain("Your USDC balance in Veil");
+    expect(e.steps.join(" ")).not.toContain("approval from an address");
+  });
+});
