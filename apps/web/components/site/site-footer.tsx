@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { HUBS } from "../../lib/seo/hub-list";
 import { CONTACT_EMAIL, SOURCE_URL, X_URL } from "../../lib/site";
 import { cn } from "../ui/cn";
 import { ArrowUpRight } from "../ui/icons";
@@ -28,6 +30,20 @@ export function SiteFooter({
       <StripeRule />
       <nav aria-label="Pages" className="mt-6">
         <NavLinks />
+      </nav>
+      <nav aria-label="Stellar and Sui guides" className="mt-2">
+        <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {HUBS.map((hub) => (
+            <li key={hub.path}>
+              <Link
+                href={hub.path}
+                className="text-xs font-medium text-bone/45 transition-colors duration-400 ease-haptic hover:text-bone"
+              >
+                {hub.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </nav>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <p className="max-w-[26rem] text-xs leading-relaxed text-bone/40">
