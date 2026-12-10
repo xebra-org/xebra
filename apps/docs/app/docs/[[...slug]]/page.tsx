@@ -1,6 +1,7 @@
 import { OpenAPIPage } from "@/components/api-page";
 import { getMDXComponents } from "@/components/mdx";
-import { getPageImageUrl, getPageMarkdownUrl, gitConfig } from "@/lib/shared";
+import { pageMetadata } from "@/lib/metadata";
+import { getPageMarkdownUrl, gitConfig } from "@/lib/shared";
 import { source } from "@/lib/source";
 import { Callout } from "fumadocs-ui/components/callout";
 import {
@@ -70,9 +71,5 @@ export async function generateMetadata(props: PageProps<"/docs/[[...slug]]">): P
   const params = await props.params;
   const page = source.getPage(params.slug);
   if (!page) notFound();
-  return {
-    title: page.data.title,
-    description: page.data.description,
-    openGraph: { images: getPageImageUrl(page).url },
-  };
+  return pageMetadata(page);
 }
