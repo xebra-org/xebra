@@ -1,5 +1,5 @@
-import { getPageImageUrl } from "./shared";
 import type { Metadata } from "next";
+import { getPageImageUrl } from "./shared";
 
 /**
  * A docs page's metadata. The canonical address is stated on every page: without it Search Console

@@ -2,7 +2,10 @@ import { EVM_CHAINS, isEvmChainId } from "@xebra/sdk/core";
 import { API_URL, DOCS_URL, HOME_TITLE, NPM_URL, SITE_URL } from "../site";
 import { CONTRACTS, FEES, usdc } from "./facts";
 import { type Faq, faqFor } from "./faq";
+import { type Hub, hubsFor, hubsWith } from "./hub-list";
+import { hubDocs } from "./hubs";
 import { ENDPOINT_NAMES, type RouteInfo } from "./routes";
+import { list, md } from "./text";
 
 /**
  * Every page the site writes for people and for AI assistants, as Markdown.
@@ -27,9 +30,13 @@ export interface Doc {
   route?: RouteInfo;
 }
 
-const md = (path: string) => (path === "/" ? "/index.md" : `${path}.md`);
-
 const xebraFeeRule = `${FEES.bps / 100}% of the amount, at least ${FEES.minFeeUsdc} USDC`;
+
+/** A section linking the hub pages that exist, or nothing. */
+function hubSection(hubs: Hub[]): string {
+  if (!hubs.length) return "";
+  return `## Stellar and Sui guides\n\n${hubs.map((h) => `- [${h.label}](${h.path})`).join("\n")}\n\n`;
+}
 
 function overview(routes: RouteInfo[], arcViaWrapper: boolean): Doc {
   const fromStellar = routes.filter((r) => r.from === "stellar").map((r) => ENDPOINT_NAMES[r.to]);
@@ -52,7 +59,7 @@ Xebra Exchange (xebra.exchange) moves native USDC between blockchains over Circl
 ${fromArc.length ? `- **From Arc** to ${list(fromArc)}.\n` : ""}${into(routes, "stellar", "Into Stellar")}${into(routes, "sui", "Into Sui")}${outOf(routes, "sui")}${outOf(routes, "solana")}${outOf(routes, "aptos")}
 Every live route has its own page under [routes](/routes).
 
-## For developers and AI agents
+${hubSection(hubsWith(routes))}## For developers and AI agents
 
 - [API](${API_URL}/openapi.json): routes, quotes, unsigned transactions and transfer status.
 - [SDK](${NPM_URL}): \`@xebra/sdk\` on npm.
@@ -217,7 +224,7 @@ function routesIndex(routes: RouteInfo[]): Doc {
 
 Xebra moves native USDC over Circle's CCTP on these ${routes.length} routes. Each page has the fees, timing and what to do if a transfer gets stuck.
 
-${sections}
+${hubSection(hubsWith(routes))}${sections}
 
 More destinations from Stellar are added one at a time: each needs a 48-hour wait on the contract before it goes live, and appears here when it does.
 `,
@@ -421,7 +428,7 @@ Send USDC from ${from} to ${to} with Xebra. Circle burns it on ${from} and mints
 
 The transfer is not lost. Once Circle has attested the burn, anyone can mint it on ${to}: open [claim](/claim), paste the transaction hash, and submit the mint from your own wallet, paying ${to}'s gas.
 
-${siblings.length ? `## Other routes from ${from}\n\n${siblings.map((o) => `- [${from} to ${ENDPOINT_NAMES[o.to]}](/bridge/${o.slug})`).join("\n")}\n` : ""}`,
+${hubSection(hubsFor(r))}${siblings.length ? `## Other routes from ${from}\n\n${siblings.map((o) => `- [${from} to ${ENDPOINT_NAMES[o.to]}](/bridge/${o.slug})`).join("\n")}\n` : ""}`,
   };
 }
 
@@ -443,11 +450,6 @@ function crumbs(name: string, path: string) {
   ];
 }
 
-function list(names: string[]): string {
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-}
-
 /**
  * Every document, for the routes on offer. Pure: `live.ts` supplies the routes and flags from the
  * build and the contract; tests supply their own.
@@ -461,6 +463,7 @@ export function buildDocs(routes: RouteInfo[], arcViaWrapper: boolean): Doc[] {
     security(arcViaWrapper),
     faqDoc(faqFor(arcViaWrapper)),
     claimDoc(),
+    ...hubDocs(routes),
     ...routes.map((r) => routeDoc(r, routes)),
   ];
 }
