@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type React from "react";
 import type { Faq } from "../../lib/seo/faq";
+import { hubsWith } from "../../lib/seo/hub-list";
 import { stripMarkdown } from "../../lib/seo/json-ld";
 import { ENDPOINT_NAMES, type RouteInfo } from "../../lib/seo/routes";
 import { type Chain, ChainGlyph } from "../bridge/chain-glyph";
@@ -43,7 +44,21 @@ export function HomeSections({ routes, faq }: { routes: RouteInfo[]; faq: Faq[] 
         <SectionHeading id="routes-heading" href="/routes" link="All routes">
           Where USDC can go
         </SectionHeading>
-        <div className="mt-6 space-y-6">
+        <ul className="mt-6 grid gap-px overflow-hidden rounded-tray bg-bone/[0.06] sm:grid-cols-2">
+          {hubsWith(routes).map((hub) => (
+            <li key={hub.path} className="bg-obsidian/90">
+              <Link
+                href={hub.path}
+                className="group/hub flex items-center gap-2.5 px-4 py-3.5 text-[0.8125rem] font-medium text-bone/70 transition-colors duration-400 ease-haptic hover:bg-bone/[0.04] hover:text-bone"
+              >
+                <ChainGlyph chain={hub.chain} className="h-4 w-4" />
+                {hub.label}
+                <ArrowRight className="ml-auto h-3 w-3 text-bone/35 transition-transform duration-400 ease-haptic group-hover/hub:translate-x-0.5" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-8 space-y-6">
           {sources.map((from) => (
             <div key={from}>
               <h3 className="text-eyebrow font-medium uppercase text-bone/40">
