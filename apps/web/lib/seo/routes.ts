@@ -225,9 +225,9 @@ function relayed(from: Endpoint, to: Endpoint, via: RouteInfo["via"]): RouteInfo
 
 /**
  * Every route that could ever get a page, whatever this build offers: Stellar to Solana, Arc and
- * the EVM chains; Arc to the EVM chains and Solana; the EVM chains to Arc, Solana, Stellar and
- * Sui. Image routes are built
- * for all of them, so a route that switches on later already has its preview.
+ * the EVM chains; Arc to the EVM chains and Solana; the EVM chains to each other, Arc, Solana,
+ * Stellar and Sui. Link-preview images are served for all of them, so every route page has one,
+ * and a route that switches on later already has its preview.
  */
 export function candidateSlugs(): string[] {
   const evm = EVM_CHAIN_IDS.filter((id) => id !== "arc");
@@ -238,6 +238,7 @@ export function candidateSlugs(): string[] {
     ...evm.map((id) => routeSlug("arc", id)),
     routeSlug("arc", "solana"),
     ...evm.map((id) => routeSlug(id, "arc")),
+    ...evm.flatMap((from) => evm.filter((to) => to !== from).map((to) => routeSlug(from, to))),
     ...evm.map((id) => routeSlug(id, "solana")),
     ...EVM_CHAIN_IDS.map((id) => routeSlug(id, "stellar")),
     ...EVM_CHAIN_IDS.map((id) => routeSlug(id, "sui")),

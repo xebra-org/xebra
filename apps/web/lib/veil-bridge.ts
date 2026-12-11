@@ -135,6 +135,51 @@ export function veilBackgroundCheckError(err: unknown): UserError {
   };
 }
 
+/**
+ * How long one round of background checks may take before the page gives up on it. Each is a few
+ * small reads (the contract, Circle, a price); a connection that has dropped can leave one waiting
+ * for far longer than that, and the page would then say nothing and never try again.
+ */
+export const VEIL_CHECK_TIMEOUT_MS = 15_000;
+
+/** The background checks did not finish in time. Nothing was sent; the page tries again. */
+export class VeilCheckTimeoutError extends Error {
+  constructor() {
+    super("The checks did not finish in time.");
+    this.name = "VeilCheckTimeoutError";
+  }
+}
+
+/** `work`, or a VeilCheckTimeoutError once `ms` has passed. The work itself is not cancelled. */
+export function withVeilCheckTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new VeilCheckTimeoutError()), ms);
+    work.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e: unknown) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
+  });
+}
+
+/**
+ * What to show when a check could not read something (the contract, Circle's fee). After a press the
+ * send-time wording stands. In the background nobody pressed anything and the page tries again by
+ * itself, so it says that instead of telling the person to send again.
+ */
+export function veilCheckStopError(
+  background: boolean,
+  err: unknown,
+  foreground: UserError,
+): UserError {
+  return background ? veilBackgroundCheckError(err) : foreground;
+}
+
 /** The transfer stopped before Veil was asked anything, so nothing was sent. */
 export class VeilNotAskedError extends Error {
   constructor(
@@ -160,8 +205,185 @@ export class VeilAnswerMismatchError extends Error {
   }
 }
 
-/** What the form shows when sending from Veil fails, with how sure it is about the money. */
-export function veilSendError(err: unknown): UserError {
+/**
+ * Whether the USDC left the Veil wallet, judged from its balance: `moved` when it fell by the
+ * transfer, `unmoved` when it did not change, `unknown` when a balance could not be read or fell by
+ * some other amount.
+ */
+export type VeilMoney = "moved" | "unmoved" | "unknown";
+
+/** The verdict from two balance readings, `before` the request and `after` Veil's window closed. */
+export function veilMoneyAfterClose(
+  before: bigint | null,
+  after: bigint | null,
+  amount: bigint,
+): VeilMoney {
+  if (before === null || after === null) return "unknown";
+  const drop = before - after;
+  if (drop >= amount) return "moved";
+  // A balance that rose says nothing: a deposit can hide a transfer.
+  return drop === 0n ? "unmoved" : "unknown";
+}
+
+/**
+ * How long a transaction Veil built stays good (Miracle656/veil frontend/wallet/lib/txValidity.ts,
+ * TX_VALID_SECONDS). Until then, one it had already sent when its window closed can still land.
+ */
+export const VEIL_TX_VALID_MS = 90_000;
+/** Waited on top of that, for the last ledger it could be in and a node that is a little behind. */
+const VEIL_SETTLE_MARGIN_MS = 30_000;
+/** The watch gives up here, with no verdict, if the network's clock never gets far enough. */
+const VEIL_WATCH_MAX_MS = 210_000;
+/** The longest one balance or ledger read is waited for. */
+export const VEIL_READ_TIMEOUT_MS = 10_000;
+/**
+ * The balance from before the send is waited for only this long: read any later, it could already
+ * show the transfer, and an unchanged balance afterwards would then mean nothing.
+ */
+export const VEIL_BEFORE_READ_TIMEOUT_MS = 5_000;
+
+/** When the latest ledger closed, in ms: the clock a transaction's deadline is judged by. */
+export async function veilNetworkTime(
+  horizonUrl: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<number> {
+  const res = await fetchFn(`${horizonUrl}/ledgers?order=desc&limit=1`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(VEIL_READ_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`Horizon answered ${res.status} for the latest ledger`);
+  const body = (await res.json()) as { _embedded?: { records?: Array<{ closed_at?: string }> } };
+  const closedAt = Date.parse(body._embedded?.records?.[0]?.closed_at ?? "");
+  if (Number.isNaN(closedAt)) throw new Error("Horizon gave no ledger close time");
+  return closedAt;
+}
+
+/**
+ * Veil's popup answers only "closed" or the hash: when its window shows a failure and the person
+ * closes it, all we hear is `cancelled`, and that could also be a send still on its way. So when the
+ * window closes with no hash, watch the sending balance for as long as that transaction could still
+ * go through. It says `moved` as soon as the balance falls by the amount, and `unmoved` only after
+ * the whole window, on both this device's clock and the network's, with the balance never having
+ * changed. Anything else is `unknown`, and that too only after the window, so that the form stays
+ * busy while a second send could double the first.
+ *
+ * `read` is the wallet's current balance; `before` the balance when the request was made;
+ * `networkTime` the close time of the latest ledger.
+ */
+export async function checkVeilMoney(
+  read: () => Promise<bigint>,
+  before: bigint | null,
+  amount: bigint,
+  {
+    networkTime,
+    waitMs = 5000,
+    readTimeoutMs = VEIL_READ_TIMEOUT_MS,
+    now = Date.now,
+    sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
+  }: {
+    networkTime: () => Promise<number>;
+    waitMs?: number;
+    readTimeoutMs?: number;
+    now?: () => number;
+    sleep?: (ms: number) => Promise<void>;
+  },
+): Promise<VeilMoney> {
+  const closedAt = now();
+  const settled = closedAt + VEIL_TX_VALID_MS + VEIL_SETTLE_MARGIN_MS;
+  let changed = false;
+  for (;;) {
+    // The ledger's time is read first, so the balance read after it has seen that ledger.
+    const ledger = await withVeilCheckTimeout(networkTime(), readTimeoutMs).catch(() => null);
+    const after = await withVeilCheckTimeout(read(), readTimeoutMs).catch(() => null);
+    const verdict = veilMoneyAfterClose(before, after, amount);
+    if (verdict === "moved") return verdict;
+    if (before !== null && after !== null && after !== before) changed = true;
+    if (after !== null && ledger !== null && now() >= settled && ledger >= settled) {
+      return changed ? "unknown" : verdict;
+    }
+    if (now() - closedAt >= VEIL_WATCH_MAX_MS) return "unknown";
+    await sleep(waitMs);
+  }
+}
+
+/** A sentence from Veil that is fit to show: short, one line, no host-error dump. */
+function plainReason(reason: string): boolean {
+  return reason.length <= 160 && !/[\n\r]|HostError|Error\(|enforce mode|simulation/i.test(reason);
+}
+
+/**
+ * Veil shows its refusal of a spending address that is not the person's own only in its window, and
+ * answers this page with "closed" when they close it. So the form says what to do about it.
+ */
+const WRONG_SPENDING_ADDRESS_STEP =
+  "If Veil's window said the call needs approval from an address that is not your wallet, the spending address here is not this Veil wallet's. In Veil, open Receive, copy the Spending address, paste it here and send again.";
+
+/** The Veil window closed, or Veil refused, with no hash: what the form says given what the balance showed. */
+function veilClosedError(
+  err: VeilConnectError,
+  money: VeilMoney | undefined,
+  fromSpending: boolean,
+): UserError {
+  const refused = err.code === "refused";
+  const detail = refused ? err.message : "";
+  const balance = fromSpending
+    ? "The USDC balance of your spending account"
+    : "Your USDC balance in Veil";
+  const addressStep = fromSpending ? [WRONG_SPENDING_ADDRESS_STEP] : [];
+  if (money === "unmoved") {
+    const waited = `${balance} hadn't gone down after 2 minutes, the longest a sent transfer could still take, so nothing was sent.`;
+    return {
+      tone: "alarm",
+      title: "Veil didn't send the transfer",
+      body: refused
+        ? `Veil refused the request. ${waited}`
+        : `The Veil window closed without a result. ${waited}`,
+      steps: [
+        ...addressStep,
+        refused
+          ? "If it keeps happening, copy the technical details below and message us."
+          : "If Veil's window showed a message, message us with what it said.",
+      ],
+      funds: null,
+      detail,
+    };
+  }
+  if (money === "moved") {
+    return {
+      tone: "alarm",
+      title: "Your Veil balance went down",
+      body: `Veil closed without telling us, but ${balance.charAt(0).toLowerCase()}${balance.slice(1)} went down by the transfer amount, so the transfer may have gone out.`,
+      steps: [
+        "Check your Veil wallet's activity to find the transaction.",
+        "Don't send again until you have found it.",
+      ],
+      funds: "uncertain",
+      detail,
+    };
+  }
+  const said = refused && plainReason(err.message) ? ` ${err.message}` : "";
+  return {
+    tone: "alarm",
+    title: "Veil didn't send the transfer",
+    body: refused
+      ? `Veil did not complete this transfer.${said} We couldn't tell from your balance whether anything left your wallet.`
+      : "The Veil window closed before Veil answered, and we couldn't tell from your balance whether anything left. If you had not approved yet, nothing was sent.",
+    steps: ["Check your Veil wallet's activity before sending again.", ...addressStep],
+    funds: "uncertain",
+    detail,
+  };
+}
+
+/**
+ * What the form shows when sending from Veil fails, with how sure it is about the money. `money` is
+ * what the sending address's balance showed after Veil's window closed, when the form checked.
+ * `fromSpending` when the transfer spends the spending account (G…) rather than the wallet.
+ */
+export function veilSendError(
+  err: unknown,
+  money?: VeilMoney,
+  { fromSpending = false }: { fromSpending?: boolean } = {},
+): UserError {
   if (err instanceof VeilNotAskedError) {
     return {
       tone: "alarm",
@@ -188,24 +410,36 @@ export function veilSendError(err: unknown): UserError {
       detail: "",
     };
   }
-  const body = veilErrorMessage(err);
+  if (err instanceof VeilConnectError && err.code === "timeout") {
+    // No answer is not a refusal and not a closed window: the money may or may not have left.
+    return {
+      tone: "alarm",
+      title: "We haven't heard from Veil",
+      body: veilErrorMessage(err),
+      steps: ["Check your Veil wallet's activity to see whether this transfer went out."],
+      funds: "uncertain",
+      detail: "",
+    };
+  }
   if (err instanceof VeilConnectError && err.code === "blocked") {
     return {
       tone: "alarm",
       title: "Veil's window didn't open",
-      body,
+      body: veilErrorMessage(err),
       steps: [],
       funds: "unmoved",
       detail: "",
     };
   }
+  if (err instanceof VeilConnectError) return veilClosedError(err, money, fromSpending);
+  const body = veilErrorMessage(err);
   return {
     tone: "alarm",
     title: "Veil didn't send the transfer",
     body,
     steps: ["Check your Veil wallet's activity before sending again."],
     funds: "uncertain",
-    detail: err instanceof VeilConnectError ? "" : body,
+    detail: body,
   };
 }
 
@@ -221,8 +455,13 @@ export const VEIL_APPROVAL_TTL_LEDGERS = 60;
 
 export interface VeilBridgeParams {
   wrapperContractId: string;
-  /** The Veil wallet, a `C…` address. The USDC it holds is what the transfer spends. */
+  /**
+   * Whose USDC the transfer spends: the Veil wallet (`C…`), or its spending account (`G…`), in
+   * which case `wallet` names the wallet that is connected.
+   */
   user: string;
+  /** The connected Veil wallet (`C…`), when `user` is its spending account. */
+  wallet?: string;
   amount: bigint;
   destinationDomain: number;
   mintRecipient: Uint8Array;
@@ -273,7 +512,7 @@ export async function submitBridgeWithVeil(
 
   let sequence: number;
   try {
-    ({ sequence } = await server.getLatestLedger());
+    ({ sequence } = await withVeilCheckTimeout(server.getLatestLedger(), VEIL_CHECK_TIMEOUT_MS));
   } catch (err) {
     throw new VeilNotAskedError(
       "We couldn't reach the Stellar network to prepare the transfer, so Veil was not asked anything and nothing was sent. Try again in a moment.",
@@ -302,10 +541,14 @@ export async function submitBridgeWithVeil(
   });
 
   // Track only the transfer that was asked for. Anything else is not a hash this page may follow.
+  // `signer` is the connected wallet either way; `from` is the spending account that carried the
+  // transaction, so it must be the sender when that is whose USDC was asked for.
+  const wallet = p.wallet ?? p.user;
   if (
     r.contract !== p.wrapperContractId ||
     r.method !== "bridge" ||
-    r.signer !== p.user ||
+    r.signer !== wallet ||
+    (p.user !== wallet && r.from !== p.user) ||
     r.network !== p.network ||
     typeof r.hash !== "string" ||
     !HASH.test(r.hash)

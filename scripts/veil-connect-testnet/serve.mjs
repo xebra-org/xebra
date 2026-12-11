@@ -8,8 +8,9 @@
 // Connect, then Send: Veil's window asks you to unlock (passkey), then shows the bridge() call,
 // the USDC leaving your wallet address (C…) and the capped allowance to Circle's TokenMessenger;
 // approve with your passkey. The wallet must be on Testnet in Veil, already deployed, and hold
-// testnet USDC on its C… address. Stellar TESTNET only: nothing here can touch mainnet, and Veil
-// refuses `xebra-test` calls on mainnet.
+// testnet USDC on its C… address. Add &from=<the wallet's spending address, G…> to spend that
+// account's USDC instead (it needs XLM and a USDC trustline). Stellar TESTNET only: nothing here
+// can touch mainnet, and Veil refuses `xebra-test` calls on mainnet.
 //
 // The page runs the site's own Veil code (apps/web/lib/wallets/veil.ts, apps/web/lib/veil-bridge.ts)
 // bundled with esbuild. Stop with Ctrl-C; port 3000 must be free (stop `pnpm dev` first).

@@ -41,6 +41,26 @@ export const OG_PAGES: Record<string, OgText> & { home: OgText } = {
     title: "Before you move money.",
     sub: "Native or wrapped, fees, timing, and what if it gets stuck.",
   },
+  "usdc-to-stellar": {
+    eyebrow: "Into Stellar",
+    title: "Bridge USDC to Stellar.",
+    sub: "Native USDC over Circle's CCTP. Add a USDC trustline, then send.",
+  },
+  "usdc-from-stellar": {
+    eyebrow: "Out of Stellar",
+    title: "Send USDC from Stellar.",
+    sub: "One signature in Freighter or LOBSTR. Native USDC arrives.",
+  },
+  "usdc-to-sui": {
+    eyebrow: "Into Sui",
+    title: "Bridge USDC to Sui.",
+    sub: "Circle's own USDC, to any Sui address or .sui name.",
+  },
+  "usdc-from-sui": {
+    eyebrow: "From Sui",
+    title: "Send USDC from Sui.",
+    sub: "Native USDC to Stellar, Solana and EVM chains over Circle's CCTP.",
+  },
   claim: {
     eyebrow: "Claim",
     title: "Finish a stuck transfer yourself.",

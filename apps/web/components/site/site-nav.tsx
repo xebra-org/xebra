@@ -24,7 +24,7 @@ export function ContentHeader({ current }: { current?: string }) {
         aria-label="Site"
         className={cn(
           "flex items-center justify-between gap-3 rounded-full py-2 pl-4 pr-2",
-          "bg-obsidian-raised/70 ring-1 ring-inset ring-bone/10 backdrop-blur-2xl",
+          "bg-obsidian-raised/70 ring-1 ring-inset ring-bone/10 backdrop-blur-xl",
           "shadow-[0_1px_0_0_hsl(var(--bone)/0.07)_inset,0_16px_40px_-24px_hsl(228_40%_2%/0.9)]",
         )}
       >

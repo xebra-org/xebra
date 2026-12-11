@@ -49,18 +49,37 @@ import {
   messageError,
 } from "../../lib/user-error";
 import {
+  VEIL_BEFORE_READ_TIMEOUT_MS,
   VEIL_CHECKS_VALID_MS,
+  VEIL_CHECK_TIMEOUT_MS,
+  type VeilMoney,
+  checkVeilMoney,
   submitBridgeWithVeil,
   veilAmountProblem,
   veilBackgroundCheckError,
   veilButtonState,
   veilCheckDelay,
+  veilCheckStopError,
   veilChecksPausedForIdle,
   veilChecksStillValid,
+  veilNetworkTime,
   veilSendError,
+  withVeilCheckTimeout,
 } from "../../lib/veil-bridge";
 import {
+  type SpendingAccount,
+  type VeilSpendingChoice,
+  isSecretKey,
+  parseSpendingAddress,
+  readSpendingAccount,
+  recallVeilSpending,
+  rememberVeilSpending,
+  spendingAccountProblem,
+  veilSpendFrom,
+} from "../../lib/veil-spending";
+import {
   VEIL_WALLET_KEY,
+  VeilConnectError,
   type VeilSession,
   openVeilWindow,
   veilAppId,
@@ -88,6 +107,7 @@ import { RouteTrack } from "./route-track";
 import { QuotePanel } from "./stellar-quote-panel";
 import { useBeneficiaries } from "./use-beneficiaries";
 import { useSuiRecipient } from "./use-sui-name";
+import { VeilSource } from "./veil-source";
 
 /**
  * One job: move USDC from Stellar to Solana or an EVM chain over Circle's CCTP, through Xebra's
@@ -383,8 +403,19 @@ function stellarSubmitError(err: unknown, ctx: ErrorContext): UserError {
   return describeError(err, ctx);
 }
 
+/** The USDC a Veil spending account is read for: the token the form sends. */
+function spendingUsdc(config: BridgeChainConfig, owner: string) {
+  return {
+    sacAddress: config.usdcSacAddress,
+    networkPassphrase: config.networkPassphrase,
+    balance: () => getUsdcBalance(config, owner),
+  };
+}
+
 /** One transfer, checked and priced, ready to sign. `key` names what was checked. */
 interface PreparedSend {
+  /** Whose USDC the checks were run for: the connected address, or Veil's spending account. */
+  user: string;
   amount: bigint;
   mintRecipient: Uint8Array;
   recipientOwner: Uint8Array | null;
@@ -476,9 +507,21 @@ export function StellarBridgeForm({
   const [feeParams, setFeeParams] = useState<FeeParams | null>(null);
   const [recipient, setRecipient] = useState<RecipientResolution | null>(null);
   const book = useBeneficiaries();
-  /** Null while unknown — an unread balance must not read as "you have nothing". */
-  const [balance, setBalance] = useState<bigint | null>(null);
+  // Whose balance it is travels with it, so switching which balance Veil sends never shows the
+  // other one's number.
+  const [balanceRead, setBalance] = useState<{ owner: string; value: bigint } | null>(null);
+  // Veil only: which of its two balances to send, and the spending address field, per wallet.
+  const [veilChoice, setVeilChoice] = useState<(VeilSpendingChoice & { wallet: string }) | null>(
+    null,
+  );
+  const [veilSecretPasted, setVeilSecretPasted] = useState(false);
+  const [spendingRead, setSpendingRead] = useState<{
+    address: string;
+    account: SpendingAccount;
+  } | null>(null);
   const [resolving, setResolving] = useState(false);
+  // Veil's window closed with no hash, and the balance is being watched before saying what happened.
+  const [veilWatching, setVeilWatching] = useState(false);
 
   const busy = submitting || Boolean(txHash);
   useEffect(() => {
@@ -695,12 +738,87 @@ export function StellarBridgeForm({
       : null;
   // Veil moves at most 1,000 USDC in one request; Freighter and LOBSTR keep the contract's own cap.
   const sendsWithVeil = connections.stellar?.walletKey === VEIL_WALLET_KEY;
+  useEffect(() => {
+    setVeilSecretPasted(false);
+    setVeilChoice(
+      sendsWithVeil && address ? { wallet: address, ...recallVeilSpending(address) } : null,
+    );
+  }, [sendsWithVeil, address]);
+  const choice = veilChoice?.wallet === address ? veilChoice : null;
+  const veilSource = choice?.source ?? "wallet";
+  const spendingInput = parseSpendingAddress(choice?.address ?? "");
+  // Whose USDC the transfer spends. The connected address, unless Veil is connected and the person
+  // chose its spending account; null until that account's address is given.
+  const spendFrom = veilSpendFrom({
+    sendsWithVeil,
+    wallet: address,
+    source: veilSource,
+    spending: spendingInput.address,
+  });
+  const fromSpending = sendsWithVeil && veilSource === "spending";
+  const balance = balanceRead && balanceRead.owner === spendFrom ? balanceRead.value : null;
+  const spendingAccount =
+    fromSpending && spendingRead && spendingRead.address === spendFrom
+      ? spendingRead.account
+      : null;
+  const spendingProblem = spendingAccount ? spendingAccountProblem(spendingAccount) : null;
+  const spendingMissing = spendingAccount?.exists === false;
+
+  function chooseVeilSpending(next: Partial<VeilSpendingChoice>) {
+    if (!address) return;
+    const merged = { source: veilSource, address: choice?.address ?? "", ...next };
+    setVeilChoice({ wallet: address, ...merged });
+    setSubmitError(null);
+    // Half an address typed over a good one must not forget the good one.
+    const usable = merged.address === "" || parseSpendingAddress(merged.address).address !== null;
+    rememberVeilSpending(address, {
+      source: merged.source,
+      address: usable ? merged.address.trim() : recallVeilSpending(address).address,
+    });
+  }
+
+  function typeSpendingAddress(value: string) {
+    // A secret key is dropped at once: never kept in the field, in storage or in a request.
+    const secret = isSecretKey(value);
+    setVeilSecretPasted(secret);
+    chooseVeilSpending({ address: secret ? "" : value });
+  }
+
+  // The spending account: does it exist, hold USDC and have XLM for the fee. Asked again every
+  // while, so money added or spent in Veil shows here without a reload. A failed read says nothing:
+  // an account that could not be read must not look empty.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reread after a completed transfer.
+  useEffect(() => {
+    if (!fromSpending || !spendFrom || !pageVisible) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const read = () => {
+      readSpendingAccount(config.horizonUrl, spendFrom, spendingUsdc(config, spendFrom))
+        .then((account) => {
+          if (cancelled) return;
+          setSpendingRead({ address: spendFrom, account });
+          if (account.usdc !== null) setBalance({ owner: spendFrom, value: account.usdc });
+        })
+        .catch((err: unknown) => {
+          reportError("reading the spending account failed", err);
+        })
+        .finally(() => {
+          if (!cancelled) timer = setTimeout(read, 15_000);
+        });
+    };
+    read();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [config, fromSpending, spendFrom, pageVisible, txHash]);
+
   const amountProblem =
     amountError ?? (sendsWithVeil ? veilAmountProblem(amount) : null) ?? routeMinimumProblem;
 
   // Quote is debounced: every keystroke would otherwise be a Soroban simulation.
   useEffect(() => {
-    if (!address || !amount || amount <= 0n) {
+    if (!spendFrom || !amount || amount <= 0n) {
       setQuote(null);
       setQuoteError(null);
       return;
@@ -710,8 +828,9 @@ export function StellarBridgeForm({
       setQuoteError(feeRefusal);
       return;
     }
-    if (routeMinimumProblem) {
-      // Explained under the amount; pricing it would only produce the contract's refusal.
+    if (routeMinimumProblem || spendingMissing) {
+      // Explained under the amount or the spending address; pricing it would only produce the
+      // contract's refusal, or "account not found" from a simulation that needs the account.
       setQuote(null);
       setQuoteError(null);
       return;
@@ -730,7 +849,7 @@ export function StellarBridgeForm({
     let cancelled = false;
     setQuoting(true);
     const timer = setTimeout(() => {
-      quoteBridge(config, address, amount, recipientNeedsAccount, maxFee)
+      quoteBridge(config, spendFrom, amount, recipientNeedsAccount, maxFee)
         .then((result) => {
           if (cancelled) return;
           // A transfer the contract would not forward is a burn nobody delivers; it is not offered.
@@ -764,7 +883,8 @@ export function StellarBridgeForm({
     // surface as an unexplained failure at signing.
   }, [
     config,
-    address,
+    spendFrom,
+    spendingMissing,
     amount,
     recipientNeedsAccount,
     maxFee,
@@ -939,14 +1059,14 @@ export function StellarBridgeForm({
   // which is precisely when the balance on screen has gone stale.
   // biome-ignore lint/correctness/useExhaustiveDependencies: refetch after a completed transfer.
   useEffect(() => {
-    if (!address) {
+    if (!spendFrom) {
       setBalance(null);
       return;
     }
     let cancelled = false;
-    getUsdcBalance(config, address)
+    getUsdcBalance(config, spendFrom)
       .then((b) => {
-        if (!cancelled) setBalance(b);
+        if (!cancelled) setBalance({ owner: spendFrom, value: b });
       })
       .catch(() => {
         // A failed read must not look like a zero balance — that mistake has its own history in
@@ -956,7 +1076,7 @@ export function StellarBridgeForm({
     return () => {
       cancelled = true;
     };
-  }, [config, address, txHash]);
+  }, [config, spendFrom, txHash]);
 
   // CCTP's mintRecipient on Solana is the TOKEN ACCOUNT, not the wallet. Resolve it as soon
   // as the typed address is valid, so the burn never carries a wallet address.
@@ -1014,7 +1134,8 @@ export function StellarBridgeForm({
   const maxInput = balance !== null && balance > 0n ? unitsToInput(balance, 7) : null;
 
   const ready =
-    Boolean(kit && address && quote && destinationCheck.ok && isCctpRailConfigured) &&
+    Boolean(kit && address && spendFrom && quote && destinationCheck.ok && isCctpRailConfigured) &&
+    spendingProblem === null &&
     quote !== null &&
     pathProblem(quote.forwarded, dest.claimOnly, dest.name) === null &&
     shortfall === null &&
@@ -1029,6 +1150,7 @@ export function StellarBridgeForm({
   // What the checks were run for. A change to any of it means checking again.
   const sendKey = [
     address,
+    spendFrom,
     destId,
     target.trim(),
     amount,
@@ -1039,6 +1161,8 @@ export function StellarBridgeForm({
   ].join("|");
   // The transfer on screen now, for a background check that finishes after it changed.
   const sendKeyRef = useRef(sendKey);
+  // Which round of background checks is the latest, so a round that was given up on stays silent.
+  const veilRunRef = useRef(0);
   sendKeyRef.current = sendKey;
   useEffect(() => {
     if (!veilReady) return;
@@ -1102,18 +1226,25 @@ export function StellarBridgeForm({
     const startedAt = Date.now();
     // Anything this check learns is about `key`. If the transfer changed meanwhile, it is dropped.
     const current = () => sendKeyRef.current === key;
+    // A round that took too long was given up on; whatever it reports later is not shown.
+    const run = ++veilRunRef.current;
+    let over = false;
+    const live = () => current() && veilRunRef.current === run && !over;
     setVeilChecking(true);
     try {
       // Nobody pressed anything yet: say what stops this transfer, not that a send failed.
-      const prepared = await checkBeforeSend((e) => {
-        if (!current()) return;
-        setVeilCheckError(
-          e.title === "The transfer wasn't sent"
-            ? { ...e, title: "This transfer can't be sent right now" }
-            : e,
-        );
-      }, true);
-      if (!current()) return;
+      const prepared = await withVeilCheckTimeout(
+        checkBeforeSend((e) => {
+          if (!live()) return;
+          setVeilCheckError(
+            e.title === "The transfer wasn't sent"
+              ? { ...e, title: "This transfer can't be sent right now" }
+              : e,
+          );
+        }, true),
+        VEIL_CHECK_TIMEOUT_MS,
+      );
+      if (!live()) return;
       if (prepared) {
         setVeilReady({ ...prepared, at: startedAt });
         setVeilFailed(null);
@@ -1121,8 +1252,17 @@ export function StellarBridgeForm({
       } else {
         setVeilFailed({ key, at: Date.now() });
       }
+    } catch (err) {
+      // The checks hung (a dropped connection can leave a request waiting for ever). Nothing was
+      // sent, so say that, and the schedule tries again.
+      reportError("background checks did not finish", err);
+      if (live()) {
+        setVeilCheckError(veilBackgroundCheckError(err));
+        setVeilFailed({ key, at: Date.now() });
+      }
+      over = true;
     } finally {
-      setVeilChecking(false);
+      if (veilRunRef.current === run) setVeilChecking(false);
     }
   }
 
@@ -1135,7 +1275,7 @@ export function StellarBridgeForm({
     report: (e: UserError) => void = setSubmitError,
     background = false,
   ): Promise<PreparedSend | null> {
-    if (!address || !quote || !mintRecipient) return null;
+    if (!address || !spendFrom || !quote || !mintRecipient) return null;
     const stop = (text: string, opts?: { title?: string; steps?: string[] }) =>
       report(messageError(text, opts));
     try {
@@ -1147,10 +1287,20 @@ export function StellarBridgeForm({
         latestDomains = await getWrapperDomains(wrapper);
       } catch (err) {
         reportError("reading the wrapper's destinations failed", err);
-        stop("We could not read the bridge contract's settings just now, so nothing was sent.", {
-          title: "We couldn't check the bridge just now",
-          steps: ["Wait a minute, then send again."],
-        });
+        // In the background this is "couldn't check just now, trying again", not "send again".
+        report(
+          veilCheckStopError(
+            background,
+            err,
+            messageError(
+              "We could not read the bridge contract's settings just now, so nothing was sent.",
+              {
+                title: "We couldn't check the bridge just now",
+                steps: ["Wait a minute, then send again."],
+              },
+            ),
+          ),
+        );
         return null;
       }
       // In the background only the Veil state changes: the page's own reads (every minute, and on
@@ -1164,6 +1314,21 @@ export function StellarBridgeForm({
           steps: ["Choose another destination, or try again later."],
         });
         return null;
+      }
+      if (fromSpending) {
+        // Asked again at send time: the XLM or USDC may have been spent in Veil since.
+        const account = await readSpendingAccount(
+          config.horizonUrl,
+          spendFrom,
+          spendingUsdc(config, spendFrom),
+        );
+        const problem = spendingAccountProblem(account);
+        if (problem) {
+          stop(`${problem} Nothing was sent.`, {
+            title: "Your spending account can't send this yet",
+          });
+          return null;
+        }
       }
       let choice: MaxFeeChoice = CLAIM_ONLY_FEE;
       if (!dest.claimOnly) {
@@ -1181,10 +1346,19 @@ export function StellarBridgeForm({
         }
         // With no relay, a transfer signed without a live delivery fee is one nobody can deliver.
         if (!fresh?.quote) {
-          stop("We could not get Circle's delivery fee just now, so nothing was sent.", {
-            title: "We couldn't get the delivery fee",
-            steps: ["Wait a minute, then send again."],
-          });
+          report(
+            veilCheckStopError(
+              background,
+              new Error("Circle's delivery fee could not be read."),
+              messageError(
+                "We could not get Circle's delivery fee just now, so nothing was sent.",
+                {
+                  title: "We couldn't get the delivery fee",
+                  steps: ["Wait a minute, then send again."],
+                },
+              ),
+            ),
+          );
           return null;
         }
         choice = chooseMaxFee({
@@ -1204,7 +1378,7 @@ export function StellarBridgeForm({
       // did not see. (The contract would refuse it anyway, via `max_wrapper_fee`, but as an error.)
       const latest = await quoteBridge(
         config,
-        address,
+        spendFrom,
         quote.amount,
         recipientNeedsAccount,
         choice.maxFee,
@@ -1233,6 +1407,7 @@ export function StellarBridgeForm({
       }
 
       const send: PreparedSend = {
+        user: spendFrom,
         amount: quote.amount,
         // Solana: the TOKEN ACCOUNT, never the wallet address. Circle enforces
         // recipient_token_account.key() == mint_recipient; a wallet address here strands the
@@ -1305,6 +1480,11 @@ export function StellarBridgeForm({
 
   function sendWithVeil(prepared: PreparedSend) {
     setVeilReady(null);
+    // A background round still running would go on to say "Nothing has been sent" over the Veil
+    // window that is about to wait for an approval. Retire it and clear what it said.
+    veilRunRef.current++;
+    setVeilChecking(false);
+    setVeilCheckError(null);
     let veil: VeilSession;
     try {
       // In this click's task, or the browser blocks the window.
@@ -1319,8 +1499,18 @@ export function StellarBridgeForm({
 
   async function sendPrepared(prepared: PreparedSend, veil: VeilSession | null) {
     if (!kit || !address) return;
-    const { relayed, key: _checkedFor, ...send } = prepared;
+    const { relayed, key: _checkedFor, user, ...send } = prepared;
     setSentRelayed(relayed);
+    // The wallet's USDC before Veil is asked, read alongside the request and not ahead of it, so the
+    // 8 seconds Veil waits for the request are not spent here. If Veil's window closes with no
+    // hash, the balance afterwards says whether the transfer went out.
+    const balanceBefore: Promise<bigint | null> =
+      veil && address
+        ? withVeilCheckTimeout(getUsdcBalance(config, user), VEIL_BEFORE_READ_TIMEOUT_MS).then(
+            (b) => b,
+            () => null,
+          )
+        : Promise.resolve(null);
     try {
       // The wrapper approves and burns inside one invocation, so this is one signature.
       setStep(
@@ -1335,7 +1525,8 @@ export function StellarBridgeForm({
           ? await submitBridgeWithVeil(veil, new rpc.Server(config.sorobanRpcUrl), {
               ...send,
               wrapperContractId: wrapperId,
-              user: address,
+              user,
+              wallet: address,
               destinationDomain: config.destinationDomain,
               network: env.network,
             }).then((r): { txHash: string; maxTimeMs?: number } => r)
@@ -1384,7 +1575,23 @@ export function StellarBridgeForm({
     } catch (err) {
       reportError("transfer failed", err);
       if (veil) {
-        setSubmitError(veilSendError(err));
+        // Veil answers a failure its window showed with "closed", and a send that was in flight
+        // looks the same. Read the balance to tell them apart.
+        let money: VeilMoney | undefined;
+        if (
+          err instanceof VeilConnectError &&
+          (err.code === "cancelled" || err.code === "refused")
+        ) {
+          setStep("Checking your Veil balance");
+          setVeilWatching(true);
+          money = await checkVeilMoney(
+            () => getUsdcBalance(config, user),
+            await balanceBefore,
+            send.amount,
+            { networkTime: () => veilNetworkTime(config.horizonUrl) },
+          );
+        }
+        setSubmitError(veilSendError(err, money, { fromSpending: user !== address }));
         return;
       }
       setSubmitError(
@@ -1399,6 +1606,7 @@ export function StellarBridgeForm({
       veil?.close();
       setSubmitting(false);
       setStep(null);
+      setVeilWatching(false);
     }
   }
 
@@ -1430,10 +1638,12 @@ export function StellarBridgeForm({
           to={destId}
           active={submitting}
           fromDetail={
-            address ? (
+            spendFrom ? (
               <span className="tabular font-mono">
-                {address.slice(0, 4)}…{address.slice(-4)}
+                {spendFrom.slice(0, 4)}…{spendFrom.slice(-4)}
               </span>
+            ) : address ? (
+              "No spending address yet"
             ) : (
               "No wallet connected"
             )
@@ -1446,6 +1656,28 @@ export function StellarBridgeForm({
 
       <div className="px-5 py-6 sm:px-6">
         {sourcePicker}
+
+        {sendsWithVeil && address && !txHash && (
+          <VeilSource
+            wallet={address}
+            source={veilSource}
+            onSourceChange={(source) => chooseVeilSpending({ source })}
+            address={choice?.address ?? ""}
+            onAddressChange={typeSpendingAddress}
+            problem={
+              veilSecretPasted
+                ? "That was a secret key, so we cleared it. Never paste a secret key into any website. Paste the spending address, which starts with G."
+                : (spendingInput.problem ?? spendingProblem)
+            }
+            holds={
+              spendingAccount && spendingAccount.usdc !== null
+                ? formatUsdc(spendingAccount.usdc)
+                : null
+            }
+            checking={Boolean(fromSpending && spendFrom && !spendingAccount)}
+            disabled={submitting}
+          />
+        )}
 
         <Field
           id="amount"
@@ -1594,10 +1826,16 @@ export function StellarBridgeForm({
           claimOnly={dest.claimOnly}
         />
 
-        {sendsWithVeil && !txHash && (
-          <Notice tone="info" title="Sent from your Veil wallet address" className="mt-5">
-            The transfer spends the USDC held by your Veil wallet address (C…), shown in Veil as
-            funds in your contract wallet. USDC in your spending account (G…) is not used.
+        {veilWatching && (
+          <Notice
+            tone="info"
+            title="Making sure nothing left your account"
+            live="polite"
+            className="mt-5"
+          >
+            Veil&apos;s window closed without a result. A transfer it had already sent can still go
+            through for about 2 minutes, so we are watching your balance. Keep this page open, and
+            don&apos;t send again yet.
           </Notice>
         )}
 
@@ -1605,9 +1843,10 @@ export function StellarBridgeForm({
             the shortfall must not show under the receipt. */}
         {!txHash && shortfall !== null && (
           <Notice tone="alarm" title="Not enough USDC" className="mt-5">
-            This wallet holds <span className="tabular">{formatUsdc(balance ?? 0n)}</span> USDC, and
-            this transfer needs <span className="tabular">{formatUsdc(quote?.amount ?? 0n)}</span>{" "}
-            including the fee — <span className="tabular">{formatUsdc(shortfall)}</span> short.
+            {fromSpending ? "Your spending account" : "This wallet"} holds{" "}
+            <span className="tabular">{formatUsdc(balance ?? 0n)}</span> USDC, and this transfer
+            needs <span className="tabular">{formatUsdc(quote?.amount ?? 0n)}</span> including the
+            fee — <span className="tabular">{formatUsdc(shortfall)}</span> short.
           </Notice>
         )}
 
@@ -1835,11 +2074,13 @@ export function StellarBridgeForm({
               ? "Connect a Stellar wallet"
               : submitting
                 ? (step ?? "Working…")
-                : sendsWithVeil && ready && veilButton === "checking"
-                  ? "Checking the transfer…"
-                  : sendsWithVeil && ready && veilButton === "refresh"
-                    ? "Tap to refresh the price"
-                    : "Bridge USDC"}
+                : !spendFrom
+                  ? "Enter your spending address"
+                  : sendsWithVeil && ready && veilButton === "checking"
+                    ? "Checking the transfer…"
+                    : sendsWithVeil && ready && veilButton === "refresh"
+                      ? "Tap to refresh the price"
+                      : "Bridge USDC"}
           </Button>
         )}
       </div>
