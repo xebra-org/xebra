@@ -6,6 +6,12 @@
  * hide stripes at the density of a rumour. The gradients are radial and off-centre on
  * purpose — an even 45° linear fade is the single most recognisable "generated" background.
  *
+ * None of the three is blurred. A CSS `filter: blur(120px)` on a layer this large makes the
+ * browser allocate an offscreen texture the size of the layer plus its blur radius, which on a
+ * 3x phone screen is a lot of GPU memory and a suspected cause of iOS WebKit killing the tab. The soft edge is in the
+ * gradient instead: `closest-side` fits the ellipse inside its box, and the stops fall off like
+ * a gaussian, so the light fades out smoothly without a filter.
+ *
  * There is no colour here. A monochrome product that reaches for a purple glow to look
  * finished has stopped believing its own palette.
  */
@@ -14,25 +20,27 @@ export function AmbientBackground() {
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       {/* Key light: a soft bone wash behind the headline and the top of the plate. */}
       <div
-        className="absolute left-1/2 top-[-28rem] h-[52rem] w-[70rem] -translate-x-1/2 rounded-full opacity-[0.14] blur-[120px]"
+        className="absolute left-1/2 top-[-28rem] h-[52rem] w-[70rem] -translate-x-1/2 rounded-full opacity-[0.14]"
         style={{
           background:
-            "radial-gradient(ellipse at center, hsl(var(--bone) / 0.55), transparent 62%)",
+            "radial-gradient(closest-side, hsl(var(--bone) / 0.55), hsl(var(--bone) / 0.44) 25%, hsl(var(--bone) / 0.25) 50%, hsl(var(--bone) / 0.08) 75%, transparent)",
         }}
       />
       {/* Bounce: sits directly behind the plate. Without it the card's `backdrop-blur` has
           nothing but flat obsidian to sample and the glass reads as a grey rectangle. */}
       <div
-        className="absolute left-1/2 top-[38%] h-[34rem] w-[52rem] -translate-x-1/2 rounded-full opacity-[0.10] blur-[110px]"
+        className="absolute left-1/2 top-[38%] h-[34rem] w-[52rem] -translate-x-1/2 rounded-full opacity-[0.10]"
         style={{
-          background: "radial-gradient(ellipse at center, hsl(var(--bone) / 0.4), transparent 65%)",
+          background:
+            "radial-gradient(closest-side, hsl(var(--bone) / 0.4), hsl(var(--bone) / 0.32) 25%, hsl(var(--bone) / 0.18) 50%, hsl(var(--bone) / 0.06) 75%, transparent)",
         }}
       />
       {/* Fill: cooler, lower, and offset so the lighting has a direction. */}
       <div
-        className="absolute -left-40 bottom-[-22rem] h-[40rem] w-[46rem] rounded-full opacity-[0.16] blur-[130px]"
+        className="absolute -left-40 bottom-[-22rem] h-[40rem] w-[46rem] rounded-full opacity-[0.16]"
         style={{
-          background: "radial-gradient(ellipse at center, hsl(215 40% 30%), transparent 68%)",
+          background:
+            "radial-gradient(closest-side, hsl(215 40% 30%), hsl(215 40% 30% / 0.8) 25%, hsl(215 40% 30% / 0.45) 50%, hsl(215 40% 30% / 0.15) 75%, transparent)",
         }}
       />
       {/* The hide, at the scale of the whole page rather than a card. */}
