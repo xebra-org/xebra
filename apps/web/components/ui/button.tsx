@@ -30,7 +30,7 @@ const VARIANTS: Record<Variant, string> = {
     "hover:bg-white disabled:bg-bone/15 disabled:text-bone/40 disabled:shadow-none",
   ),
   secondary: cn(
-    "bg-bone/[0.06] text-bone ring-1 ring-inset ring-bone/15 backdrop-blur-xl",
+    "bg-bone/[0.06] text-bone ring-1 ring-inset ring-bone/15",
     "hover:bg-bone/[0.11] hover:ring-bone/25 disabled:text-bone/30 disabled:ring-bone/10",
   ),
   quiet: "text-bone/60 hover:text-bone disabled:text-bone/25",

@@ -7,13 +7,16 @@ import { cn } from "./cn";
 /**
  * Scroll-entry choreography.
  *
- * Elements arrive: 18px up, out of a 6px blur, over 800ms on the haptic curve, staggered by
+ * Elements arrive: 18px up, fading in, over 800ms on the haptic curve, staggered by
  * `delay`. Nothing mounts statically.
  *
  * `IntersectionObserver`, never a scroll listener — a listener fires on every frame of every
  * scroll and forces layout each time, which is how a one-card page ends up dropping frames
  * on a phone. The observer disconnects after the first crossing; this content does not
  * re-animate on the way back up.
+ *
+ * There is deliberately no `filter: blur()` in the transition: a filter on every element as it
+ * loads forces an offscreen render surface per element, which is costly on iOS WebKit.
  *
  * # The no-JavaScript case
  *
@@ -59,8 +62,8 @@ export function Reveal({
       data-reveal=""
       style={{ transitionDelay: `${delay}ms` }}
       className={cn(
-        "transition-[opacity,transform,filter] duration-800 ease-haptic will-change-[opacity,transform]",
-        shown ? "translate-y-0 opacity-100 blur-0" : "translate-y-[18px] opacity-0 blur-[6px]",
+        "transition-[opacity,transform] duration-800 ease-haptic will-change-[opacity,transform]",
+        shown ? "translate-y-0 opacity-100" : "translate-y-[18px] opacity-0",
         className,
       )}
     >

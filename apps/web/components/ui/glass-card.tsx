@@ -21,7 +21,9 @@ import { cn } from "./cn";
  * the surface. Both are here, and both are pure paint — no layout property is animated.
  *
  * The blur lives on the shell only. It is an expensive filter and the guidance is to keep it
- * off scrolling content; one plate per screen is the budget.
+ * off scrolling content; one plate per screen is the budget. It is `md`, not `2xl`: the plate
+ * is tall, and a 40px radius over that area is a heavy surface for a phone GPU while the glass
+ * reads the same at 12px, because the layers behind it are soft gradients with nothing to blur.
  */
 export function GlassCard({
   children,
@@ -63,7 +65,7 @@ export function GlassCard({
       className={cn(
         "group/plate relative rounded-shell p-1.5",
         "bg-bone/[0.035] ring-1 ring-inset ring-bone/[0.09]",
-        "shadow-plate backdrop-blur-2xl",
+        "shadow-plate backdrop-blur-md",
         className,
       )}
       {...rest}
