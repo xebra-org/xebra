@@ -21,6 +21,7 @@ import {
   veilChecksPausedForIdle,
   veilChecksStillValid,
   veilMoneyAfterClose,
+  veilNetworkTime,
   veilSendError,
   withVeilCheckTimeout,
 } from "./veil-bridge";
@@ -180,7 +181,8 @@ describe("a Veil window that closed", () => {
   it("says nothing was sent when the balance in Veil did not change", () => {
     const e = veilSendError(closed, "unmoved");
     expect(e.title).toBe("Veil didn't send the transfer");
-    expect(e.body).toMatch(/hasn't changed/i);
+    // Said only after the whole time a sent transfer could still go through.
+    expect(e.body).toMatch(/hadn't gone down after 2 minutes/i);
     expect(e.body).toMatch(/nothing was sent/i);
     expect(e.funds).not.toBe("uncertain");
     expect(e.steps.join(" ")).not.toMatch(/activity/i);
@@ -197,7 +199,8 @@ describe("a Veil window that closed", () => {
   it("stays uncertain when the balance could not be read", () => {
     const e = veilSendError(closed, "unknown");
     expect(e.funds).toBe("uncertain");
-    expect(e.body).toMatch(/couldn't check your balance/i);
+    expect(e.body).toMatch(/couldn't tell from your balance/i);
+    expect(e.steps.join(" ")).toMatch(/check your veil wallet's activity before sending again/i);
   });
 
   it("keeps Veil's own refusal text out of the headline when it is raw, and in the details", () => {
@@ -219,9 +222,11 @@ describe("a Veil window that closed", () => {
       expect(veilMoneyAfterClose(50_000_000n, 30_000_000n, AMOUNT)).toBe("moved");
       expect(veilMoneyAfterClose(50_000_000n, 29_000_000n, AMOUNT)).toBe("moved");
     });
-    it("unmoved when the balance is the same or higher", () => {
+    it("unmoved when the balance is the same", () => {
       expect(veilMoneyAfterClose(50_000_000n, 50_000_000n, AMOUNT)).toBe("unmoved");
-      expect(veilMoneyAfterClose(50_000_000n, 60_000_000n, AMOUNT)).toBe("unmoved");
+    });
+    it("unknown when the balance rose: a deposit can hide a transfer", () => {
+      expect(veilMoneyAfterClose(50_000_000n, 60_000_000n, AMOUNT)).toBe("unknown");
     });
     it("unknown on a partial drop or an unread balance", () => {
       expect(veilMoneyAfterClose(50_000_000n, 45_000_000n, AMOUNT)).toBe("unknown");
@@ -231,36 +236,109 @@ describe("a Veil window that closed", () => {
   });
 
   describe("checkVeilMoney", () => {
-    const sleep = vi.fn(async () => {});
-    const opts = { tries: 3, waitMs: 5000, sleep };
+    const START = 1_800_000_000_000;
+    const BEFORE = 50_000_000n;
 
-    it("reports unmoved only after every read shows the same balance", async () => {
-      const read = vi.fn(async () => 50_000_000n);
-      await expect(checkVeilMoney(read, 50_000_000n, AMOUNT, opts)).resolves.toBe("unmoved");
-      expect(read).toHaveBeenCalledTimes(3);
+    /**
+     * A clock that only moves when the check sleeps. `balance` is read at the seconds since the
+     * window closed; the network's clock runs `skewMs` behind (negative: ahead of) the device's.
+     */
+    function world(balance: (s: number) => bigint, skewMs = 0) {
+      let t = START;
+      const seconds = () => (t - START) / 1000;
+      return {
+        seconds,
+        read: vi.fn(async () => balance(seconds())),
+        opts: {
+          now: () => t,
+          sleep: vi.fn(async (ms: number) => {
+            t += ms;
+          }),
+          networkTime: vi.fn(async () => t - skewMs),
+        },
+      };
+    }
+
+    it("says unmoved only once Veil's transaction can no longer go through", async () => {
+      const w = world(() => BEFORE);
+      await expect(checkVeilMoney(w.read, BEFORE, AMOUNT, w.opts)).resolves.toBe("unmoved");
+      // Veil gives its transaction 90 seconds; 30 more cover the last ledger and a slow node.
+      expect(w.seconds()).toBeGreaterThanOrEqual(120);
     });
 
-    it("stops as soon as the balance has fallen", async () => {
-      const reads = [50_000_000n, 30_000_000n];
-      const read = vi.fn(async () => reads.shift() as bigint);
-      await expect(checkVeilMoney(read, 50_000_000n, AMOUNT, opts)).resolves.toBe("moved");
-      expect(read).toHaveBeenCalledTimes(2);
+    it("sees a transfer that lands long after the window closed", async () => {
+      const w = world((s) => (s < 60 ? BEFORE : BEFORE - AMOUNT));
+      await expect(checkVeilMoney(w.read, BEFORE, AMOUNT, w.opts)).resolves.toBe("moved");
+      expect(w.seconds()).toBeLessThan(90);
     });
 
-    it("is unknown when a read failed and the balance never visibly fell", async () => {
-      const reads = [50_000_000n, null, 50_000_000n];
-      const read = vi.fn(async () => {
-        const v = reads.shift();
-        if (v === null || v === undefined) throw new Error("rpc down");
-        return v;
+    it("is unknown, never unmoved, when a deposit arrived meanwhile", async () => {
+      const w = world(() => BEFORE + 10_000_000n);
+      await expect(checkVeilMoney(w.read, BEFORE, AMOUNT, w.opts)).resolves.toBe("unknown");
+    });
+
+    it("stays unknown when a deposit was later offset by a transfer", async () => {
+      const w = world((s) => (s >= 20 && s < 40 ? BEFORE + AMOUNT : BEFORE));
+      await expect(checkVeilMoney(w.read, BEFORE, AMOUNT, w.opts)).resolves.toBe("unknown");
+    });
+
+    it("waits for the network's clock when the device's runs ahead", async () => {
+      const w = world(() => BEFORE, 60_000);
+      await expect(checkVeilMoney(w.read, BEFORE, AMOUNT, w.opts)).resolves.toBe("unmoved");
+      expect(w.seconds()).toBeGreaterThanOrEqual(180);
+    });
+
+    it("gives up as unknown when the network's clock never catches up, or cannot be read", async () => {
+      const far = world(() => BEFORE, 600_000);
+      await expect(checkVeilMoney(far.read, BEFORE, AMOUNT, far.opts)).resolves.toBe("unknown");
+      const blind = world(() => BEFORE);
+      blind.opts.networkTime.mockRejectedValue(new Error("horizon down"));
+      await expect(checkVeilMoney(blind.read, BEFORE, AMOUNT, blind.opts)).resolves.toBe("unknown");
+      expect(blind.seconds()).toBeLessThanOrEqual(240);
+    });
+
+    it("keeps waiting out the window without a balance from before, then says unknown", async () => {
+      const w = world(() => BEFORE);
+      await expect(checkVeilMoney(w.read, null, AMOUNT, w.opts)).resolves.toBe("unknown");
+      // The form stays busy for the whole time the transfer could still go through.
+      expect(w.seconds()).toBeGreaterThanOrEqual(120);
+    });
+
+    it("is not put off by one failed read, but is unknown when none succeeds at the end", async () => {
+      const once = world(() => BEFORE);
+      once.read.mockRejectedValueOnce(new Error("rpc down"));
+      await expect(checkVeilMoney(once.read, BEFORE, AMOUNT, once.opts)).resolves.toBe("unmoved");
+      const down = world((s) => {
+        if (s > 30) throw new Error("rpc down");
+        return BEFORE;
       });
-      await expect(checkVeilMoney(read, 50_000_000n, AMOUNT, opts)).resolves.toBe("unknown");
+      await expect(checkVeilMoney(down.read, BEFORE, AMOUNT, down.opts)).resolves.toBe("unknown");
     });
 
-    it("is unknown without a balance from before the send", async () => {
-      const read = vi.fn(async () => 50_000_000n);
-      await expect(checkVeilMoney(read, null, AMOUNT, opts)).resolves.toBe("unknown");
+    it("does not hang on a balance read that never answers", async () => {
+      const w = world(() => BEFORE);
+      w.read.mockImplementation(() => new Promise<bigint>(() => {}));
+      await expect(
+        checkVeilMoney(w.read, BEFORE, AMOUNT, { ...w.opts, readTimeoutMs: 1 }),
+      ).resolves.toBe("unknown");
     });
+  });
+});
+
+describe("veilNetworkTime", () => {
+  const answer = (status: number, body: unknown) =>
+    (async () => new Response(JSON.stringify(body), { status })) as typeof fetch;
+
+  it("is the close time of the latest ledger, in ms", async () => {
+    const body = { _embedded: { records: [{ closed_at: "2026-12-10T19:34:16Z" }] } };
+    await expect(veilNetworkTime("https://h.example", answer(200, body))).resolves.toBe(
+      Date.parse("2026-12-10T19:34:16Z"),
+    );
+  });
+
+  it("throws rather than guess when Horizon fails or answers something else", async () => {
+    await expect(veilNetworkTime("https://h.example", answer(503, {}))).rejects.toThrow();
+    await expect(veilNetworkTime("https://h.example", answer(200, {}))).rejects.toThrow();
   });
 });
 
