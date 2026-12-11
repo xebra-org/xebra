@@ -12,7 +12,8 @@
  * move anything: Veil refuses a call that needs approval from an address that is not the person's
  * own, inside its window, before the passkey.
  */
-import { StrKey } from "@stellar/stellar-sdk";
+import { Asset, StrKey } from "@stellar/stellar-sdk";
+import { VEIL_READ_TIMEOUT_MS, withVeilCheckTimeout } from "./veil-bridge";
 
 export type VeilSpendSource = "wallet" | "spending";
 
@@ -127,17 +128,26 @@ function stroops(xlm: unknown): bigint {
   return BigInt(whole) * 10_000_000n + BigInt(frac.padEnd(7, "0").slice(0, 7));
 }
 
+/** The USDC a spending account is asked about, and how to read its balance. */
+export interface SpendingUsdc {
+  /** The token contract the transfer spends; the account's trustline is matched against it. */
+  sacAddress: string;
+  networkPassphrase: string;
+  /** The site's usual USDC read. Only asked of an account that has the trustline. */
+  balance: () => Promise<bigint>;
+}
+
 /**
  * Reads what the checks need from a spending account. An outage throws: an account that could not
  * be read must never look missing or empty.
  *
- * `usdcBalance` is the site's usual USDC read (the token contract), which fails with "trustline
- * entry is missing" for an account that cannot hold USDC.
+ * Whether it can hold USDC is read from the account's own balances: a token read for an account with
+ * no trustline fails with a bare contract error code, which looks like any other failure.
  */
 export async function readSpendingAccount(
   horizonUrl: string,
   address: string,
-  usdcBalance: () => Promise<bigint>,
+  usdc: SpendingUsdc,
   fetchFn: typeof fetch = fetch,
 ): Promise<SpendingAccount> {
   const res = await fetchFn(`${horizonUrl}/accounts/${address}`, {
@@ -149,7 +159,13 @@ export async function readSpendingAccount(
     subentry_count: number;
     num_sponsoring?: number;
     num_sponsored?: number;
-    balances: Array<{ asset_type: string; balance: string; selling_liabilities?: string }>;
+    balances: Array<{
+      asset_type: string;
+      asset_code?: string;
+      asset_issuer?: string;
+      balance: string;
+      selling_liabilities?: string;
+    }>;
   };
   const native = account.balances.find((b) => b.asset_type === "native");
   const reserved =
@@ -158,16 +174,15 @@ export async function readSpendingAccount(
     ) * BASE_RESERVE;
   const free = stroops(native?.balance) - stroops(native?.selling_liabilities) - reserved;
 
-  let usdc: bigint | null;
-  try {
-    usdc = await usdcBalance();
-  } catch (err) {
-    if (!String(err instanceof Error ? err.message : err).includes("trustline entry is missing")) {
-      throw err;
-    }
-    usdc = null;
-  }
-  return { exists: true, usdc, xlmFree: free > 0n ? free : 0n };
+  const trusted = account.balances.some(
+    (b) =>
+      b.asset_code !== undefined &&
+      b.asset_issuer !== undefined &&
+      new Asset(b.asset_code, b.asset_issuer).contractId(usdc.networkPassphrase) ===
+        usdc.sacAddress,
+  );
+  const held = trusted ? await withVeilCheckTimeout(usdc.balance(), VEIL_READ_TIMEOUT_MS) : null;
+  return { exists: true, usdc: held, xlmFree: free > 0n ? free : 0n };
 }
 
 /** Why a spending account cannot send yet and what to do, or null when it can. */

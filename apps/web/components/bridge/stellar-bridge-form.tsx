@@ -49,6 +49,7 @@ import {
   messageError,
 } from "../../lib/user-error";
 import {
+  VEIL_BEFORE_READ_TIMEOUT_MS,
   VEIL_CHECKS_VALID_MS,
   VEIL_CHECK_TIMEOUT_MS,
   type VeilMoney,
@@ -61,6 +62,7 @@ import {
   veilCheckStopError,
   veilChecksPausedForIdle,
   veilChecksStillValid,
+  veilNetworkTime,
   veilSendError,
   withVeilCheckTimeout,
 } from "../../lib/veil-bridge";
@@ -401,6 +403,15 @@ function stellarSubmitError(err: unknown, ctx: ErrorContext): UserError {
   return describeError(err, ctx);
 }
 
+/** The USDC a Veil spending account is read for: the token the form sends. */
+function spendingUsdc(config: BridgeChainConfig, owner: string) {
+  return {
+    sacAddress: config.usdcSacAddress,
+    networkPassphrase: config.networkPassphrase,
+    balance: () => getUsdcBalance(config, owner),
+  };
+}
+
 /** One transfer, checked and priced, ready to sign. `key` names what was checked. */
 interface PreparedSend {
   /** Whose USDC the checks were run for: the connected address, or Veil's spending account. */
@@ -509,6 +520,8 @@ export function StellarBridgeForm({
     account: SpendingAccount;
   } | null>(null);
   const [resolving, setResolving] = useState(false);
+  // Veil's window closed with no hash, and the balance is being watched before saying what happened.
+  const [veilWatching, setVeilWatching] = useState(false);
 
   const busy = submitting || Boolean(txHash);
   useEffect(() => {
@@ -771,24 +784,25 @@ export function StellarBridgeForm({
     chooseVeilSpending({ address: secret ? "" : value });
   }
 
-  // The spending account: does it exist, hold USDC and have XLM for the fee. Asked again while it
-  // cannot send yet, so adding XLM or USDC in Veil is picked up without a reload. A failed read
-  // says nothing: an account that could not be read must not look empty.
+  // The spending account: does it exist, hold USDC and have XLM for the fee. Asked again every
+  // while, so money added or spent in Veil shows here without a reload. A failed read says nothing:
+  // an account that could not be read must not look empty.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reread after a completed transfer.
   useEffect(() => {
     if (!fromSpending || !spendFrom || !pageVisible) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     const read = () => {
-      readSpendingAccount(config.horizonUrl, spendFrom, () => getUsdcBalance(config, spendFrom))
+      readSpendingAccount(config.horizonUrl, spendFrom, spendingUsdc(config, spendFrom))
         .then((account) => {
           if (cancelled) return;
           setSpendingRead({ address: spendFrom, account });
-          if (spendingAccountProblem(account)) timer = setTimeout(read, 15_000);
-          else if (account.usdc !== null) setBalance({ owner: spendFrom, value: account.usdc });
+          if (account.usdc !== null) setBalance({ owner: spendFrom, value: account.usdc });
         })
         .catch((err: unknown) => {
           reportError("reading the spending account failed", err);
+        })
+        .finally(() => {
           if (!cancelled) timer = setTimeout(read, 15_000);
         });
     };
@@ -1303,8 +1317,10 @@ export function StellarBridgeForm({
       }
       if (fromSpending) {
         // Asked again at send time: the XLM or USDC may have been spent in Veil since.
-        const account = await readSpendingAccount(config.horizonUrl, spendFrom, () =>
-          getUsdcBalance(config, spendFrom),
+        const account = await readSpendingAccount(
+          config.horizonUrl,
+          spendFrom,
+          spendingUsdc(config, spendFrom),
         );
         const problem = spendingAccountProblem(account);
         if (problem) {
@@ -1490,7 +1506,7 @@ export function StellarBridgeForm({
     // hash, the balance afterwards says whether the transfer went out.
     const balanceBefore: Promise<bigint | null> =
       veil && address
-        ? getUsdcBalance(config, user).then(
+        ? withVeilCheckTimeout(getUsdcBalance(config, user), VEIL_BEFORE_READ_TIMEOUT_MS).then(
             (b) => b,
             () => null,
           )
@@ -1567,10 +1583,12 @@ export function StellarBridgeForm({
           (err.code === "cancelled" || err.code === "refused")
         ) {
           setStep("Checking your Veil balance");
+          setVeilWatching(true);
           money = await checkVeilMoney(
             () => getUsdcBalance(config, user),
             await balanceBefore,
             send.amount,
+            { networkTime: () => veilNetworkTime(config.horizonUrl) },
           );
         }
         setSubmitError(veilSendError(err, money, { fromSpending: user !== address }));
@@ -1588,6 +1606,7 @@ export function StellarBridgeForm({
       veil?.close();
       setSubmitting(false);
       setStep(null);
+      setVeilWatching(false);
     }
   }
 
@@ -1806,6 +1825,19 @@ export function StellarBridgeForm({
           destinationName={dest.name}
           claimOnly={dest.claimOnly}
         />
+
+        {veilWatching && (
+          <Notice
+            tone="info"
+            title="Making sure nothing left your account"
+            live="polite"
+            className="mt-5"
+          >
+            Veil&apos;s window closed without a result. A transfer it had already sent can still go
+            through for about 2 minutes, so we are watching your balance. Keep this page open, and
+            don&apos;t send again yet.
+          </Notice>
+        )}
 
         {/* After a send the balance re-reads lower (the burn spent it) while the quote stays, so
             the shortfall must not show under the receipt. */}
