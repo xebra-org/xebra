@@ -1,8 +1,12 @@
 import { HomeClient } from "../components/bridge/home-client";
+import { RecentTransfers } from "../components/bridge/recent-transfers";
 import { HomeSections } from "../components/content/home-sections";
+import { latestTransfers } from "../lib/send-format";
 import { JsonLd, faqLd, webApplicationLd } from "../lib/seo/json-ld";
 import { getDoc, getDocs, siteFaq } from "../lib/seo/live";
+import { readRecordJson } from "../lib/server/transfers-store";
 import { pageMetadata } from "../lib/site";
+import { recordResultFrom } from "../lib/transfers-record";
 
 /**
  * The bridge, with what a newcomer (or a search engine) needs to know rendered below it on the
@@ -25,9 +29,15 @@ export async function generateMetadata() {
 
 export default async function HomePage() {
   const routes = (await getDocs()).flatMap((d) => (d.route ? [d.route] : []));
+  // The public record of real transfers; nothing shows if it cannot be read.
+  const record = recordResultFrom(await readRecordJson().catch(() => null));
+  const recent = record.ok ? latestTransfers(record.record.transfers, 4) : [];
   return (
     <>
       <HomeClient>
+        <div className="xs">
+          <RecentTransfers rows={recent} />
+        </div>
         <HomeSections routes={routes} faq={HOME_FAQ} />
       </HomeClient>
       <JsonLd data={[webApplicationLd(), faqLd(HOME_FAQ)]} />

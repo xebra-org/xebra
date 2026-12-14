@@ -481,15 +481,15 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
         onConnect={connect}
       />
 
-      <main id="content" className="mx-auto w-full max-w-xl px-4 pt-8 sm:px-5 sm:pt-10">
-        <header className="px-1">
-          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-[-0.025em] text-bone [text-wrap:balance] sm:text-[2rem]">
+      <main id="content" className="mx-auto w-full max-w-xl px-3 pb-10 pt-[18px]">
+        <header>
+          <h1 className="px-2 text-[1.5rem] font-semibold leading-[1.12] tracking-[-0.03em] text-ink [text-wrap:balance] md:text-[2rem]">
             Send dollars to a friend
           </h1>
-          <p className="mt-1.5 max-w-[40ch] text-sm text-ink2 [text-wrap:pretty]">
-            {manyRoutes
-              ? "Real USDC, from one network to another. Circle moves it; Xebra never holds it."
-              : "Real USDC, from Stellar to another network. Circle moves it; Xebra never holds it."}
+          <p className="px-2 pt-1 text-sm text-ink2 [text-wrap:pretty] md:text-[0.9375rem]">
+            {ends.to === "stellar"
+              ? "Their Stellar wallet needs to have USDC added."
+              : "Plain USDC arrives in their wallet."}
           </p>
         </header>
 
@@ -502,7 +502,7 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
           </Reveal>
         )}
 
-        <div className="mt-6">
+        <div className="mt-[14px]">
           <GlassCard id="bridge" labelledBy="bridge-heading" className="scroll-mt-24">
             {prefill && (
               <Notice tone="info" title="Filled in from a link" className="mb-6">
@@ -627,9 +627,6 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
             )}
           </GlassCard>
         </div>
-        <p className="mt-3 text-center text-[0.8125rem] text-ink2 [text-wrap:balance]">
-          Nothing is paid until you approve it in your wallet. Xebra never holds your money.
-        </p>
 
         {children}
       </main>

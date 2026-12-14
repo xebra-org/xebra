@@ -68,18 +68,16 @@ export function StellarReceiveLine({ check, id }: { check: ReceiveCheck; id?: st
   useEffect(() => () => clearTimeout(timer.current), []);
 
   return (
-    <div aria-live="polite" id={id} className="mt-2 empty:hidden">
-      {check.state === "checking" && (
-        <p className="text-[0.8125rem] text-ink2">Checking address…</p>
-      )}
+    <div aria-live="polite" id={id} className="empty:hidden">
+      {check.state === "checking" && <p className="hint">Checking address…</p>}
       {check.state === "unknown" && (
-        <p className="text-[0.8125rem] text-ink2">
+        <p className="hint">
           We could not check this address just now. It is checked again before anything is sent.
         </p>
       )}
       {check.state === "done" && check.verdict.ok && (
-        <p className="flex items-center gap-1.5 text-[0.8125rem] text-ink">
-          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 flex-none text-ok" aria-hidden="true">
+        <p className="ok-line">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
             <path
               d="M5 12.5l4.5 4.5L19 7.5"
               fill="none"
@@ -94,11 +92,11 @@ export function StellarReceiveLine({ check, id }: { check: ReceiveCheck; id?: st
       )}
       {check.state === "done" && !check.verdict.ok && (
         <>
-          <p className="text-[0.8125rem] font-medium text-err">{check.verdict.message}</p>
+          <p className="err">{check.verdict.message}</p>
           {(check.verdict.kind === "no-trustline" || check.verdict.kind === "inactive") && (
             <button
               type="button"
-              className="mt-2 min-h-10 rounded-full border border-line bg-field px-4 text-sm font-medium transition-colors duration-400 ease-haptic hover:bg-line active:scale-[0.98]"
+              className="sm mt-2"
               onClick={async () => {
                 let ok = true;
                 try {

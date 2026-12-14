@@ -1,0 +1,673 @@
+"use client";
+
+/**
+ * The send screen's parts, as signed off in reports/standout/mockups/f.html. Every send form
+ * (Stellar, EVM, Solana, Aptos, Hyperliquid, Sui) draws its screen from these, so they look and
+ * read the same; each form keeps its own signing and tracking. Styles: app/send-ui.css (`.xs`).
+ *
+ * Nothing here invents a figure: a slot with no real value (a balance, a saved name, "sent
+ * before") is left out, never filled with an example.
+ */
+
+import { type ReactNode, useId, useState } from "react";
+import { addressGroups, splitFigure } from "../../lib/send-format";
+import { CHAIN_NAMES, type Chain, ChainGlyph } from "./chain-glyph";
+
+const CLOCK = (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="8" />
+    <path d="M12 8v4l2.5 2" />
+  </svg>
+);
+
+const TICK = (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+
+/** The screen root: wraps a form's body so the send-screen styles apply. */
+export function SendBody({ children }: { children: ReactNode }) {
+  return <div className="xs xs-body">{children}</div>;
+}
+
+export function CoinLogo({ coin = "USDC" }: { coin?: string | undefined }) {
+  if (coin !== "USDC") return null;
+  return <img className="lg" src="/tokens/usdc.svg" alt="" width={22} height={22} />;
+}
+
+export function ChainLogo({ chain }: { chain: string }) {
+  return <ChainGlyph chain={chain as Chain} className="lg" />;
+}
+
+export const chainName = (c: string): string => CHAIN_NAMES[c as Chain] ?? c;
+
+/** "You send": the amount, with the coin it is in. */
+export function AmountField({
+  id,
+  label = "You send",
+  value,
+  onChange,
+  coin = "USDC",
+  error,
+  balance,
+  disabled,
+}: {
+  id: string;
+  label?: string | undefined;
+  value: string;
+  onChange: (v: string) => void;
+  coin?: string | undefined;
+  /** Shown under the field, and marks it. */
+  error?: ReactNode | undefined;
+  /** A real balance read from the wallet, with Max. Omit when not read. */
+  balance?: { text: string; onMax?: (() => void) | undefined } | undefined;
+  disabled?: boolean | undefined;
+}) {
+  const errId = `${id}-err`;
+  return (
+    <div className="field">
+      <div className="lab">
+        <label htmlFor={id} id={`${id}-lab`}>
+          {label}
+        </label>
+        {balance && (
+          <p className="bal">
+            <span>
+              Balance <span className="num">{balance.text}</span>
+              {balance.onMax ? " ·" : ""}
+            </span>
+            {balance.onMax && (
+              <button type="button" onClick={balance.onMax} disabled={disabled}>
+                Max
+              </button>
+            )}
+          </p>
+        )}
+      </div>
+      <div className={`well amt${error ? " bad" : ""}`}>
+        <input
+          id={id}
+          className="num"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0.00"
+          value={value}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errId : undefined}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <span className="cpick still">
+          <CoinLogo coin={coin} />
+          <span>{coin}</span>
+        </span>
+      </div>
+      {error && (
+        <p className="err" id={errId} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Groups an address in fours for reading. Spacing only: no character is added. */
+export function Grouped({ value }: { value: string }) {
+  return (
+    <>
+      {addressGroups(value).map((g, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the groups are positional
+        <span key={i}>{g}</span>
+      ))}
+    </>
+  );
+}
+
+/** The receiver's address: the whole of it, read in fours when not being edited. */
+export function AddressField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  invalid,
+  describedBy,
+  aside,
+  disabled,
+  children,
+}: {
+  id: string;
+  label: ReactNode;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string | undefined;
+  invalid?: boolean | undefined;
+  describedBy?: string | undefined;
+  /** Sits on the label's line: saved receivers, or a "use my wallet" link. */
+  aside?: ReactNode | undefined;
+  disabled?: boolean | undefined;
+  /** Lines under the field: checks, errors, the memo link. */
+  children?: ReactNode | undefined;
+}) {
+  const [editing, setEditing] = useState(false);
+  const read = value.trim() !== "" && !editing;
+  return (
+    <div className="field">
+      <div className="lab">
+        <label htmlFor={id}>{label}</label>
+        {aside && <div className="lab-aside">{aside}</div>}
+      </div>
+      <div className={`well addr${invalid ? " bad" : ""}`}>
+        <div className={`stack${read ? " read" : ""}`}>
+          <textarea
+            id={id}
+            rows={1}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            value={value}
+            placeholder={placeholder}
+            disabled={disabled}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
+            onFocus={() => setEditing(true)}
+            onBlur={() => setEditing(false)}
+            onChange={(e) => onChange(e.target.value.replace(/\s+/g, ""))}
+            onInput={(e) => {
+              const t = e.currentTarget;
+              t.style.height = "auto";
+              t.style.height = `${t.scrollHeight}px`;
+            }}
+          />
+          <p className="grp" aria-hidden="true">
+            <Grouped value={value.trim()} />
+          </p>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** "They get about": an output, not a field. `value` null while it is being worked out. */
+export function TheyGet({
+  label = "They get about",
+  value,
+  coin = "USDC",
+  pending = "…",
+  htmlFor,
+}: {
+  label?: string | undefined;
+  value: string | null;
+  coin?: string | undefined;
+  pending?: string | undefined;
+  htmlFor?: string | undefined;
+}) {
+  const id = useId();
+  return (
+    <div className="field">
+      <div className="lab">
+        <span id={id}>{label}</span>
+      </div>
+      <div className="well amt out">
+        <output htmlFor={htmlFor} aria-labelledby={id} className={value === null ? "wait" : ""}>
+          {value ?? pending}
+        </output>
+        <span className="cpick still">
+          <CoinLogo coin={coin} />
+          <span>{coin}</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The main action, sticky on phones, with the line under it. */
+export function SendCta({
+  children,
+  onClick,
+  disabled,
+  busy,
+  foot = "Nothing is paid yet. Xebra never holds your money.",
+  stick = true,
+  type = "button",
+}: {
+  children: ReactNode;
+  onClick?: (() => void) | undefined;
+  disabled?: boolean | undefined;
+  busy?: boolean | undefined;
+  foot?: ReactNode | false | undefined;
+  stick?: boolean | undefined;
+  type?: "button" | "submit" | undefined;
+}) {
+  return (
+    <>
+      <button
+        type={type}
+        className={`primary${stick ? " cta-stick" : ""}`}
+        onClick={onClick}
+        disabled={disabled}
+        aria-busy={busy || undefined}
+      >
+        {children}
+      </button>
+      {foot && <p className="foot">{foot}</p>}
+    </>
+  );
+}
+
+/** "24.9875" -> 24.98 with a small 75, so a long figure reads at a glance and still adds up. */
+export function Figure({ value, coin = "USDC" }: { value: string; coin?: string | undefined }) {
+  const parts = splitFigure(value);
+  if (!parts) {
+    return (
+      <b>
+        {value} {coin}
+      </b>
+    );
+  }
+  return (
+    <b>
+      {parts.whole}.{parts.head}
+      {parts.tail && <small>{parts.tail}</small>} {coin}
+    </b>
+  );
+}
+
+export type ReviewRow = { label: ReactNode; value: ReactNode; wrap?: boolean | undefined };
+
+/** Review: who gets it first, then what it costs, then one figure they receive. */
+export function ReviewScreen({
+  from,
+  to,
+  address,
+  name,
+  rows,
+  receive,
+  after,
+  result,
+  payLabel,
+  onPay,
+  onBack,
+  busy,
+  payDisabled,
+  undo = "You cannot undo this after paying.",
+  checks,
+  children,
+}: {
+  from: string;
+  to: string;
+  address: string;
+  /** A saved name for this address, if there is one. */
+  name?: string | undefined;
+  rows: ReviewRow[];
+  receive: { label?: string | undefined; amount: string | null; coin?: string | undefined };
+  /** Rows after the total: network fee, arrival time. */
+  after?: ReviewRow[] | undefined;
+  result?: { tone: "info" | "no"; title: ReactNode; text?: ReactNode | undefined } | undefined;
+  payLabel: ReactNode;
+  onPay: () => void;
+  onBack?: (() => void) | undefined;
+  busy?: boolean | undefined;
+  payDisabled?: boolean | undefined;
+  undo?: ReactNode | false | undefined;
+  checks?: ReactNode[] | undefined;
+  /** Errors and notices from the form, shown above the pay button. */
+  children?: ReactNode | undefined;
+}) {
+  const short = `${address.slice(0, 4)}…${address.slice(-4)}`;
+  return (
+    <div className="xs-screen">
+      {onBack && (
+        <button type="button" className="back" onClick={onBack} disabled={busy}>
+          Back
+        </button>
+      )}
+      <h1 className="screen-title">Review</h1>
+      <div className="xs-plate">
+        <div className="payee">
+          <span className="av" aria-hidden="true">
+            {name ? name.slice(0, 1) : <ChainLogo chain={to} />}
+          </span>
+          <div className="to">
+            <p>
+              <small>To</small>
+              <b>{name ?? short}</b>
+            </p>
+            <CopyAddress value={address} />
+          </div>
+          <p className="grp">
+            <Grouped value={address} />
+          </p>
+          <p className="route">
+            <span className="vh">From </span>
+            <ChainLogo chain={from} />
+            <span>{chainName(from)}</span>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 12h16M14 6l6 6-6 6" />
+            </svg>
+            <span className="vh">to </span>
+            <ChainLogo chain={to} />
+            <span>{chainName(to)}</span>
+          </p>
+        </div>
+        <div className="tray num">
+          {rows.map((r, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: rows are positional
+            <div key={i} className={`row${r.wrap ? " wrap" : ""}`}>
+              <span>{r.label}</span>
+              <span>{r.value}</span>
+            </div>
+          ))}
+          <div className="row total">
+            <span>{receive.label ?? "They get about"}</span>
+            <span>
+              {receive.amount === null ? (
+                <b>…</b>
+              ) : (
+                <Figure value={receive.amount} coin={receive.coin} />
+              )}
+            </span>
+          </div>
+          {after?.map((r, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: rows are positional
+            <div key={i} className={`row${r.wrap ? " wrap" : ""}`}>
+              <span>{r.label}</span>
+              <span>{r.value}</span>
+            </div>
+          ))}
+        </div>
+        {result && (
+          <output className={`result ${result.tone}`}>
+            <span className="ri" aria-hidden="true">
+              {result.tone === "no" ? "!" : CLOCK}
+            </span>
+            <div>
+              <b>{result.title}</b>
+              {result.text && <p>{result.text}</p>}
+            </div>
+          </output>
+        )}
+        {children}
+        <div className="mt-3.5">
+          <SendCta
+            onClick={onPay}
+            disabled={payDisabled || busy}
+            busy={busy}
+            foot={undo}
+            stick={false}
+          >
+            {payLabel}
+          </SendCta>
+        </div>
+        {checks && checks.length > 0 && (
+          <details className="more">
+            <summary>What we checked</summary>
+            <ul>
+              {checks.map((c, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: positional
+                <li key={i}>{c}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CopyAddress({ value }: { value: string }) {
+  const [said, setSaid] = useState<string | null>(null);
+  return (
+    <button
+      type="button"
+      className="sm"
+      aria-label={said ?? "Copy address"}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          setSaid("Copied");
+        } catch {
+          setSaid("Could not copy");
+        }
+        setTimeout(() => setSaid(null), 2000);
+      }}
+    >
+      {said ?? "Copy"}
+    </button>
+  );
+}
+
+/**
+ * On the way: four stripes that fill as the transfer moves, bottom to top on phones and left to
+ * right on desktop; the coin sits on the stripe in progress. `done` is how many are finished.
+ */
+export function MovingScreen({
+  lede,
+  steps = ["You approve", "It leaves", "Circle confirms", "They get it"],
+  done,
+  nowLine,
+  stuck,
+  children,
+}: {
+  lede?: ReactNode | undefined;
+  steps?: [ReactNode, ReactNode, ReactNode, ReactNode] | undefined;
+  done: 0 | 1 | 2 | 3 | 4;
+  nowLine: ReactNode;
+  /** What to do if it stalls: shown folded. */
+  stuck?: ReactNode | undefined;
+  children?: ReactNode | undefined;
+}) {
+  return (
+    <div className="xs-screen">
+      <h1 className="screen-title">On the way</h1>
+      {lede && <p className="lede">{lede}</p>}
+      <div className="xs-plate">
+        <div className="road">
+          <ol className="stripes" aria-label="Progress">
+            {steps.map((s, i) => (
+              <li
+                // biome-ignore lint/suspicious/noArrayIndexKey: positional
+                key={i}
+                className={`stripe${i < done ? " done" : i === done ? " now" : ""}`}
+                aria-current={i === done ? "step" : undefined}
+              >
+                {TICK}
+                <span>{s}</span>
+                {i === done && (
+                  <img className="walker" src="/tokens/usdc.svg" alt="" width={56} height={56} />
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <output className="now-line">{nowLine}</output>
+        {children}
+        {stuck && (
+          <details className="more">
+            <summary>If it gets stuck</summary>
+            <ul>
+              <li>{stuck}</li>
+            </ul>
+          </details>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const GLYPH = (
+  <svg viewBox="0 14 64 42" fill="currentColor" aria-hidden="true">
+    <path d="M9 53H16.88L23.14 17H18.52Z" />
+    <path d="M21.71 53H29.59L30.58 17H25.97Z" />
+    <path d="M34.41 53H42.29L38.03 17H33.42Z" />
+    <path d="M47.12 53H55L45.48 17H40.86Z" />
+  </svg>
+);
+
+/** Done: the boarding pass. */
+export function DonePass({
+  title = "It arrived",
+  from,
+  to,
+  address,
+  got,
+  paid,
+  fees,
+  date,
+  onAgain,
+  share,
+  onSave,
+  details,
+}: {
+  title?: string | undefined;
+  from: string;
+  to: string;
+  address: string;
+  got: { label?: string | undefined; amount: string; coin?: string | undefined };
+  paid: string;
+  fees: string;
+  date: string;
+  onAgain: () => void;
+  /** What Share sends: the system share sheet where there is one, else the clipboard. */
+  share?: { text: string; url?: string | undefined } | undefined;
+  /** Keeps the receiver in this browser's saved list. */
+  onSave?: (() => void) | undefined;
+  details?: ReactNode[] | undefined;
+}) {
+  const [shared, setShared] = useState<"" | "copied" | "failed">("");
+  const [saved, setSaved] = useState(false);
+  const doShare = async () => {
+    if (!share) return;
+    const data = { text: share.text, ...(share.url ? { url: share.url } : {}) };
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share(data);
+        return;
+      }
+      await navigator.clipboard.writeText(share.url ? `${share.text} ${share.url}` : share.text);
+      setShared("copied");
+    } catch (e) {
+      // Closing the share sheet is not a failure.
+      if (e instanceof DOMException && e.name === "AbortError") return;
+      setShared("failed");
+    }
+  };
+  return (
+    <div className="xs-screen">
+      <h1 className="screen-title">{title}</h1>
+      <div className="pass">
+        <div className="top">
+          <div className="kind">
+            <span>Boarding pass</span>
+            <span>
+              {address.slice(0, 4)}…{address.slice(-4)}
+            </span>
+          </div>
+          <div className="legs">
+            <div className="leg">
+              <ChainLogo chain={from} />
+              <b>{chainName(from)}</b>
+              <small>From</small>
+            </div>
+            <div className="path" aria-hidden="true">
+              {GLYPH}
+            </div>
+            <div className="leg">
+              <ChainLogo chain={to} />
+              <b>{chainName(to)}</b>
+              <small>To</small>
+            </div>
+          </div>
+          <div className="got">
+            <small>{got.label ?? "They got"}</small>
+            <b>
+              <CoinLogo coin={got.coin} />
+              <span>
+                {got.amount} {got.coin ?? "USDC"}
+              </span>
+            </b>
+            <span className="stamp">Arrived</span>
+          </div>
+          <dl className="strip">
+            <div>
+              <dt>You paid</dt>
+              <dd>{paid}</dd>
+            </div>
+            <div>
+              <dt>Fees</dt>
+              <dd>{fees}</dd>
+            </div>
+            <div>
+              <dt>Date</dt>
+              <dd>{date}</dd>
+            </div>
+          </dl>
+        </div>
+        <div className="tear" />
+        <div className="stub">
+          <div className={share ? "two" : undefined}>
+            <button type="button" className="primary" onClick={onAgain}>
+              Send again
+            </button>
+            {share && (
+              <button type="button" className="second" onClick={doShare}>
+                {shared === "copied" ? "Copied" : shared === "failed" ? "Could not share" : "Share"}
+              </button>
+            )}
+          </div>
+          {onSave && (
+            <button
+              type="button"
+              className="second"
+              disabled={saved}
+              onClick={() => {
+                onSave();
+                setSaved(true);
+              }}
+            >
+              {saved ? "Receiver saved" : "Save receiver"}
+            </button>
+          )}
+          {details && details.length > 0 && (
+            <details className="more">
+              <summary>Details</summary>
+              <ul className="num">
+                {details.map((d, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: positional
+                  <li key={i}>{d}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export const today = (): string =>
+  new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" });

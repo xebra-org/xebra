@@ -14,6 +14,7 @@ import {
 } from "../lib/site";
 import { Providers } from "./providers";
 import "./globals.css";
+import "./send-ui.css";
 
 /**
  * # Why the typefaces are local files and not `next/font/google`
