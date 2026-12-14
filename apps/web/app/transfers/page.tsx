@@ -2,14 +2,18 @@ import Link from "next/link";
 import { CHAIN_NAMES } from "../../components/bridge/chain-glyph";
 import { SiteFooter } from "../../components/site/site-footer";
 import { ContentHeader } from "../../components/site/site-nav";
+import { aptosEnabled } from "../../lib/aptos/config";
 import { env } from "../../lib/env";
 import { readRecordJson } from "../../lib/server/transfers-store";
 import { pageMetadata } from "../../lib/site";
+import { solanaSourceEnabled } from "../../lib/solana-source/config";
+import { suiStellarEnabled } from "../../lib/sui-stellar/config";
 import {
   type RecordedTransfer,
   TRANSFERS_RECORD_PATH,
   recordResultFrom,
 } from "../../lib/transfers-record";
+import { finishHref } from "./finish-link";
 
 // The record is rewritten through the day; read it again every ten minutes.
 export const revalidate = 600;
@@ -55,6 +59,15 @@ const when = (iso: string) =>
 
 const short = (tx: string) => (tx.length > 14 ? `${tx.slice(0, 6)}...${tx.slice(-6)}` : tx);
 
+/** Sources the claim page refuses on this deployment, so their rows offer no button that fails. */
+function sourcesOff(): ReadonlySet<string> {
+  const off = new Set<string>();
+  if (!suiStellarEnabled()) off.add("sui");
+  if (!solanaSourceEnabled()) off.add("solana");
+  if (!aptosEnabled()) off.add("aptos");
+  return off;
+}
+
 export default async function Page() {
   const result = recordResultFrom(await readRecordJson());
   const totals = result.ok ? result.record.totals : null;
@@ -95,7 +108,7 @@ export default async function Page() {
                 take some hours.
               </p>
             ) : (
-              <TransferList transfers={result.record.transfers} />
+              <TransferList transfers={result.record.transfers} off={sourcesOff()} />
             )}
 
             {Object.entries(result.record.contracts)
@@ -184,9 +197,22 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function TransferList({ transfers }: { transfers: RecordedTransfer[] }) {
+function TransferList({
+  transfers,
+  off,
+}: { transfers: RecordedTransfer[]; off: ReadonlySet<string> }) {
+  const finish = (t: RecordedTransfer) => finishHref(t, off);
   return (
     <div className="mt-10">
+      {transfers.some((t) => finish(t)) && (
+        <p className="mb-8 max-w-[65ch] text-sm leading-relaxed text-pretty text-ink2">
+          This list does not record every delivery, so a row with only one transaction may already
+          have arrived. If it has not,{" "}
+          <span className="font-medium text-bone">Finish it yourself</span> opens the page that
+          completes it from your own wallet: once Circle signs a transfer, anyone can finish it. If
+          it already arrived, that page says so before you sign anything.
+        </p>
+      )}
       {/* Wide screens: a table. */}
       <table className="hidden w-full text-left text-sm md:table">
         <thead>
@@ -209,6 +235,7 @@ function TransferList({ transfers }: { transfers: RecordedTransfer[] }) {
               <td className="py-3 pl-6 text-bone/60">{proofLabel(t)}</td>
               <td className="py-3 whitespace-nowrap">
                 <TxLinks t={t} />
+                <FinishLink href={finish(t)} className="mt-2 flex w-fit" />
               </td>
             </tr>
           ))}
@@ -230,6 +257,7 @@ function TransferList({ transfers }: { transfers: RecordedTransfer[] }) {
             <p className="mt-1">
               <TxLinks t={t} />
             </p>
+            <FinishLink href={finish(t)} className="mt-3 flex w-full sm:w-fit" />
           </li>
         ))}
       </ul>
@@ -255,12 +283,28 @@ function TxLinks({ t }: { t: RecordedTransfer }) {
       </a>
       {t.deliveryTx && t.deliveryTxUrl ? (
         <>
-          <span className="px-1.5 text-xs text-bone/35">then</span>
+          <span className="px-1.5 text-xs text-bone/55">then</span>
           <a href={t.deliveryTxUrl} target="_blank" rel="noopener noreferrer" className={LINK}>
             {short(t.deliveryTx)}
           </a>
         </>
       ) : null}
     </>
+  );
+}
+
+/**
+ * The way into `/claim` for a transfer whose delivery the record has not seen. A link, not a
+ * button: it opens the claim page, which checks with Circle and the chain before anything is signed.
+ */
+function FinishLink({ href, className }: { href: string | null; className: string }) {
+  if (!href) return null;
+  return (
+    <Link
+      href={href}
+      className={`${className} min-h-11 items-center justify-center whitespace-nowrap rounded-full border border-line bg-field px-4 text-sm font-semibold text-bone transition-colors duration-400 ease-haptic hover:bg-line active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal`}
+    >
+      Finish it yourself
+    </Link>
   );
 }
