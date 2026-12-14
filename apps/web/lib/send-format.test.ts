@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressGroups, latestTransfers, splitFigure } from "./send-format";
+import { addressGroups, latestTransfers, shortFigure, splitFigure } from "./send-format";
 
 describe("splitFigure", () => {
   it("keeps two decimals large and the rest small", () => {
@@ -42,5 +42,17 @@ describe("latestTransfers", () => {
     const rows = [row("a", "2026-12-11T10:00:00Z"), row("b", "2026-12-13T10:00:00Z")];
     latestTransfers(rows, 1);
     expect(rows.map((r) => r.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("shortFigure", () => {
+  it("shows two decimals, rounded down so it never promises more than arrives", () => {
+    expect(shortFigure("24.921096")).toBe("24.92");
+    expect(shortFigure("24.9999")).toBe("24.99");
+    expect(shortFigure("25")).toBe("25.00");
+  });
+  it("leaves placeholders alone", () => {
+    expect(shortFigure("—")).toBe("—");
+    expect(shortFigure("…")).toBe("…");
   });
 });

@@ -10,7 +10,7 @@
  */
 
 import { type ReactNode, useId, useState } from "react";
-import { addressGroups, splitFigure } from "../../lib/send-format";
+import { addressGroups, shortFigure, splitFigure } from "../../lib/send-format";
 import { CHAIN_NAMES, type Chain, ChainGlyph } from "./chain-glyph";
 
 /* Icons are functions, not module-level elements, so importing this file runs no JSX. */
@@ -232,7 +232,7 @@ export function TheyGet({
       </div>
       <div className="well amt out">
         <output htmlFor={htmlFor} aria-labelledby={id} className={value === null ? "wait" : ""}>
-          {value ?? pending}
+          {value === null ? pending : shortFigure(value)}
         </output>
         <span className="cpick still">
           <CoinLogo coin={coin} />

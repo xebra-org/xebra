@@ -1,7 +1,13 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { DonePass, MovingScreen, ReviewScreen, SendBody } from "../../../components/bridge/send-ui";
+import {
+  CoinLogo,
+  DonePass,
+  MovingScreen,
+  ReviewScreen,
+  SendBody,
+} from "../../../components/bridge/send-ui";
 
 const ADDR = "GEXAMPLEFRIENDADDRESSNOTREALNOTREALNOTREALNOTREALNOTREAL";
 
@@ -10,7 +16,10 @@ export function Preview() {
   return (
     <main id="content" className="mx-auto w-full max-w-xl px-3 pt-8">
       <p className="mb-3 text-center text-xs text-ink2">Development preview. Example figures.</p>
-      <div className="rounded-[1.5rem] border border-line bg-card shadow-[var(--shadow)]">
+      <section
+        id="bridge"
+        className="rounded-[1.5rem] border border-line bg-card shadow-[var(--shadow)]"
+      >
         <SendBody>
           {state === "check" && (
             <ReviewScreen
@@ -18,7 +27,14 @@ export function Preview() {
               to="stellar"
               address={ADDR}
               rows={[
-                { label: "You pay", value: "25.00 USDC" },
+                {
+                  label: "You pay",
+                  value: (
+                    <>
+                      <CoinLogo /> 25.00 USDC
+                    </>
+                  ),
+                },
                 { label: "Xebra fee", value: "− 0.0125 USDC" },
               ]}
               receive={{ amount: "24.9875" }}
@@ -55,11 +71,12 @@ export function Preview() {
               fees="0.0125 USDC"
               date="13 Dec"
               onAgain={() => {}}
+              share={{ text: "Example share text." }}
               details={["Transaction: example only"]}
             />
           )}
         </SendBody>
-      </div>
+      </section>
     </main>
   );
 }

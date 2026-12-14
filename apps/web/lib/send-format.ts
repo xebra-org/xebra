@@ -23,3 +23,9 @@ export function addressGroups(value: string): string[] {
 export function latestTransfers<T extends { at: string }>(rows: readonly T[], n: number): T[] {
   return [...rows].sort((a, b) => b.at.localeCompare(a.at)).slice(0, n);
 }
+
+/** The send screen's "They get about": two decimals, cut (not rounded up), so it never overstates. */
+export function shortFigure(value: string): string {
+  const parts = splitFigure(value);
+  return parts ? `${parts.whole}.${parts.head}` : value;
+}

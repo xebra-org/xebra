@@ -50,21 +50,28 @@ import {
 import { type RecipientResolution, resolveRecipient } from "../../lib/solana-recipient";
 import { firstTo, useRouteSync } from "../../lib/use-route-sync";
 import { type UserError, describeError, messageError } from "../../lib/user-error";
-import { Button } from "../ui/button";
 import { ErrorNotice } from "../ui/error-notice";
-import { Field, Input } from "../ui/field";
-import { ArrowRight } from "../ui/icons";
 import { Notice } from "../ui/notice";
 import { StripeRule } from "../ui/stripe-rule";
 import { useWallets } from "../wallet/wallet-provider";
 import { BeneficiaryPicker } from "./beneficiary-picker";
 import { ChainPicker, PickerLabel } from "./chain-picker";
-import { EvmQuotePanel } from "./evm-quote-panel";
 import { EvmStellarPanel } from "./evm-stellar-panel";
-import { MaxAmount, QUICK_AMOUNTS, QuickAmount } from "./quick-amount";
-import { type ReceiptRoute, SubmittedNotice } from "./receipt";
+import { CopyButton, DeliveryStatus, type ReceiptRoute } from "./receipt";
 import { ArcRecipientPanel, RecipientPanel, UseMyWallet } from "./recipient-panels";
 import { RouteTrack } from "./route-track";
+import {
+  AddressField,
+  AmountField,
+  CoinLogo,
+  DonePass,
+  MovingScreen,
+  ReviewScreen,
+  SendBody,
+  SendCta,
+  TheyGet,
+  today,
+} from "./send-ui";
 import { type Speed, SpeedPicker } from "./speed-picker";
 import { useBeneficiaries } from "./use-beneficiaries";
 
@@ -121,6 +128,10 @@ interface Sent {
   destination: RouteDestination;
   fast: boolean;
   at: number;
+  /** For the receipt only, fixed at signing: who it went to, what left the wallet, the fees. */
+  recipient: string;
+  paid: bigint;
+  fee: bigint;
 }
 
 export function EvmBridgeForm({
@@ -241,9 +252,13 @@ export function EvmBridgeForm({
   // What the receipt describes, fixed at signing so nothing chosen afterwards can rewrite it.
   const [sent, setSent] = useState<Sent | null>(null);
   const [reverted, setReverted] = useState(false);
+  /** The burn is mined and did not revert. Display only: the stripe after "Leaves <chain>". */
+  const [confirmed, setConfirmed] = useState(false);
   const [delivery, setDelivery] = useState<DeliveryView | null>(null);
   const [pollError, setPollError] = useState<string | null>(null);
   const [stalled, setStalled] = useState(false);
+  /** The review screen is open: what is about to be signed, before the wallet is asked. */
+  const [reviewing, setReviewing] = useState(false);
 
   const busy = submitting || Boolean(txHash);
   useEffect(() => {
@@ -546,6 +561,7 @@ export function EvmBridgeForm({
     setSubmitError(null);
     setTxHash(null);
     setReverted(false);
+    setConfirmed(false);
     const destination = dest;
     const speedAtSigning = chosenSpeed;
     // What the burn names as recipient, fixed now. For Solana: the resolved token account, never
@@ -654,6 +670,9 @@ export function EvmBridgeForm({
         destination,
         fast: priced.tier.finalityThreshold === 1000,
         at: Date.now(),
+        recipient: recipientInput.trim(),
+        paid: amount,
+        fee: priced.fee,
       });
       setTxHash(hash);
       // Remembered once the burn is on chain: only an address that was actually sent to belongs
@@ -663,6 +682,7 @@ export function EvmBridgeForm({
       void watchBurn(provider, hash, source)
         .then((outcome) => {
           if (outcome === "reverted") setReverted(true);
+          else setConfirmed(true);
         })
         .catch(() => undefined);
     } catch (err) {
@@ -676,9 +696,11 @@ export function EvmBridgeForm({
   }
 
   function startAgain() {
+    setReviewing(false);
     setTxHash(null);
     setSent(null);
     setReverted(false);
+    setConfirmed(false);
     setSubmitError(null);
     setPollError(null);
     setStalled(false);
@@ -749,9 +771,7 @@ export function EvmBridgeForm({
           Bridge USDC from {source.name} to{" "}
           {claimedOn ? claimedOn.name : relayedTo === "sui" ? "Sui" : "Stellar"}
         </h2>
-        <div className="px-5 py-6 sm:px-6">
-          {sourcePicker}
-          {destinationPicker}
+        <SendBody>
           <EvmStellarPanel
             key={`${claimedOn?.id ?? relayedTo ?? "stellar"}${initial ? "-linked" : ""}`}
             {...(initial?.amount ? { initialAmount: initial.amount } : {})}
@@ -759,12 +779,75 @@ export function EvmBridgeForm({
             source={source}
             to={claimedOn}
             toSui={!claimedOn && relayedTo === "sui"}
+            header={
+              <>
+                {sourcePicker}
+                {destinationPicker}
+              </>
+            }
             {...(onBusyChange ? { onBusyChange } : {})}
           />
-        </div>
+        </SendBody>
       </>
     );
   }
+
+  const delivered = shownDelivery?.status === "known" && shownDelivery.state === "delivered";
+  // Circle has signed the burn: delivering it, or (after the grace period) waiting to be claimed.
+  const signed =
+    shownDelivery?.status === "known" &&
+    (shownDelivery.state === "forwarding" || shownDelivery.state === "claimable");
+  const payLabel = !address
+    ? "Connect an EVM wallet"
+    : !onSource
+      ? switching
+        ? `Switching to ${source.name}…`
+        : `Switch wallet to ${source.name}`
+      : submitting
+        ? (step ?? "Working…")
+        : `Pay ${amount !== null ? formatUsdc6(amount) : amountInput.trim()} USDC`;
+
+  // Shown on the send screen and again on review, where the transfer is signed.
+  const notices = (
+    <>
+      {/* After a send the balance re-reads lower (the burn spent it) while the amount stays, so
+          the shortfall must not show under the receipt. */}
+      {!txHash && short && balance !== null && amount !== null && (
+        <Notice tone="alarm" title="Not enough USDC" className="mt-5">
+          This wallet holds <span className="tabular">{formatUsdc6(balance)}</span> USDC on{" "}
+          {source.name}
+          {source.id === "arc" ? (
+            <>
+              , of which <span className="tabular">{formatUsdc6(spendable ?? 0n)}</span> can be sent
+              once gas is kept back
+            </>
+          ) : null}
+          . This transfer needs <span className="tabular">{formatUsdc6(amount)}</span>.
+        </Notice>
+      )}
+
+      {submitError && <ErrorNotice error={submitError} className="mt-5" />}
+
+      {!txHash && health?.status === "down" && (
+        <Notice
+          tone="alarm"
+          title={`Circle is not delivering to ${dest.name} right now`}
+          className="mt-5"
+        >
+          <p>{health.reasons[0]}</p>
+          <p className="mt-1.5 text-bone/35">
+            Bridging is paused so your USDC is not burned into a transfer nobody can complete. This
+            page checks again every minute.
+          </p>
+        </Notice>
+      )}
+      {!txHash && health?.status === "degraded" && (
+        <p className="-mt-2 mb-4 text-[0.75rem] leading-relaxed text-bone/40">
+          {health.reasons[0]}. You can still bridge.
+        </p>
+      )}
+    </>
+  );
 
   return (
     <>
@@ -797,201 +880,115 @@ export function EvmBridgeForm({
         </>
       )}
 
-      <div className="px-5 py-6 sm:px-6">
-        {sourcePicker}
-
-        <Field
-          id="amount"
-          label="You send"
-          error={amountProblem}
-          hint={
-            balance !== null ? (
-              <span className="tabular">
-                {formatUsdc6(balance)} USDC in this wallet on {source.name}
-                {source.id === "arc"
-                  ? `. Arc pays gas in USDC, so ${formatUsdc6(ARC_GAS_RESERVE_UNITS)} is kept back.`
-                  : "."}
-              </span>
-            ) : undefined
-          }
-          trailing={
-            <div className="flex items-center gap-1">
-              {QUICK_AMOUNTS.map((preset) => (
-                <QuickAmount
-                  key={preset}
-                  value={preset}
-                  active={amountInput.trim() === preset}
-                  onSelect={setAmountInput}
-                />
-              ))}
-              {maxInput !== null && (
-                <MaxAmount
-                  value={maxInput}
-                  active={amountInput.trim() === maxInput}
-                  onSelect={setAmountInput}
+      <SendBody>
+        {txHash && sent && reverted ? (
+          <div className="xs-screen">
+            <h1 className="screen-title">Not sent</h1>
+            <div className="xs-plate">
+              <Notice tone="alarm" title={`${source.name} reverted the transfer`}>
+                The transaction was mined and failed, so nothing was burned and your USDC has not
+                left your wallet. The gas for it was spent.
+                <p className="tabular mt-2 break-all font-mono text-[0.75rem] text-bone/40">
+                  {txHash}
+                </p>
+              </Notice>
+              <button type="button" className="second mt-3" onClick={startAgain}>
+                Start again
+              </button>
+            </div>
+          </div>
+        ) : txHash && sent && delivered ? (
+          <DonePass
+            from={source.id}
+            to={sent.destination.id}
+            address={sent.recipient}
+            got={{ label: "They got about", amount: formatUsdc6(sent.paid - sent.fee) }}
+            paid={`${formatUsdc6(sent.paid)} USDC`}
+            fees={`${formatUsdc6(sent.fee)} USDC`}
+            date={today()}
+            onAgain={startAgain}
+            details={[
+              <a key="burn" href={explorerTxUrl(source, txHash)} target="_blank" rel="noreferrer">
+                {source.name} transaction {txHash.slice(0, 6)}…{txHash.slice(-4)}
+              </a>,
+              ...(shownDelivery?.status === "known" && shownDelivery.forwardTxHash
+                ? [
+                    <a
+                      key="mint"
+                      href={sent.destination.explorerTxUrl(shownDelivery.forwardTxHash)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {sent.destination.name} transaction {shownDelivery.forwardTxHash.slice(0, 6)}…
+                      {shownDelivery.forwardTxHash.slice(-4)}
+                    </a>,
+                  ]
+                : []),
+            ]}
+          />
+        ) : txHash && sent ? (
+          <MovingScreen
+            lede={`${receiptRoute?.eta ?? ""} Circle moves it to ${sent.destination.name}. Nothing for you to do.`.trim()}
+            steps={["You approve", `Leaves ${source.name}`, "Circle confirms", "They get it"]}
+            done={
+              signed
+                ? 3
+                : confirmed ||
+                    (shownDelivery?.status === "known" && shownDelivery.state !== "waiting")
+                  ? 2
+                  : 1
+            }
+            nowLine={
+              shownDelivery?.status === "known"
+                ? shownDelivery.state === "forwarding"
+                  ? `Circle is delivering to ${sent.destination.name}`
+                  : shownDelivery.state === "claimable"
+                    ? "Circle has confirmed it. It needs claiming"
+                    : shownDelivery.state === "failed"
+                      ? `Circle could not deliver this to ${sent.destination.name}`
+                      : "Waiting for Circle to confirm"
+                : shownDelivery?.status === "unknown"
+                  ? "We cannot read Circle's status right now"
+                  : "Waiting for Circle to confirm"
+            }
+            stuck={
+              <>
+                Your USDC is not lost. Once Circle confirms it, anyone can finish it on the{" "}
+                <a
+                  href={
+                    receiptRoute?.claimHref ??
+                    `/claim?tx=${encodeURIComponent(txHash)}&src=${source.cctpDomainId}`
+                  }
+                >
+                  claim page
+                </a>
+                . If you sped up or cancelled this in your wallet, look up the new transaction hash
+                there.
+              </>
+            }
+          >
+            <p className="hint num mt-3 flex items-center justify-center gap-2">
+              <a
+                href={explorerTxUrl(source, txHash)}
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2"
+              >
+                {source.name} transaction {txHash.slice(0, 6)}…{txHash.slice(-4)}
+              </a>
+              <CopyButton value={txHash} label="transaction hash" />
+            </p>
+            {shownDelivery &&
+              (shownDelivery.status === "unknown" ||
+                shownDelivery.state === "failed" ||
+                shownDelivery.state === "claimable") && (
+                <DeliveryStatus
+                  delivery={shownDelivery}
+                  txHash={txHash}
+                  destination={sent.destination}
+                  {...(receiptRoute ? { route: receiptRoute } : {})}
                 />
               )}
-            </div>
-          }
-        >
-          <div className="relative">
-            <Input
-              id="amount"
-              inputMode="decimal"
-              autoComplete="off"
-              value={amountInput}
-              onChange={(e) => {
-                setAmountInput(e.target.value);
-                setSubmitError(null);
-              }}
-              invalid={Boolean(amountProblem)}
-              aria-invalid={amountProblem ? "true" : undefined}
-              aria-describedby={
-                amountProblem ? "amount-error" : balance !== null ? "amount-hint" : undefined
-              }
-              className="tabular h-16 pr-24 text-[1.75rem] font-medium tracking-[-0.02em]"
-            />
-            <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-[0.8125rem] font-medium tracking-[0.02em] text-ink2">
-              USDC
-            </span>
-          </div>
-        </Field>
-
-        {destinationPicker}
-
-        {fastOffered && (
-          <div className="mt-6">
-            <PickerLabel>Speed</PickerLabel>
-            <SpeedPicker
-              value={speed}
-              onChange={setSpeed}
-              disabled={busy}
-              fastDetail={`Under a minute · ${fastFee !== null ? `+${formatUsdc6(fastFee)} USDC` : "small extra fee"}`}
-              standardDetail={`${source.standardEta} · no extra fee`}
-            />
-          </div>
-        )}
-
-        <Field
-          id="destination"
-          label={`${dest.name} address`}
-          className="mt-6"
-          error={recipientCheck.error}
-          hint="Check this carefully. A CCTP transfer cannot be reversed or refunded once signed."
-        >
-          <Input
-            id="destination"
-            spellCheck={false}
-            autoComplete="off"
-            value={recipientInput}
-            onChange={(e) => {
-              setRecipientInput(e.target.value);
-              setSubmitError(null);
-            }}
-            placeholder={dest.evm ? "0x…" : "Recipient wallet"}
-            invalid={Boolean(recipientCheck.error)}
-            aria-invalid={recipientCheck.error ? "true" : undefined}
-            aria-describedby={recipientCheck.error ? "destination-error" : "destination-hint"}
-            className="h-14 font-mono text-sm placeholder:font-sans"
-          />
-        </Field>
-
-        <UseMyWallet
-          family={dest.evm ? "evm" : "solana"}
-          connection={dest.evm ? connections.evm : connections.solana}
-          disabled={busy}
-          onUse={setRecipientInput}
-          onConnect={openWallets}
-        />
-
-        <BeneficiaryPicker
-          book={book}
-          family={dest.evm ? "evm" : "solana"}
-          address={recipientInput}
-          disabled={busy}
-          onPick={setRecipientInput}
-        />
-
-        {dest.evm ? (
-          <ArcRecipientPanel
-            address={recipientInput.trim()}
-            valid={recipientCheck.ok}
-            chainName={dest.name}
-          />
-        ) : (
-          <RecipientPanel
-            resolving={resolving}
-            recipient={solanaRecipient}
-            addressValid={recipientCheck.ok}
-          />
-        )}
-
-        <EvmQuotePanel
-          amount={amount}
-          plan={plan}
-          error={quoteError}
-          sourceName={source.name}
-          destinationName={dest.name}
-        />
-
-        {/* After a send the balance re-reads lower (the burn spent it) while the amount stays, so
-            the shortfall must not show under the receipt. */}
-        {!txHash && short && balance !== null && amount !== null && (
-          <Notice tone="alarm" title="Not enough USDC" className="mt-5">
-            This wallet holds <span className="tabular">{formatUsdc6(balance)}</span> USDC on{" "}
-            {source.name}
-            {source.id === "arc" ? (
-              <>
-                , of which <span className="tabular">{formatUsdc6(spendable ?? 0n)}</span> can be
-                sent once gas is kept back
-              </>
-            ) : null}
-            . This transfer needs <span className="tabular">{formatUsdc6(amount)}</span>.
-          </Notice>
-        )}
-
-        {submitError && <ErrorNotice error={submitError} className="mt-5" />}
-
-        {!txHash && health?.status === "down" && (
-          <Notice
-            tone="alarm"
-            title={`Circle is not delivering to ${dest.name} right now`}
-            className="mt-5"
-          >
-            <p>{health.reasons[0]}</p>
-            <p className="mt-1.5 text-bone/35">
-              Bridging is paused so your USDC is not burned into a transfer nobody can complete.
-              This page checks again every minute.
-            </p>
-          </Notice>
-        )}
-        {!txHash && health?.status === "degraded" && (
-          <p className="mt-5 text-[0.75rem] leading-relaxed text-bone/40">
-            {health.reasons[0]}. You can still bridge.
-          </p>
-        )}
-
-        {txHash && sent && reverted ? (
-          <div className="mt-6">
-            <Notice tone="alarm" title={`${source.name} reverted the transfer`}>
-              The transaction was mined and failed, so nothing was burned and your USDC has not left
-              your wallet. The gas for it was spent.
-              <p className="tabular mt-2 break-all font-mono text-[0.75rem] text-bone/40">
-                {txHash}
-              </p>
-            </Notice>
-            <Button variant="secondary" className="mt-3 w-full" onClick={startAgain}>
-              Start again
-            </Button>
-          </div>
-        ) : txHash && sent ? (
-          <>
-            <SubmittedNotice
-              txHash={txHash}
-              delivery={shownDelivery}
-              destination={sent.destination}
-              {...(receiptRoute ? { route: receiptRoute } : {})}
-            />
             {pollError && !stalled && (
               <Notice tone="alarm" title={pollError} className="mt-3">
                 We can&rsquo;t reach the status service right now. Your transfer is not affected;
@@ -1021,34 +1018,188 @@ export function EvmBridgeForm({
                 </p>
               </Notice>
             )}
-          </>
+          </MovingScreen>
+        ) : reviewing ? (
+          <ReviewScreen
+            from={source.id}
+            to={destId}
+            address={recipientInput.trim()}
+            rows={
+              plan?.ok && amount !== null
+                ? [
+                    {
+                      label: "You pay",
+                      value: (
+                        <>
+                          <CoinLogo /> {formatUsdc6(amount)} USDC
+                        </>
+                      ),
+                    },
+                    { label: "Delivery fee", value: `− ${formatUsdc6(plan.deliveryFee)} USDC` },
+                    ...(plan.speedFee > 0n
+                      ? [{ label: "Fast transfer", value: `− ${formatUsdc6(plan.speedFee)} USDC` }]
+                      : []),
+                    ...(plan.xebraFee > 0n
+                      ? [{ label: "Xebra fee", value: `− ${formatUsdc6(plan.xebraFee)} USDC` }]
+                      : []),
+                  ]
+                : []
+            }
+            receive={{ amount: plan?.ok ? formatUsdc6(plan.received) : null }}
+            after={[
+              {
+                label: "Network fee",
+                value: `A little ${source.nativeCurrency.symbol}, in your wallet`,
+                wrap: true,
+              },
+              {
+                label: "Usually takes",
+                value: chosenSpeed === "fast" ? "under a minute" : source.standardEta,
+              },
+            ]}
+            result={
+              quoteError
+                ? { tone: "no", title: "Could not price this transfer", text: quoteError }
+                : plan?.ok
+                  ? {
+                      tone: "info",
+                      title: "Ready to send",
+                      text: `Circle moves it to ${dest.name}.`,
+                    }
+                  : undefined
+            }
+            payLabel={payLabel}
+            onPay={!address ? connect : onSource ? bridge : switchChain}
+            onBack={() => setReviewing(false)}
+            busy={submitting}
+            payDisabled={Boolean(address) && (onSource ? !ready : switching)}
+          >
+            {address && onSource && !submitting && (
+              <p className="hint">Two prompts in your wallet: an approval, then the transfer.</p>
+            )}
+            {notices}
+          </ReviewScreen>
         ) : (
           <>
-            <Button
-              size="lg"
-              className="mt-6 w-full"
+            {sourcePicker}
+
+            <AmountField
+              id="amount"
+              value={amountInput}
+              onChange={(v) => {
+                setAmountInput(v);
+                setSubmitError(null);
+              }}
+              error={amountProblem}
+              balance={
+                balance !== null
+                  ? {
+                      text: formatUsdc6(balance),
+                      onMax: maxInput !== null ? () => setAmountInput(maxInput) : undefined,
+                    }
+                  : undefined
+              }
+              hint={
+                balance !== null && source.id === "arc"
+                  ? `Arc pays gas in USDC, so ${formatUsdc6(ARC_GAS_RESERVE_UNITS)} is kept back.`
+                  : undefined
+              }
+            />
+
+            {destinationPicker}
+
+            <AddressField
+              id="destination"
+              label={`Their ${dest.name} address`}
+              value={recipientInput}
+              onChange={(v) => {
+                setRecipientInput(v);
+                setSubmitError(null);
+              }}
+              placeholder={dest.evm ? "0x…" : "Recipient wallet"}
+              invalid={Boolean(recipientCheck.error)}
+              describedBy={recipientCheck.error ? "destination-error" : undefined}
+              disabled={busy}
+            >
+              {recipientCheck.error && (
+                <p className="err" id="destination-error" role="alert">
+                  {recipientCheck.error}
+                </p>
+              )}
+
+              <UseMyWallet
+                family={dest.evm ? "evm" : "solana"}
+                connection={dest.evm ? connections.evm : connections.solana}
+                disabled={busy}
+                onUse={setRecipientInput}
+                onConnect={openWallets}
+              />
+            </AddressField>
+
+            <BeneficiaryPicker
+              book={book}
+              family={dest.evm ? "evm" : "solana"}
+              address={recipientInput}
+              disabled={busy}
+              onPick={setRecipientInput}
+            />
+
+            {dest.evm ? (
+              <ArcRecipientPanel
+                address={recipientInput.trim()}
+                valid={recipientCheck.ok}
+                chainName={dest.name}
+              />
+            ) : (
+              <RecipientPanel
+                resolving={resolving}
+                recipient={solanaRecipient}
+                addressValid={recipientCheck.ok}
+              />
+            )}
+
+            {fastOffered && (
+              <div className="mb-5 mt-6">
+                <PickerLabel>Speed</PickerLabel>
+                <SpeedPicker
+                  value={speed}
+                  onChange={setSpeed}
+                  disabled={busy}
+                  fastDetail={`Under a minute · ${fastFee !== null ? `+${formatUsdc6(fastFee)} USDC` : "small extra fee"}`}
+                  standardDetail={`${source.standardEta} · no extra fee`}
+                />
+              </div>
+            )}
+
+            <TheyGet
+              value={plan?.ok ? formatUsdc6(plan.received) : null}
+              pending={quoteError || amountProblem || amount === null ? "—" : "…"}
+              htmlFor="amount"
+            />
+
+            {quoteError && (
+              <Notice tone="alarm" title="Could not price this transfer" className="mb-5">
+                {quoteError}
+              </Notice>
+            )}
+
+            {notices}
+
+            <SendCta
               disabled={Boolean(address) && (onSource ? !ready : switching)}
-              onClick={!address ? connect : onSource ? bridge : switchChain}
-              trailing={<ArrowRight className="h-4 w-4" />}
+              onClick={!address ? connect : onSource ? () => setReviewing(true) : switchChain}
             >
               {!address
-                ? "Connect an EVM wallet"
+                ? "Connect wallet to continue"
                 : !onSource
                   ? switching
                     ? `Switching to ${source.name}…`
                     : `Switch wallet to ${source.name}`
-                  : submitting
-                    ? (step ?? "Working…")
-                    : "Bridge USDC"}
-            </Button>
-            {address && onSource && !submitting && (
-              <p className="mt-3 text-center text-xs text-bone/30">
-                Two prompts in your wallet: an approval, then the transfer.
-              </p>
-            )}
+                  : "Continue"}
+            </SendCta>
           </>
         )}
-      </div>
+      </SendBody>
     </>
   );
 }
