@@ -2,18 +2,17 @@ import Link from "next/link";
 import { CHAIN_NAMES } from "../../components/bridge/chain-glyph";
 import { SiteFooter } from "../../components/site/site-footer";
 import { ContentHeader } from "../../components/site/site-nav";
-import { aptosEnabled } from "../../lib/aptos/config";
 import { env } from "../../lib/env";
 import { readRecordJson } from "../../lib/server/transfers-store";
 import { pageMetadata } from "../../lib/site";
-import { solanaSourceEnabled } from "../../lib/solana-source/config";
-import { suiStellarEnabled } from "../../lib/sui-stellar/config";
 import {
   type RecordedTransfer,
   TRANSFERS_RECORD_PATH,
   recordResultFrom,
 } from "../../lib/transfers-record";
 import { finishHref } from "./finish-link";
+import { receiptHref } from "./receipt";
+import { sourcesOff } from "./sources-off";
 
 // The record is rewritten through the day; read it again every ten minutes.
 export const revalidate = 600;
@@ -58,15 +57,6 @@ const when = (iso: string) =>
   });
 
 const short = (tx: string) => (tx.length > 14 ? `${tx.slice(0, 6)}...${tx.slice(-6)}` : tx);
-
-/** Sources the claim page refuses on this deployment, so their rows offer no button that fails. */
-function sourcesOff(): ReadonlySet<string> {
-  const off = new Set<string>();
-  if (!suiStellarEnabled()) off.add("sui");
-  if (!solanaSourceEnabled()) off.add("solana");
-  if (!aptosEnabled()) off.add("aptos");
-  return off;
-}
 
 export default async function Page() {
   const result = recordResultFrom(await readRecordJson());
@@ -229,7 +219,11 @@ function TransferList({
           {transfers.map((t) => (
             <tr key={t.id} className="text-bone/80">
               <td className="py-3 pr-4 whitespace-nowrap text-bone/60">{when(t.at)}</td>
-              <td className="py-3 pr-4">{route(t)}</td>
+              <td className="py-3 pr-4">
+                <Link href={receiptHref(t)} className={ROUTE_LINK}>
+                  {route(t)}
+                </Link>
+              </td>
               <td className="py-3 text-right font-mono tabular-nums">{usdc(t.amount) ?? "-"}</td>
               <td className="py-3 text-right font-mono tabular-nums">{usdc(t.xebraFee) ?? "-"}</td>
               <td className="py-3 pl-6 text-bone/60">{proofLabel(t)}</td>
@@ -246,7 +240,11 @@ function TransferList({
       <ul className="space-y-6 md:hidden">
         {transfers.map((t) => (
           <li key={t.id} className="border-l border-bone/15 pl-4 text-sm">
-            <p className="text-bone">{route(t)}</p>
+            <p className="text-bone">
+              <Link href={receiptHref(t)} className={ROUTE_LINK}>
+                {route(t)}
+              </Link>
+            </p>
             <p className="mt-1 font-mono tabular-nums text-bone/80">
               {usdc(t.amount) ? `${usdc(t.amount)} USDC` : "Amount not on chain"}
               {usdc(t.xebraFee) ? `, fee ${usdc(t.xebraFee)}` : ""}
@@ -270,6 +268,10 @@ function route(t: RecordedTransfer): string {
   const to = chainName(t.to);
   return to ? `${from} to ${to}` : `From ${from}`;
 }
+
+/** The route opens the transfer's receipt. */
+const ROUTE_LINK =
+  "inline-flex min-h-6 items-center underline decoration-line underline-offset-4 hover:decoration-current";
 
 const LINK =
   "font-mono text-xs text-signal underline underline-offset-2 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-signal";

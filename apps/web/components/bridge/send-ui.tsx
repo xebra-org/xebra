@@ -472,6 +472,7 @@ function CopyAddress({ value }: { value: string }) {
  * right on desktop; the coin sits on the stripe in progress. `done` is how many are finished.
  */
 export function MovingScreen({
+  title = "On the way",
   lede,
   steps = ["You approve", "It leaves", "Circle confirms", "They get it"],
   done,
@@ -479,6 +480,7 @@ export function MovingScreen({
   stuck,
   children,
 }: {
+  title?: string | undefined;
   lede?: ReactNode | undefined;
   steps?: [ReactNode, ReactNode, ReactNode, ReactNode] | undefined;
   done: 0 | 1 | 2 | 3 | 4;
@@ -489,7 +491,7 @@ export function MovingScreen({
 }) {
   return (
     <div className="xs-screen">
-      <h1 className="screen-title">On the way</h1>
+      <h1 className="screen-title">{title}</h1>
       {lede && <p className="lede">{lede}</p>}
       <div className="xs-plate">
         <div className="road">
@@ -545,19 +547,30 @@ export function DonePass({
   fees,
   date,
   onAgain,
+  actions,
+  stamp = "Arrived",
+  strip,
   share,
   onSave,
   details,
 }: {
   title?: string | undefined;
   from: string;
+  /** Empty when the destination is not known: the pass says so instead of guessing. */
   to: string;
   address: string;
-  got: { label?: string | undefined; amount: string; coin?: string | undefined };
-  paid: string;
-  fees: string;
+  /** `null` leaves the big figure out, for a receipt whose record does not have it. */
+  got: { label?: string | undefined; amount: string; coin?: string | undefined } | null;
+  paid?: string | undefined;
+  fees?: string | undefined;
   date: string;
-  onAgain: () => void;
+  onAgain?: (() => void) | undefined;
+  /** Replaces Send again, for a pass that is not the sender's own (a public receipt). */
+  actions?: ReactNode | undefined;
+  /** The rubber stamp; `null` for none. */
+  stamp?: ReactNode | null | undefined;
+  /** Replaces the You paid / Fees / Date strip. */
+  strip?: { label: string; value: string }[] | undefined;
   /** What Share sends: the system share sheet where there is one, else the clipboard. */
   share?: { text: string; url?: string | undefined } | undefined;
   /** Keeps the receiver in this browser's saved list. */
@@ -601,42 +614,49 @@ export function DonePass({
               <Glyph />
             </div>
             <div className="leg">
-              <ChainLogo chain={to} />
-              <b>{chainName(to)}</b>
+              {to ? <ChainLogo chain={to} /> : <span className="lg" aria-hidden="true" />}
+              <b>{to ? chainName(to) : "Not recorded"}</b>
               <small>To</small>
             </div>
           </div>
           <div className="got">
-            <small>{got.label ?? "They got"}</small>
-            <b>
-              <CoinLogo coin={got.coin} />
-              <span>
-                {got.amount} {got.coin ?? "USDC"}
-              </span>
-            </b>
-            <span className="stamp">Arrived</span>
+            {got && (
+              <>
+                <small>{got.label ?? "They got"}</small>
+                <b>
+                  <CoinLogo coin={got.coin} />
+                  <span>
+                    {got.amount} {got.coin ?? "USDC"}
+                  </span>
+                </b>
+              </>
+            )}
+            {stamp !== null && <span className="stamp">{stamp}</span>}
           </div>
           <dl className="strip">
-            <div>
-              <dt>You paid</dt>
-              <dd>{paid}</dd>
-            </div>
-            <div>
-              <dt>Fees</dt>
-              <dd>{fees}</dd>
-            </div>
-            <div>
-              <dt>Date</dt>
-              <dd>{date}</dd>
-            </div>
+            {(
+              strip ?? [
+                { label: "You paid", value: paid ?? "—" },
+                { label: "Fees", value: fees ?? "—" },
+                { label: "Date", value: date },
+              ]
+            ).map((r) => (
+              <div key={r.label}>
+                <dt>{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            ))}
           </dl>
         </div>
         <div className="tear" />
         <div className="stub">
           <div className={share ? "two" : undefined}>
-            <button type="button" className="primary" onClick={onAgain}>
-              Send again
-            </button>
+            {actions ??
+              (onAgain && (
+                <button type="button" className="primary" onClick={onAgain}>
+                  Send again
+                </button>
+              ))}
             {share && (
               <button type="button" className="second" onClick={doShare}>
                 {shared === "copied" ? "Copied" : shared === "failed" ? "Could not share" : "Share"}

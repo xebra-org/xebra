@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { receiptHref } from "../../app/transfers/receipt";
 import type { RecordedTransfer } from "../../lib/transfers-record";
 import { CHAIN_NAMES, type Chain, ChainGlyph } from "./chain-glyph";
 
 /**
  * "Recent transfers" under the send card: the latest real transfers made with Xebra, from the same
  * public record as /transfers. There is no per-wallet history to show yet, so this is everyone's,
- * and says so; each row opens the transaction on the chain's own explorer.
+ * and says so; each row opens that transfer's receipt.
  */
 const name = (c: string) => CHAIN_NAMES[c as Chain] ?? c;
 
@@ -22,13 +23,7 @@ export function RecentTransfers({ rows }: { rows: RecordedTransfer[] }) {
       </div>
       <div className="list">
         {rows.map((t) => (
-          <a
-            key={t.id}
-            className="tx"
-            href={t.sourceTxUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <Link key={t.id} className="tx" href={receiptHref(t)}>
             <span className="pair" aria-hidden="true">
               <ChainGlyph chain={t.source as Chain} />
               {t.to && <ChainGlyph chain={t.to as Chain} />}
@@ -52,7 +47,7 @@ export function RecentTransfers({ rows }: { rows: RecordedTransfer[] }) {
             ) : (
               <span className="status wait">Sent</span>
             )}
-          </a>
+          </Link>
         ))}
       </div>
     </section>
