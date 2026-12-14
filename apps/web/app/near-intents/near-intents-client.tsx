@@ -16,7 +16,7 @@ import { DataRow } from "../../components/ui/data-row";
 import { ErrorNotice } from "../../components/ui/error-notice";
 import { Field, Input } from "../../components/ui/field";
 import { GlassCard, InsetTray } from "../../components/ui/glass-card";
-import { ArrowRight, ArrowUpRight, Check } from "../../components/ui/icons";
+import { Check } from "../../components/ui/icons";
 import { Notice } from "../../components/ui/notice";
 import { Skeleton } from "../../components/ui/skeleton";
 import { useWallets } from "../../components/wallet/wallet-provider";
@@ -604,7 +604,6 @@ export function NearIntentsClient() {
                   className="w-full"
                   disabled={busy || !via?.available || Boolean(directWins)}
                   onClick={send}
-                  trailing={<ArrowRight className="h-4 w-4" />}
                 >
                   {step === "preparing"
                     ? "Getting a deposit address"
@@ -948,7 +947,7 @@ function Leg({
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-xs text-bone/60 underline-offset-4 hover:text-bone hover:underline"
               >
-                {l.label} <ArrowUpRight className="h-3 w-3" />
+                {l.label}
               </a>
             ))}
           </p>

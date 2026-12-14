@@ -503,3 +503,203 @@
     display: none;
   }
 }
+
+/* site chrome (footer, nav)
+ *
+ * Copied from the signed-off mockup (reports/standout/mockups/site.css: .menu, .bars, .drop, .mega).
+ * The rest of the nav and footer is Tailwind in components/site; this is only what utilities can't
+ * say neatly: the skewed menu bars, the striped menu rows and the giant wordmark at the foot. */
+:root {
+  --chrome-hover: #dde0e5;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --chrome-hover: #2a2e35;
+  }
+}
+:root[data-theme="light"] {
+  --chrome-hover: #2a2e35;
+}
+
+.site-menu summary::-webkit-details-marker {
+  display: none;
+}
+.site-menu .site-menu-shut,
+.site-menu[open] .site-menu-open {
+  display: none;
+}
+.site-menu[open] .site-menu-shut {
+  display: inline;
+}
+.site-bars {
+  position: relative;
+  width: 20px;
+  height: 14px;
+  flex: none;
+}
+.site-bars i {
+  position: absolute;
+  left: 0;
+  width: 20px;
+  height: 2.6px;
+  background: currentColor;
+  transform: skewX(-24deg);
+  transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s
+    cubic-bezier(0.32, 0.72, 0, 1);
+}
+.site-bars i:nth-child(1) {
+  top: 0;
+}
+.site-bars i:nth-child(2) {
+  top: 5.7px;
+}
+.site-bars i:nth-child(3) {
+  top: 11.4px;
+}
+.site-menu[open] .site-bars i:nth-child(1) {
+  transform: translateY(5.7px) rotate(45deg);
+}
+.site-menu[open] .site-bars i:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0.2);
+}
+.site-menu[open] .site-bars i:nth-child(3) {
+  transform: translateY(-5.7px) rotate(-45deg);
+}
+/* Placed against the nav pill (the nearest positioned box), so it spans the whole pill. */
+.site-drop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 64px;
+  padding: 8px;
+  border-radius: 26px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+}
+.site-drop ul {
+  list-style: none;
+}
+.site-drop li {
+  border-bottom: 1px solid var(--line);
+}
+.site-drop li:last-child {
+  border: 0;
+}
+.site-drop a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 0 14px;
+  border-radius: 14px;
+  font-size: 1.0625rem;
+  font-weight: 550;
+  text-decoration: none;
+}
+.site-drop a::before {
+  content: "";
+  width: 6px;
+  height: 20px;
+  flex: none;
+  background: var(--line);
+  transform: skewX(-14deg);
+}
+.site-drop a[aria-current="page"] {
+  background: var(--field);
+}
+.site-drop a[aria-current="page"]::before {
+  background: var(--accent);
+  width: 12px;
+}
+.site-drop a small {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-2);
+}
+@keyframes site-row {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+.site-menu[open] .site-drop li {
+  animation: site-row 0.45s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.site-drop li:nth-child(2) {
+  animation-delay: 0.03s;
+}
+.site-drop li:nth-child(3) {
+  animation-delay: 0.06s;
+}
+.site-drop li:nth-child(4) {
+  animation-delay: 0.09s;
+}
+.site-drop li:nth-child(5) {
+  animation-delay: 0.12s;
+}
+.site-drop li:nth-child(n + 6) {
+  animation-delay: 0.15s;
+}
+.site-themer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px 4px 14px;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: var(--text-2);
+  border-top: 1px solid var(--line);
+}
+
+/* From 720px the footer groups stand open before any script runs (FooterGroupsOpener then sets
+ * `open` for browsers without ::details-content). */
+@media (min-width: 720px) {
+  @supports selector(::details-content) {
+    footer details[data-group]::details-content {
+      content-visibility: visible;
+    }
+  }
+}
+
+/* The word Xebra at the very foot of the page, in the line colour, cut off at its baseline. */
+.site-mega {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0.08em;
+  height: 0.66em;
+  margin-top: 18px;
+  overflow: hidden;
+  font-size: clamp(5.2rem, 27vw, 19rem);
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 0.78;
+  color: var(--line);
+  white-space: nowrap;
+  user-select: none;
+}
+/* The word is drawn by CSS: decoration, so it is not page text for readers or contrast checks. */
+.site-mega-word::before {
+  content: "Xebra";
+}
+.site-mega svg {
+  height: 0.74em;
+  width: auto;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-bars i,
+  .site-menu[open] .site-drop li {
+    animation: none;
+    transition: none;
+  }
+}
