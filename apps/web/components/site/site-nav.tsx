@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { XebraWordmark } from "../brand/xebra-mark";
 import { cn } from "../ui/cn";
-import { type MenuItem, NAV_SM, SiteMenu } from "./site-menu";
+import { NAV_SM } from "./nav-classes";
+import { type MenuItem, SiteMenu } from "./site-menu";
 import { ThemeFlip } from "./theme-switch";
 
 /** The sticky strip the pill floats in: 10px from the top on phones, 24px (then 12px) on wider. */

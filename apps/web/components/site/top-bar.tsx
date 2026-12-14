@@ -3,7 +3,8 @@
 import { type Connection, FAMILIES, FAMILY_LABEL, type Family } from "../../lib/wallets/types";
 import { Badge } from "../ui/badge";
 import { cn } from "../ui/cn";
-import { NAV_SM, SiteMenu } from "./site-menu";
+import { NAV_SM } from "./nav-classes";
+import { SiteMenu } from "./site-menu";
 import { NAV_HEADER, NAV_PILL, NavBrand, NavLinks, SITE_MENU } from "./site-nav";
 
 /**
