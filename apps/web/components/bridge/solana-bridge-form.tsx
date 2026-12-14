@@ -36,6 +36,7 @@ import {
   stellarRecipientHint,
 } from "../../lib/stellar-recipient";
 import { claimOnStellar } from "../../lib/sui-stellar/claim-client";
+import { firstTo, useRouteSync } from "../../lib/use-route-sync";
 import { fromClassified } from "../../lib/user-error";
 import { type ClassifiedError, classifyWalletError } from "../../lib/wallet-error";
 import { Button } from "../ui/button";
@@ -51,6 +52,7 @@ import type { Chain } from "./chain-glyph";
 import { ChainPicker, PickerLabel } from "./chain-picker";
 import { EvmQuotePanel } from "./evm-quote-panel";
 import { CopyButton, SubmittedNotice } from "./receipt";
+import { StellarReceiveLine, useStellarReceiveCheck } from "./stellar-receive-check";
 
 /**
  * A transfer that starts on Solana: burn native USDC there with the connected Solana wallet, and
@@ -171,7 +173,14 @@ export function SolanaBridgeForm({
   sourcePicker,
   onBusyChange,
   prefill,
+  to: routeTo,
+  onToChange,
+  onOptions,
 }: {
+  /** The To tile's pick on the send screen; the form's own picker is hidden while it is given. */
+  to?: string;
+  onToChange?: (id: string) => void;
+  onOptions?: (ids: readonly string[]) => void;
   config: SolanaSourceConfig;
   sourcePicker?: React.ReactNode;
   onBusyChange?: (busy: boolean) => void;
@@ -186,7 +195,9 @@ export function SolanaBridgeForm({
     () => [...(config.stellar ? (["stellar"] as const) : []), ...config.evm],
     [config.stellar, config.evm],
   );
-  const [to, setTo] = useState<SolanaDestination>(destinations[0] ?? "stellar");
+  const [to, setTo] = useState<SolanaDestination>(() =>
+    firstTo(routeTo, destinations, destinations[0] ?? "stellar"),
+  );
   const [amount, setAmount] = useState("");
   const [recipient, setRecipient] = useState("");
   const [step, setStep] = useState<"idle" | "preparing" | "signing" | "confirming">("idle");
@@ -232,6 +243,21 @@ export function SolanaBridgeForm({
     (sent.to === "stellar"
       ? stellarDelivery.kind === "done"
       : delivery?.status === "known" && delivery.state === "delivered");
+  const pickTo = (id: SolanaDestination) => {
+    setError(null);
+    setRecipient("");
+    setTo(id);
+  };
+  useRouteSync<SolanaDestination>({
+    to: routeTo,
+    current: to,
+    options: destinations,
+    locked: step !== "idle" || (sent !== null && !finished),
+    apply: pickTo,
+    onToChange,
+    onOptions,
+  });
+
   useEffect(() => {
     onBusyChange?.(step !== "idle" || (sent !== null && !finished));
   }, [onBusyChange, step, sent, finished]);
@@ -420,7 +446,14 @@ export function SolanaBridgeForm({
           : null;
 
   const priced = to === "stellar" ? units !== null : plan?.ok === true && !routeDown;
+  // Into Stellar: can the account hold USDC? Asked when the address is whole, before any signing.
+  const receive = useStellarReceiveCheck(
+    recipient,
+    to === "stellar",
+    units !== null ? Number(units) / 1e6 : undefined,
+  );
   const canSend =
+    !receive.blocks &&
     solana !== null &&
     units !== null &&
     amountError === null &&
@@ -671,7 +704,7 @@ export function SolanaBridgeForm({
             </Button>
           )}
 
-          {destinations.length > 1 && (
+          {routeTo === undefined && destinations.length > 1 && (
             <div>
               <PickerLabel>Send to</PickerLabel>
               <ChainPicker<Chain>
@@ -679,11 +712,7 @@ export function SolanaBridgeForm({
                 name="solana-destination-chain"
                 options={destinations.map((id) => ({ id, name: nameOf(id) }))}
                 value={to}
-                onChange={(id) => {
-                  setError(null);
-                  setRecipient("");
-                  setTo(id as SolanaDestination);
-                }}
+                onChange={(id) => pickTo(id as SolanaDestination)}
                 disabled={step !== "idle"}
               />
             </div>
@@ -740,6 +769,11 @@ export function SolanaBridgeForm({
               invalid={recipientError !== null}
             />
           </Field>
+          {to === "stellar" && (
+            <div className="-mt-4">
+              <StellarReceiveLine check={receive.check} />
+            </div>
+          )}
 
           {chain && (units !== null || quoteError) && (
             <div className="-mt-6">

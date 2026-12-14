@@ -48,6 +48,7 @@ import {
   routeDestination,
 } from "../../lib/route-destination";
 import { type RecipientResolution, resolveRecipient } from "../../lib/solana-recipient";
+import { firstTo, useRouteSync } from "../../lib/use-route-sync";
 import { type UserError, describeError, messageError } from "../../lib/user-error";
 import { Button } from "../ui/button";
 import { ErrorNotice } from "../ui/error-notice";
@@ -128,7 +129,14 @@ export function EvmBridgeForm({
   sourcePicker,
   onBusyChange,
   prefill,
+  to,
+  onToChange,
+  onOptions,
 }: {
+  /** The To tile's pick on the send screen; the form's own picker is hidden while it is given. */
+  to?: string;
+  onToChange?: (id: string) => void;
+  onOptions?: (ids: readonly string[]) => void;
   source: EvmChain;
   routes: EnabledRoutes;
   /** The "Send from" control, owned by the screen because it chooses which form this is. */
@@ -151,14 +159,30 @@ export function EvmBridgeForm({
     () => evmDestinationsFrom(source.id, routes).map(routeDestination),
     [source.id, routes],
   );
-  const [destId, setDestId] = useState<RouteDestinationId>(destinations[0]?.id ?? "arc");
+  const [destId, setDestId] = useState<RouteDestinationId>(() =>
+    firstTo(
+      to,
+      destinations.map((d) => d.id),
+      destinations[0]?.id ?? "arc",
+    ),
+  );
   const dest = useMemo(() => routeDestination(destId), [destId]);
   // Stellar and Sui are offered beside the others but sent by their own panel: no Circle delivery
   // to price, and Xebra's relayers finish them.
   const stellarOffered = evmSendsToStellar(source.id, routes);
   const suiOffered = evmSendsToSui(source.id, routes);
-  const [relayedTo, setRelayedTo] = useState<"stellar" | "sui" | null>(
-    destinations.length > 0 ? null : stellarOffered ? "stellar" : suiOffered ? "sui" : null,
+  const [relayedTo, setRelayedTo] = useState<"stellar" | "sui" | null>(() =>
+    to === "stellar" && stellarOffered
+      ? "stellar"
+      : to === "sui" && suiOffered
+        ? "sui"
+        : destinations.length > 0
+          ? null
+          : stellarOffered
+            ? "stellar"
+            : suiOffered
+              ? "sui"
+              : null,
   );
 
   // Xebra's wrapper on this chain, when the build uses it, and its live settings: `undefined` while
@@ -683,7 +707,24 @@ export function EvmBridgeForm({
     ...(stellarOffered ? [{ id: "stellar" as const, name: "Stellar" }] : []),
     ...(suiOffered ? [{ id: "sui" as const, name: "Sui" }] : []),
   ];
-  const destinationPicker = pickerOptions.length > 1 && (
+  const pickDestination = (id: RouteDestinationId | "stellar" | "sui") => {
+    if (id === "stellar" || id === "sui") {
+      setRelayedTo(id);
+    } else {
+      setRelayedTo(null);
+      chooseDestination(id);
+    }
+  };
+  useRouteSync<RouteDestinationId | "stellar" | "sui">({
+    to,
+    current: relayedTo ?? destId,
+    options: pickerOptions.map((o) => o.id),
+    locked: busy,
+    apply: pickDestination,
+    onToChange,
+    onOptions,
+  });
+  const destinationPicker = to === undefined && pickerOptions.length > 1 && (
     <div className="mt-6">
       <PickerLabel>Send to</PickerLabel>
       <ChainPicker
@@ -691,14 +732,7 @@ export function EvmBridgeForm({
         name="evm-destination-chain"
         options={pickerOptions}
         value={relayedTo ?? destId}
-        onChange={(id) => {
-          if (id === "stellar" || id === "sui") {
-            setRelayedTo(id);
-          } else {
-            setRelayedTo(null);
-            chooseDestination(id);
-          }
-        }}
+        onChange={pickDestination}
         disabled={busy}
       />
     </div>
@@ -738,25 +772,30 @@ export function EvmBridgeForm({
         Bridge USDC from {source.name} to {dest.name}
       </h2>
 
-      <div className="px-5 py-5 sm:px-6">
-        <RouteTrack
-          from={source.id}
-          to={destId}
-          active={submitting}
-          fromDetail={
-            address ? (
-              <span className="tabular font-mono">
-                {address.slice(0, 6)}…{address.slice(-4)}
-              </span>
-            ) : (
-              "No wallet connected"
-            )
-          }
-          toDetail={recipientCheck.ok ? "Address checks out" : "Native USDC"}
-        />
-      </div>
+      {/* The From and To tiles show the route when the send screen gives them. */}
+      {to === undefined && (
+        <>
+          <div className="px-5 py-5 sm:px-6">
+            <RouteTrack
+              from={source.id}
+              to={destId}
+              active={submitting}
+              fromDetail={
+                address ? (
+                  <span className="tabular font-mono">
+                    {address.slice(0, 6)}…{address.slice(-4)}
+                  </span>
+                ) : (
+                  "No wallet connected"
+                )
+              }
+              toDetail={recipientCheck.ok ? "Address checks out" : "Native USDC"}
+            />
+          </div>
 
-      <StripeRule />
+          <StripeRule />
+        </>
+      )}
 
       <div className="px-5 py-6 sm:px-6">
         {sourcePicker}
@@ -812,7 +851,7 @@ export function EvmBridgeForm({
               }
               className="tabular h-16 pr-24 text-[1.75rem] font-medium tracking-[-0.02em]"
             />
-            <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-[0.8125rem] font-medium tracking-[0.02em] text-bone/35">
+            <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-[0.8125rem] font-medium tracking-[0.02em] text-ink2">
               USDC
             </span>
           </div>

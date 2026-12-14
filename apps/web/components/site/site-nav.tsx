@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { XebraWordmark } from "../brand/xebra-mark";
 import { cn } from "../ui/cn";
-import { ArrowRight } from "../ui/icons";
+
+/** The floating nav pill: one solid card, the same on every page. */
+export const NAV_PILL =
+  "flex items-center justify-between gap-3 rounded-full border border-line bg-card py-2 pl-4 pr-2 shadow-[var(--shadow)]";
 
 /** The written pages, in the order a newcomer would read them. */
 export const SITE_NAV = [
@@ -20,15 +23,8 @@ export const SITE_NAV = [
 export function ContentHeader({ current }: { current?: string }) {
   return (
     <header className="sticky top-4 z-30 mx-auto w-full max-w-2xl px-1 sm:top-6">
-      <nav
-        aria-label="Site"
-        className={cn(
-          "flex items-center justify-between gap-3 rounded-full py-2 pl-4 pr-2",
-          "bg-obsidian-raised/70 ring-1 ring-inset ring-bone/10 backdrop-blur-xl",
-          "shadow-[0_1px_0_0_hsl(var(--bone)/0.07)_inset,0_16px_40px_-24px_hsl(228_40%_2%/0.9)]",
-        )}
-      >
-        <Link href="/" aria-label="Xebra, the bridge">
+      <nav aria-label="Site" className={NAV_PILL}>
+        <Link href="/" aria-label="Xebra home">
           <XebraWordmark />
         </Link>
         <ul className="hidden items-center gap-5 md:flex">
@@ -50,12 +46,11 @@ export function ContentHeader({ current }: { current?: string }) {
         <Link
           href="/#bridge"
           className={cn(
-            "flex h-9 items-center gap-2 rounded-full bg-bone px-4 text-[0.8125rem] font-medium",
-            "text-obsidian shadow-pill transition-colors duration-400 ease-haptic hover:bg-white",
+            "flex h-9 items-center rounded-full bg-bone px-4 text-[0.8125rem] font-medium",
+            "text-obsidian transition-colors duration-400 ease-haptic hover:bg-bone/85",
           )}
         >
-          Open the bridge
-          <ArrowRight className="h-3.5 w-3.5" />
+          Send money
         </Link>
       </nav>
     </header>

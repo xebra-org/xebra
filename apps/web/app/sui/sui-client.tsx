@@ -4,6 +4,10 @@ import { type EvmChainId, XEBRA_FLAT_FEE, formatUsdc6 } from "@xebra/sdk/core";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { CHAIN_NAMES } from "../../components/bridge/chain-glyph";
+import {
+  StellarReceiveLine,
+  useStellarReceiveCheck,
+} from "../../components/bridge/stellar-receive-check";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { cn } from "../../components/ui/cn";
@@ -26,6 +30,7 @@ import {
   sendFailureMessage,
 } from "../../lib/sui-send-check";
 import { claimOnStellar } from "../../lib/sui-stellar/claim-client";
+import { firstTo, useRouteSync } from "../../lib/use-route-sync";
 import { signAndExecuteSui } from "../../lib/wallets/sui";
 import {
   RecoveredNotice,
@@ -112,7 +117,10 @@ export function SuiClient({
         ? `Stellar or ${others.map((id) => CHAIN_NAMES[id]).join(" or ")}`
         : "Stellar or the chain you choose";
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-14 sm:px-5 sm:py-20">
+    <main
+      id="content"
+      className="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-14 sm:px-5 sm:py-20"
+    >
       <header className="px-1">
         <h1 className="text-2xl font-semibold tracking-tight text-bone [text-wrap:balance]">
           {others.length === 0 ? "Send USDC from Sui to Stellar" : "Send USDC from Sui"}
@@ -151,7 +159,14 @@ export function SuiTransfer({
   embedded = false,
   sourcePicker,
   onBusyChange,
+  to: routeTo,
+  onToChange,
+  onOptions,
 }: {
+  /** The To tile's pick on the send screen; the form's own picker is hidden while it is given. */
+  to?: string;
+  onToChange?: (id: string) => void;
+  onOptions?: (ids: readonly string[]) => void;
   maxUsdc: string | null;
   relayerEnabled: boolean;
   /** EVM chains the server lets Sui send to, delivered by Circle's Forwarding Service. */
@@ -168,7 +183,13 @@ export function SuiTransfer({
   const [error, setError] = useState<Problem | null>(null);
   // The wallet reported an error, but the burn was on Sui anyway.
   const [recovered, setRecovered] = useState(false);
-  const [to, setTo] = useState<SuiDestination>("stellar");
+  const [to, setTo] = useState<SuiDestination>(() =>
+    firstTo<SuiDestination>(
+      routeTo,
+      ["stellar", ...evmDestinations, ...(solana ? (["solana"] as const) : [])],
+      "stellar",
+    ),
+  );
   const forwardedKey = [...evmDestinations, ...(solana ? ["solana"] : [])].join(",");
 
   const [digest, setDigest] = useState<string | null>(null);
@@ -222,7 +243,14 @@ export function SuiTransfer({
     /^\d{1,12}(\.\d{1,6})?$/.test(amount.trim()) &&
     Number(amount) > Number(formatUsdc6(XEBRA_FLAT_FEE.deliver));
   const recipientOk = readStellarRecipient(recipient) !== null;
-  const canSend = Boolean(wallet && account) && amountOk && recipientOk && step === "idle";
+  // Can the Stellar account hold USDC? Asked when the address is whole, before any signing.
+  const receive = useStellarReceiveCheck(
+    recipient,
+    to === "stellar",
+    amountOk ? Number(amount) : undefined,
+  );
+  const canSend =
+    Boolean(wallet && account) && amountOk && recipientOk && !receive.blocks && step === "idle";
 
   async function send() {
     if (!wallet || !account) return;
@@ -435,8 +463,20 @@ export function SuiTransfer({
     ...evmDestinations,
     ...(solana ? (["solana"] as const) : []),
   ];
+  useRouteSync<SuiDestination>({
+    to: routeTo,
+    current: to,
+    options: destinations,
+    locked: step !== "idle" || digest !== null,
+    apply: (d) => {
+      setError(null);
+      setTo(d);
+    },
+    onToChange,
+    onOptions,
+  });
   const picker =
-    destinations.length > 1 ? (
+    routeTo === undefined && destinations.length > 1 ? (
       <SuiDestinationPicker
         value={to}
         options={destinations}
@@ -489,6 +529,9 @@ export function SuiTransfer({
           invalid={recipient.trim() !== "" && !recipientOk}
         />
       </Field>
+      <div className="-mt-4">
+        <StellarReceiveLine check={receive.check} />
+      </div>
 
       {error && <ProblemNotice problem={error} />}
 

@@ -23,6 +23,7 @@ import { Notice } from "../ui/notice";
 import { StripeRule } from "../ui/stripe-rule";
 import { useWallets } from "../wallet/wallet-provider";
 import { SuiNameStatus } from "./recipient-panels";
+import { StellarReceiveLine, useStellarReceiveCheck } from "./stellar-receive-check";
 import { useSuiRecipient } from "./use-sui-name";
 
 /**
@@ -103,6 +104,12 @@ export function EvmStellarPanel({
       : readStellarRecipient(recipient) !== null;
   const amountOk = /^\d{1,12}(\.\d{1,6})?$/.test(amount.trim()) && Number(amount) > 0;
   const busy = step !== null || sent !== null;
+  // Into Stellar: can the account hold USDC? Asked when the address is whole, before any signing.
+  const receive = useStellarReceiveCheck(
+    recipient,
+    !to && !sui,
+    amountOk ? Number(amount) : undefined,
+  );
 
   useEffect(() => {
     onBusyChange?.(busy);
@@ -327,7 +334,7 @@ export function EvmStellarPanel({
     );
   }
 
-  const canSend = amountOk && recipientOk && quote !== null && step === null;
+  const canSend = amountOk && recipientOk && quote !== null && step === null && !receive.blocks;
   return (
     <div className="mt-6 flex flex-col gap-6">
       <Field
@@ -380,6 +387,8 @@ export function EvmStellarPanel({
           disabled={busy}
         />
       </Field>
+
+      {!to && !sui && <StellarReceiveLine check={receive.check} />}
 
       <SuiNameStatus sui={suiName} />
       {suiName.name && recipientOk && (

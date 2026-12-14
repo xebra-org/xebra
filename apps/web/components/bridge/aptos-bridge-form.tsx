@@ -34,6 +34,7 @@ import {
   stellarRecipientHint,
 } from "../../lib/stellar-recipient";
 import { claimOnStellar } from "../../lib/sui-stellar/claim-client";
+import { firstTo, useRouteSync } from "../../lib/use-route-sync";
 import { fromClassified } from "../../lib/user-error";
 import {
   type ClassifiedError,
@@ -58,6 +59,7 @@ import { CHAIN_NAMES } from "./chain-glyph";
 import { ChainPicker, PickerLabel } from "./chain-picker";
 import { EvmQuotePanel } from "./evm-quote-panel";
 import { CopyButton, SubmittedNotice } from "./receipt";
+import { StellarReceiveLine, useStellarReceiveCheck } from "./stellar-receive-check";
 
 /**
  * A transfer that starts on Aptos: burn native USDC with Circle's CCTP script, signed in the
@@ -182,7 +184,14 @@ export function AptosBridgeForm({
   source,
   sourcePicker,
   onBusyChange,
+  to: routeTo,
+  onToChange,
+  onOptions,
 }: {
+  /** The To tile's pick on the send screen; the form's own picker is hidden while it is given. */
+  to?: string;
+  onToChange?: (id: string) => void;
+  onOptions?: (ids: readonly string[]) => void;
   source: AptosSource;
   sourcePicker?: React.ReactNode;
   onBusyChange?: (busy: boolean) => void;
@@ -191,7 +200,9 @@ export function AptosBridgeForm({
   const aptos = connections.aptos ?? null;
   const stellarAddress = connections.stellar?.address ?? null;
 
-  const [to, setTo] = useState<AptosDestination>(source.destinations[0] ?? "stellar");
+  const [to, setTo] = useState<AptosDestination>(() =>
+    firstTo(routeTo, source.destinations, source.destinations[0] ?? "stellar"),
+  );
   const [amount, setAmount] = useState("");
   const [recipient, setRecipient] = useState("");
   const [step, setStep] = useState<"idle" | "preparing" | "signing">("idle");
@@ -298,7 +309,14 @@ export function AptosBridgeForm({
       : null;
 
   const priced = toStellar ? units !== null : plan?.ok === true && !routeDown;
+  // Into Stellar: can the account hold USDC? Asked when the address is whole, before any signing.
+  const receive = useStellarReceiveCheck(
+    recipient,
+    toStellar,
+    units !== null ? Number(units) / 1e6 : undefined,
+  );
   const canSend =
+    !receive.blocks &&
     Boolean(aptos) &&
     units !== null &&
     !overCap &&
@@ -415,6 +433,23 @@ export function AptosBridgeForm({
   }, [aptos, units, amount, to, recipient, plan, opensAccount, healthKey]);
 
   const busy = step !== "idle" || sent !== null;
+  const pickTo = (id: AptosDestination) => {
+    setError(null);
+    // An address for one kind of chain is never right for another.
+    const kind = (d: AptosDestination) => (d === "solana" || d === "stellar" ? d : "evm");
+    if (kind(id) !== kind(to)) setRecipient("");
+    setTo(id);
+  };
+  useRouteSync<AptosDestination>({
+    to: routeTo,
+    current: to,
+    options: source.destinations,
+    locked: busy,
+    apply: pickTo,
+    onToChange,
+    onOptions,
+  });
+
   useEffect(() => {
     onBusyChange?.(busy);
   }, [busy, onBusyChange]);
@@ -473,7 +508,7 @@ export function AptosBridgeForm({
           </Notice>
         )}
 
-        {source.destinations.length > 1 && (
+        {routeTo === undefined && source.destinations.length > 1 && (
           <div>
             <PickerLabel>Send to</PickerLabel>
             <ChainPicker<AptosDestination>
@@ -481,14 +516,7 @@ export function AptosBridgeForm({
               name="aptos-destination"
               options={source.destinations.map((id) => ({ id, name: nameOf(id) }))}
               value={to}
-              onChange={(id) => {
-                setError(null);
-                // An address for one kind of chain is never right for another.
-                const kind = (d: AptosDestination) =>
-                  d === "solana" || d === "stellar" ? d : "evm";
-                if (kind(id) !== kind(to)) setRecipient("");
-                setTo(id);
-              }}
+              onChange={pickTo}
               disabled={step !== "idle"}
             />
           </div>
@@ -555,6 +583,11 @@ export function AptosBridgeForm({
             invalid={recipientCheck.error !== null}
           />
         </Field>
+        {toStellar && (
+          <div className="-mt-4">
+            <StellarReceiveLine check={receive.check} />
+          </div>
+        )}
 
         {toStellar
           ? units !== null && (

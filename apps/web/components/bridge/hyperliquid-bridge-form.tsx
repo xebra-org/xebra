@@ -23,6 +23,7 @@ import {
 } from "../../lib/hyperliquid/client";
 import { nextPollDelay, shouldShowPollNotice } from "../../lib/poll-backoff";
 import { routeDestination } from "../../lib/route-destination";
+import { firstTo, useRouteSync } from "../../lib/use-route-sync";
 import { type UserError, fromClassified, messageError } from "../../lib/user-error";
 import { classifyWalletError } from "../../lib/wallet-error";
 import { parseChainId } from "../../lib/wallets/evm";
@@ -107,7 +108,14 @@ export function HyperliquidBridgeForm({
   config,
   sourcePicker,
   onBusyChange,
+  to: routeTo,
+  onToChange,
+  onOptions,
 }: {
+  /** The To tile's pick on the send screen; the form's own picker is hidden while it is given. */
+  to?: string;
+  onToChange?: (id: string) => void;
+  onOptions?: (ids: readonly string[]) => void;
   config: HyperliquidSourceConfig;
   sourcePicker?: React.ReactNode;
   onBusyChange?: (busy: boolean) => void;
@@ -117,9 +125,13 @@ export function HyperliquidBridgeForm({
   const address = wallet?.address ?? null;
   const provider = wallet?.provider ?? null;
 
-  const [to, setTo] = useState<HyperliquidDestination>(
-    // Solana first: the chain Hyperliquid's own button cannot send USDC to that people ask for most.
-    config.destinations.includes("solana") ? "solana" : (config.destinations[0] ?? "arc"),
+  const [to, setTo] = useState<HyperliquidDestination>(() =>
+    firstTo(
+      routeTo,
+      config.destinations,
+      // Solana first: the chain Hyperliquid's own button cannot send USDC to that people ask for most.
+      config.destinations.includes("solana") ? "solana" : (config.destinations[0] ?? "arc"),
+    ),
   );
   const [amount, setAmount] = useState("");
   const [recipient, setRecipient] = useState("");
@@ -342,6 +354,22 @@ export function HyperliquidBridgeForm({
   }, [provider, address, amountUnits, current, wallet, to, amount, recipient]);
 
   const busy = step !== "idle" || sent !== null;
+  const pickTo = (id: HyperliquidDestination) => {
+    setError(null);
+    // An address for one kind of chain is never right for another.
+    if ((id === "solana") !== (to === "solana")) setRecipient("");
+    setTo(id);
+  };
+  useRouteSync<HyperliquidDestination>({
+    to: routeTo,
+    current: to,
+    options: config.destinations,
+    locked: busy,
+    apply: pickTo,
+    onToChange,
+    onOptions,
+  });
+
   useEffect(() => {
     onBusyChange?.(busy);
   }, [busy, onBusyChange]);
@@ -409,20 +437,19 @@ export function HyperliquidBridgeForm({
         )}
 
         <div>
-          <PickerLabel>Send to</PickerLabel>
-          <ChainPicker<HyperliquidDestination>
-            legend="Destination chain"
-            name="hyperliquid-destination"
-            options={config.destinations.map((id) => ({ id, name: nameOf(id) }))}
-            value={to}
-            onChange={(id) => {
-              setError(null);
-              // An address for one kind of chain is never right for another.
-              if ((id === "solana") !== (to === "solana")) setRecipient("");
-              setTo(id);
-            }}
-            disabled={step !== "idle"}
-          />
+          {routeTo === undefined && (
+            <>
+              <PickerLabel>Send to</PickerLabel>
+              <ChainPicker<HyperliquidDestination>
+                legend="Destination chain"
+                name="hyperliquid-destination"
+                options={config.destinations.map((id) => ({ id, name: nameOf(id) }))}
+                value={to}
+                onChange={pickTo}
+                disabled={step !== "idle"}
+              />
+            </>
+          )}
           <p className="mt-3 max-w-[60ch] text-xs leading-relaxed text-bone/35">
             Sending to Stellar? Not straight from Hyperliquid yet: USDC sent there this way would be
             stuck for good. Withdraw to Base, then send from Base to Stellar here.

@@ -491,7 +491,10 @@ export function NearIntentsClient() {
     Number(direct.amountOut ?? 0) >= Number(via.amountOut ?? 0);
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-14 sm:px-5 sm:py-20">
+    <main
+      id="content"
+      className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-14 sm:px-5 sm:py-20"
+    >
       <header className="max-w-2xl px-1">
         <h1 className="text-2xl font-semibold tracking-tight text-bone [text-wrap:balance] sm:text-3xl">
           USDC into NEAR Intents, from chains it does not reach

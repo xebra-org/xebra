@@ -41,6 +41,7 @@ import { type RecipientResolution, resolveRecipient } from "../../lib/solana-rec
 import { relayToSui, suiRelayAvailable } from "../../lib/stellar-sui-relay";
 import { recallStellarTransfer, rememberStellarTransfer } from "../../lib/stellar-transfer";
 import { useLastActivity, usePageVisible } from "../../lib/use-page-visible";
+import { firstTo, useRouteSync } from "../../lib/use-route-sync";
 import {
   type ErrorContext,
   type UserError,
@@ -432,7 +433,14 @@ export function StellarBridgeForm({
   sourcePicker,
   onBusyChange,
   prefill,
+  to,
+  onToChange,
+  onOptions,
 }: {
+  /** The To tile's pick on the send screen; the form's own picker is hidden while it is given. */
+  to?: string;
+  onToChange?: (id: string) => void;
+  onOptions?: (ids: readonly string[]) => void;
   /** The "Send from" control, owned by the screen because it chooses which form this is. */
   sourcePicker?: React.ReactNode;
   /** True while a transfer is being signed or its receipt is on show. */
@@ -449,7 +457,18 @@ export function StellarBridgeForm({
   // today's delivery fees (see `routeMinimum` below), so a first transfer can still be small.
   const [amountInput, setAmountInput] = useState("5");
   const [destination, setDestination] = useState("");
-  const [destId, setDestId] = useState<DestinationId>("solana");
+  const [destId, setDestId] = useState<DestinationId>(() =>
+    firstTo<DestinationId>(
+      to,
+      [
+        "solana",
+        ...(env.arcEnabled ? (["arc"] as const) : []),
+        ...env.stellarSendsTo,
+        ...(env.stellarToSui ? (["sui"] as const) : []),
+      ] as DestinationId[],
+      "solana",
+    ),
+  );
   // Every destination the wrapper has committed, with its switches and caps. `undefined` while the
   // first read is out; `null` when it could not be read.
   const [domains, setDomains] = useState<Map<number, DomainForwardConfig> | null | undefined>(
@@ -461,7 +480,9 @@ export function StellarBridgeForm({
   // Xebra's Sui relayer: whether this deployment runs it, whether the person ticked the box, and
   // whether the transfer on the receipt was sent with it.
   const [suiRelayOffered, setSuiRelayOffered] = useState(false);
-  const [paySuiGas, setPaySuiGas] = useState(false);
+  // On by default: Xebra pays the Sui gas unless the person unticks it (owner, 2026-12-14: people
+  // who did not see the box should not be left to claim it themselves).
+  const [paySuiGas, setPaySuiGas] = useState(true);
   const [sentRelayed, setSentRelayed] = useState(false);
   const [quote, setQuote] = useState<BridgeQuote | null>(null);
   const [quoting, setQuoting] = useState(false);
@@ -1120,6 +1141,18 @@ export function StellarBridgeForm({
     setBurnReceipt((prev) => (prev?.kind === "failed" || prev?.kind === "not-sent" ? null : prev));
   }
 
+  useRouteSync<DestinationId>({
+    to,
+    current: destId,
+    options: destinations.map((d) => d.id),
+    // Only once the contract was read: a failed read must not shrink the To list to one chain.
+    ready: domains instanceof Map,
+    locked: busy,
+    apply: chooseDestination,
+    onToChange,
+    onOptions,
+  });
+
   const connect = useCallback(
     () => openWallets(["stellar", "solana", "evm", "sui"]),
     [openWallets],
@@ -1632,27 +1665,32 @@ export function StellarBridgeForm({
         Bridge USDC from Stellar to {dest.name}
       </h2>
 
-      <div className="px-5 py-5 sm:px-6">
-        <RouteTrack
-          from="stellar"
-          to={destId}
-          active={submitting}
-          fromDetail={
-            spendFrom ? (
-              <span className="tabular font-mono">
-                {spendFrom.slice(0, 4)}…{spendFrom.slice(-4)}
-              </span>
-            ) : address ? (
-              "No spending address yet"
-            ) : (
-              "No wallet connected"
-            )
-          }
-          toDetail={destinationCheck.ok ? "Address checks out" : "Native USDC"}
-        />
-      </div>
+      {/* The From and To tiles show the route when the send screen gives them. */}
+      {to === undefined && (
+        <>
+          <div className="px-5 py-5 sm:px-6">
+            <RouteTrack
+              from="stellar"
+              to={destId}
+              active={submitting}
+              fromDetail={
+                spendFrom ? (
+                  <span className="tabular font-mono">
+                    {spendFrom.slice(0, 4)}…{spendFrom.slice(-4)}
+                  </span>
+                ) : address ? (
+                  "No spending address yet"
+                ) : (
+                  "No wallet connected"
+                )
+              }
+              toDetail={destinationCheck.ok ? "Address checks out" : "Native USDC"}
+            />
+          </div>
 
-      <StripeRule />
+          <StripeRule />
+        </>
+      )}
 
       <div className="px-5 py-6 sm:px-6">
         {sourcePicker}
@@ -1718,13 +1756,13 @@ export function StellarBridgeForm({
               aria-describedby={amountProblem ? "amount-error" : undefined}
               className="tabular h-16 pr-24 text-[1.75rem] font-medium tracking-[-0.02em]"
             />
-            <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-[0.8125rem] font-medium tracking-[0.02em] text-bone/35">
+            <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-[0.8125rem] font-medium tracking-[0.02em] text-ink2">
               USDC
             </span>
           </div>
         </Field>
 
-        {destinations.length > 1 && (
+        {to === undefined && destinations.length > 1 && (
           <div className="mt-6">
             <PickerLabel>Send to</PickerLabel>
             <ChainPicker
