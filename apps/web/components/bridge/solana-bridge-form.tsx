@@ -19,6 +19,7 @@ import {
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Attest, type Delivery, Progress } from "../../app/sui/sui-client";
+import { ForwardedProgress, feeRows } from "../../app/sui/sui-evm";
 import { type DeliveryView, getDelivery, getRouteHealth } from "../../lib/circle-status";
 import { reportError } from "../../lib/format-error";
 import { linkFields } from "../../lib/link-prefill";
@@ -39,19 +40,20 @@ import { claimOnStellar } from "../../lib/sui-stellar/claim-client";
 import { firstTo, useRouteSync } from "../../lib/use-route-sync";
 import { fromClassified } from "../../lib/user-error";
 import { type ClassifiedError, classifyWalletError } from "../../lib/wallet-error";
-import { Button } from "../ui/button";
-import { DataRow } from "../ui/data-row";
 import { ErrorNotice } from "../ui/error-notice";
-import { Field, Input } from "../ui/field";
-import { InsetTray } from "../ui/glass-card";
-import { ArrowRight } from "../ui/icons";
 import { Notice } from "../ui/notice";
-import { StripeRule } from "../ui/stripe-rule";
 import { useWallets } from "../wallet/wallet-provider";
 import type { Chain } from "./chain-glyph";
 import { ChainPicker, PickerLabel } from "./chain-picker";
-import { EvmQuotePanel } from "./evm-quote-panel";
-import { CopyButton, SubmittedNotice } from "./receipt";
+import {
+  AddressField,
+  AmountField,
+  CoinLogo,
+  ReviewScreen,
+  SendBody,
+  SendCta,
+  TheyGet,
+} from "./send-ui";
 import { StellarReceiveLine, useStellarReceiveCheck } from "./stellar-receive-check";
 
 /**
@@ -129,7 +131,6 @@ function parseAmount(input: string): bigint | null {
   return v > 0n ? v : null;
 }
 
-const short = (s: string) => `${s.slice(0, 6)}...${s.slice(-4)}`;
 const solscan = (sig: string) => `https://solscan.io/tx/${sig}`;
 const nameOf = (d: SolanaDestination) => (d === "stellar" ? "Stellar" : EVM_CHAINS[d].name);
 
@@ -187,7 +188,7 @@ export function SolanaBridgeForm({
   /** What a link asked to have filled in. Applied once; never submits. */
   prefill?: DeepLink | null;
 }) {
-  const { connections, stellarKit, open: openWallets, disconnect, sendSolana } = useWallets();
+  const { connections, stellarKit, open: openWallets, sendSolana } = useWallets();
   const solana = connections.solana ?? null;
   const stellarAddress = connections.stellar?.address ?? null;
 
@@ -202,6 +203,7 @@ export function SolanaBridgeForm({
   const [recipient, setRecipient] = useState("");
   const [step, setStep] = useState<"idle" | "preparing" | "signing" | "confirming">("idle");
   const [error, setError] = useState<ClassifiedError | null>(null);
+  const [reviewing, setReviewing] = useState(false);
   const [health, setHealth] = useState<CircleHealth | null>(null);
 
   // A burn on screen: its signature, where it went, when.
@@ -526,6 +528,7 @@ export function SolanaBridgeForm({
 
   function startOver() {
     remember(null);
+    setReviewing(false);
     setSaved(true);
     completing.current = false;
     setSent(null);
@@ -565,28 +568,46 @@ export function SolanaBridgeForm({
     </h2>
   );
 
+  // What the person sees they get, from the same figures the burn is built from.
+  const stellarFee = units !== null ? flatFeeFor(STELLAR_CCTP_DOMAIN, units) : null;
+  const gets =
+    to === "stellar"
+      ? units !== null && stellarFee !== null && amountError === null
+        ? formatUsdc6(units > stellarFee ? units - stellarFee : 0n)
+        : null
+      : plan?.ok && !routeDown
+        ? formatUsdc6(plan.received)
+        : null;
+  const figures = {
+    got: gets,
+    paid: units !== null ? formatUsdc6(units) : null,
+    fees:
+      to === "stellar"
+        ? stellarFee !== null
+          ? formatUsdc6(stellarFee)
+          : null
+        : plan?.ok
+          ? formatUsdc6(plan.fee)
+          : null,
+  };
+
   if (sent) {
     if (sent.to === "stellar") {
       return (
         <>
           {heading}
-          <div className="px-5 py-6 sm:px-6">
-            {sourcePicker}
-            {pollError && (
-              <div className="mb-5">
-                <Notice tone="info" title="We can't reach the status service right now">
-                  Your transfer is safe on chain; this page keeps trying.
-                </Notice>
-              </div>
-            )}
+          <SendBody>
             <Progress
               digest={sent.tx}
+              from="solana"
               sourceName="Solana"
               burnUrl={solscan(sent.tx)}
               attest={attest}
               delivery={stellarDelivery}
               relayerEnabled={config.relayer}
               recipient={recipientSeen}
+              address={recipient.trim()}
+              figures={figures}
               stellarAddress={stellarAddress}
               claiming={claiming}
               claimError={claimError}
@@ -594,8 +615,19 @@ export function SolanaBridgeForm({
               onConnectStellar={() => openWallets(["stellar"])}
               onRetry={() => setStellarDelivery({ kind: "idle" })}
               onReset={startOver}
+              notices={
+                pollError ? (
+                  <Notice
+                    tone="info"
+                    title="We can't reach the status service right now"
+                    className="mt-3"
+                  >
+                    Your transfer is safe on chain; this page keeps trying.
+                  </Notice>
+                ) : null
+              }
             />
-          </div>
+          </SendBody>
         </>
       );
     }
@@ -610,48 +642,27 @@ export function SolanaBridgeForm({
     return (
       <>
         {heading}
-        <div className="px-5 py-6 sm:px-6">
-          {sourcePicker}
-          <div className="flex flex-col gap-5">
-            <SubmittedNotice
-              txHash={sent.tx}
-              delivery={shown}
-              destination={{
-                name: evm.name,
-                explorerTxUrl: (hash) => explorerTxUrl(evm, hash),
-                claimCost: evm.claimCost,
-              }}
-              route={{
-                eta: "This usually takes a minute or two.",
-                burnUrl: solscan(sent.tx),
-                claimHref: `/claim?tx=${encodeURIComponent(sent.tx)}&src=${SOLANA_DOMAIN}`,
-              }}
-            />
-            <div className="flex items-center justify-between gap-3">
-              {!finished &&
-                (saved ? (
-                  <p className="max-w-[18rem] text-xs leading-relaxed text-bone/35">
-                    Safe to close this tab. Come back on the same browser and it picks up where it
-                    left off.
-                  </p>
-                ) : (
-                  <p className="max-w-[20rem] text-xs leading-relaxed text-bone/45">
-                    This browser could not save your transfer. Keep this hash to find it again:{" "}
-                    <span className="tabular font-mono text-bone/70">{short(sent.tx)}</span>{" "}
-                    <CopyButton value={sent.tx} label="transaction hash" />
-                  </p>
-                ))}
-              <Button
-                variant={finished ? "primary" : "quiet"}
-                size="sm"
-                onClick={startOver}
-                className={finished ? "ml-auto" : ""}
-              >
-                {finished ? "Send another" : "Start over"}
-              </Button>
-            </div>
-          </div>
-        </div>
+        <SendBody>
+          <ForwardedProgress
+            from="solana"
+            sourceName="Solana"
+            tx={sent.tx}
+            burnUrl={solscan(sent.tx)}
+            delivery={shown}
+            destination={{
+              id: sent.to,
+              name: evm.name,
+              explorerTxUrl: (hash) => explorerTxUrl(evm, hash),
+              claimCost: evm.claimCost,
+            }}
+            claimHref={`/claim?tx=${encodeURIComponent(sent.tx)}&src=${SOLANA_DOMAIN}`}
+            eta="This usually takes a minute or two."
+            address={recipient.trim()}
+            figures={figures}
+            saved={saved}
+            onReset={startOver}
+          />
+        </SendBody>
       </>
     );
   }
@@ -663,175 +674,172 @@ export function SolanaBridgeForm({
         ? "Confirm in your wallet"
         : step === "confirming"
           ? "Waiting for Solana"
-          : "Burn on Solana";
+          : `Pay ${units !== null ? formatUsdc6(units) : amount.trim()} USDC`;
+
+  const errorNotice = error && (
+    <ErrorNotice
+      error={fromClassified(error, { wallet: solana?.walletName, chain: "Solana" })}
+      className="mt-5"
+    />
+  );
+
+  if (reviewing) {
+    return (
+      <>
+        {heading}
+        <SendBody>
+          <ReviewScreen
+            from="solana"
+            to={to}
+            address={recipient.trim()}
+            rows={
+              to === "stellar"
+                ? units !== null && stellarFee !== null
+                  ? [
+                      {
+                        label: "You pay",
+                        value: (
+                          <>
+                            <CoinLogo /> {formatUsdc6(units)} USDC
+                          </>
+                        ),
+                      },
+                      { label: "Xebra fee", value: `− ${formatUsdc6(stellarFee)} USDC` },
+                      { label: "Delivery fee", value: "None into Stellar" },
+                    ]
+                  : []
+                : plan?.ok && units !== null
+                  ? feeRows(units, plan)
+                  : []
+            }
+            receive={{ amount: gets }}
+            after={[
+              { label: "Network fee", value: `${SOL_COST}, in your wallet`, wrap: true },
+              to === "stellar"
+                ? {
+                    label: "On Stellar",
+                    value: config.relayer
+                      ? "Xebra finishes it for them"
+                      : "You finish it from a Stellar wallet, for a few hundredths of an XLM",
+                    wrap: true,
+                  }
+                : {
+                    label: `On ${nameOf(to)}`,
+                    value: `Circle delivers it. They need no ${chain?.nativeCurrency.symbol ?? "gas"}`,
+                    wrap: true,
+                  },
+              ...(to === "stellar" ? [] : [{ label: "Arrives in", value: "A minute or two" }]),
+            ]}
+            result={
+              quoteError
+                ? { tone: "no", title: "Could not price this transfer", text: quoteError }
+                : priced
+                  ? {
+                      tone: "info",
+                      title: "Ready to send",
+                      text:
+                        to === "stellar"
+                          ? config.relayer
+                            ? "Circle confirms it, then Xebra finishes it on Stellar."
+                            : "Circle confirms it, then you finish it on Stellar."
+                          : `Circle moves it to ${nameOf(to)}.`,
+                    }
+                  : undefined
+            }
+            payLabel={label}
+            onPay={send}
+            onBack={() => setReviewing(false)}
+            busy={step !== "idle"}
+            payDisabled={!canSend}
+          >
+            {errorNotice}
+          </ReviewScreen>
+        </SendBody>
+      </>
+    );
+  }
 
   return (
     <>
       {heading}
-      <div className="px-5 py-6 sm:px-6">
+      <SendBody>
         {sourcePicker}
-        <Notice tone="info" title="Fees from Solana" className="mb-6">
-          Xebra takes 0.01 USDC plus 0.01% of the amount, paid in the same transaction.{" "}
-          {to === "stellar"
-            ? "Circle charges nothing to Stellar."
-            : "You also pay Circle's delivery fee, shown below."}{" "}
-          Your wallet also pays Solana&rsquo;s own costs, {SOL_COST}. Check the recipient twice: a
-          burn cannot be undone.
-        </Notice>
 
-        <div className="flex flex-col gap-6">
-          {solana ? (
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-eyebrow font-medium uppercase text-bone/40">Solana wallet</p>
-                <p className="mt-1.5 text-sm text-bone/85">
-                  {solana.walletName}{" "}
-                  <span className="font-mono text-xs text-bone/50">{short(solana.address)}</span>
-                </p>
-              </div>
-              <Button
-                variant="quiet"
-                size="sm"
-                onClick={() => void disconnect("solana")}
-                disabled={step !== "idle"}
-              >
-                Disconnect
-              </Button>
-            </div>
+        {routeTo === undefined && destinations.length > 1 && (
+          <div className="field">
+            <PickerLabel>Send to</PickerLabel>
+            <ChainPicker<Chain>
+              legend="Destination chain"
+              name="solana-destination-chain"
+              options={destinations.map((id) => ({ id, name: nameOf(id) }))}
+              value={to}
+              onChange={(id) => pickTo(id as SolanaDestination)}
+              disabled={step !== "idle"}
+            />
+          </div>
+        )}
+
+        <AmountField
+          id="solana-amount"
+          hint={config.maxUsdc !== null ? `Up to ${config.maxUsdc} USDC per transfer.` : undefined}
+          value={amount}
+          onChange={(v) => {
+            setAmount(v);
+            setError(null);
+          }}
+          error={amountError ?? undefined}
+        />
+
+        <AddressField
+          id="solana-recipient"
+          label={`Their ${nameOf(to)} address`}
+          value={recipient}
+          onChange={(v) => {
+            setRecipient(v);
+            setError(null);
+          }}
+          placeholder={to === "stellar" ? STELLAR_RECIPIENT_PLACEHOLDER : "0x…"}
+          invalid={recipientError !== null}
+          describedBy={recipientError !== null ? "solana-recipient-error" : undefined}
+          disabled={step !== "idle"}
+        >
+          {recipientError !== null ? (
+            <p className="err" id="solana-recipient-error" role="alert">
+              {recipientError}
+            </p>
           ) : (
-            <Button variant="secondary" onClick={() => openWallets(["solana"])}>
-              Connect a Solana wallet
-            </Button>
+            to === "stellar" &&
+            readStellarRecipient(recipient)?.muxed && (
+              <p className="hint">{stellarRecipientHint(recipient)}</p>
+            )
           )}
+          {to === "stellar" && <StellarReceiveLine check={receive.check} />}
+        </AddressField>
 
-          {routeTo === undefined && destinations.length > 1 && (
-            <div>
-              <PickerLabel>Send to</PickerLabel>
-              <ChainPicker<Chain>
-                legend="Destination chain"
-                name="solana-destination-chain"
-                options={destinations.map((id) => ({ id, name: nameOf(id) }))}
-                value={to}
-                onChange={(id) => pickTo(id as SolanaDestination)}
-                disabled={step !== "idle"}
-              />
-            </div>
-          )}
+        <TheyGet
+          value={gets}
+          pending={
+            units === null || amountError !== null || quoteError !== null || to === "stellar"
+              ? "—"
+              : "…"
+          }
+          htmlFor="solana-amount"
+        />
 
-          <Field
-            id="solana-amount"
-            label="Amount"
-            hint={
-              config.maxUsdc !== null
-                ? `USDC on Solana. Up to ${config.maxUsdc} per transfer.`
-                : "USDC on Solana."
-            }
-            error={amountError}
-            trailing={<span className="text-xs text-bone/35">USDC</span>}
-          >
-            <Input
-              id="solana-amount"
-              inputMode="decimal"
-              autoComplete="off"
-              spellCheck={false}
-              value={amount}
-              onChange={(e) => {
-                setAmount(e.target.value);
-                setError(null);
-              }}
-              placeholder="0.00"
-              className="tabular h-12 text-base"
-              invalid={amountError !== null}
-            />
-          </Field>
+        {quoteError && (
+          <Notice tone="alarm" title="Could not price this transfer" className="mb-5">
+            {quoteError}
+          </Notice>
+        )}
+        {errorNotice}
 
-          <Field
-            id="solana-recipient"
-            label={`${nameOf(to)} address`}
-            hint={
-              to === "stellar"
-                ? stellarRecipientHint(recipient)
-                : `The wallet that receives USDC on ${nameOf(to)}. Circle delivers it; you need no ${chain?.nativeCurrency.symbol ?? "gas"}.`
-            }
-            error={recipientError}
-          >
-            <Input
-              id="solana-recipient"
-              autoComplete="off"
-              spellCheck={false}
-              value={recipient}
-              onChange={(e) => {
-                setRecipient(e.target.value);
-                setError(null);
-              }}
-              placeholder={to === "stellar" ? STELLAR_RECIPIENT_PLACEHOLDER : "0x…"}
-              className="h-12 font-mono text-xs"
-              invalid={recipientError !== null}
-            />
-          </Field>
-          {to === "stellar" && (
-            <div className="-mt-4">
-              <StellarReceiveLine check={receive.check} />
-            </div>
-          )}
-
-          {chain && (units !== null || quoteError) && (
-            <div className="-mt-6">
-              <EvmQuotePanel
-                amount={units}
-                plan={plan}
-                error={quoteError}
-                sourceName="Solana"
-                destinationName={chain.name}
-              />
-            </div>
-          )}
-
-          {to === "stellar" && units !== null && amountError === null && (
-            <InsetTray>
-              <dl className="tabular space-y-3">
-                <DataRow label="Amount" value={`${formatUsdc6(units)} USDC`} />
-                <DataRow
-                  label="Delivery"
-                  value="0 USDC"
-                  hint={
-                    config.relayer
-                      ? "Circle attests the burn and Xebra completes the mint on Stellar."
-                      : "Circle attests the burn; you complete the mint from a Stellar wallet for a few hundredths of an XLM."
-                  }
-                />
-                <DataRow
-                  label="Xebra fee"
-                  value={`−${formatUsdc6(flatFeeFor(STELLAR_CCTP_DOMAIN, units))} USDC`}
-                />
-                <div className="pt-3">
-                  <StripeRule className="mb-3 opacity-50" />
-                  <DataRow
-                    label="Recipient gets"
-                    value={`${formatUsdc6(units > flatFeeFor(STELLAR_CCTP_DOMAIN, units) ? units - flatFeeFor(STELLAR_CCTP_DOMAIN, units) : 0n)} USDC`}
-                    emphasis
-                  />
-                </div>
-              </dl>
-            </InsetTray>
-          )}
-
-          {error && (
-            <ErrorNotice
-              error={fromClassified(error, { wallet: solana?.walletName, chain: "Solana" })}
-            />
-          )}
-
-          <Button
-            size="lg"
-            disabled={!canSend}
-            onClick={send}
-            trailing={<ArrowRight className="h-4 w-4" />}
-          >
-            {label}
-          </Button>
-        </div>
-      </div>
+        <SendCta
+          disabled={solana !== null && !canSend}
+          onClick={solana ? () => setReviewing(true) : () => openWallets(["solana"])}
+        >
+          {solana ? "Continue" : "Connect wallet to continue"}
+        </SendCta>
+      </SendBody>
     </>
   );
 }

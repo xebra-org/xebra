@@ -11,6 +11,7 @@ import {
 } from "@xebra/sdk/core";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { SentFigures } from "../../app/sui/sui-evm";
 import { reportError } from "../../lib/format-error";
 import {
   type RememberedWithdrawal,
@@ -28,19 +29,24 @@ import { type UserError, fromClassified, messageError } from "../../lib/user-err
 import { classifyWalletError } from "../../lib/wallet-error";
 import { parseChainId } from "../../lib/wallets/evm";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
-import { DataRow } from "../ui/data-row";
 import { ErrorNotice } from "../ui/error-notice";
-import { Field, Input } from "../ui/field";
-import { InsetTray } from "../ui/glass-card";
-import { ArrowRight, ArrowUpRight, Check } from "../ui/icons";
 import { Notice } from "../ui/notice";
-import { Skeleton } from "../ui/skeleton";
-import { StripeRule } from "../ui/stripe-rule";
 import { useWallets } from "../wallet/wallet-provider";
 import { CHAIN_NAMES } from "./chain-glyph";
 import { ChainPicker, PickerLabel } from "./chain-picker";
 import { CopyButton } from "./receipt";
+import {
+  AddressField,
+  AmountField,
+  CoinLogo,
+  DonePass,
+  MovingScreen,
+  ReviewScreen,
+  SendBody,
+  SendCta,
+  TheyGet,
+  today,
+} from "./send-ui";
 
 /**
  * A withdrawal from Hyperliquid (HyperCore), straight to another chain through Circle.
@@ -142,6 +148,7 @@ export function HyperliquidBridgeForm({
   const [sent, setSent] = useState<RememberedWithdrawal | null>(null);
   const [saved, setSaved] = useState(true);
   const [unheard, setUnheard] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
 
   useEffect(() => {
     const r = recallHyperliquidTransfer();
@@ -376,6 +383,7 @@ export function HyperliquidBridgeForm({
 
   function startOver() {
     rememberHyperliquidTransfer(null);
+    setReviewing(false);
     setSent(null);
     setSaved(true);
     setUnheard(false);
@@ -383,32 +391,35 @@ export function HyperliquidBridgeForm({
     setAmount("");
   }
 
-  const count = config.destinations.length;
-  const intro = (
-    <Notice tone="info" title={`Out of Hyperliquid, straight to ${count} chains`} className="mb-6">
-      <p className="max-w-[60ch] text-pretty">
-        Solana, Arc, Avalanche, OP Mainnet, Monad and the rest, in Circle&rsquo;s own USDC.
-        Hyperliquid&rsquo;s Withdraw button only reaches Arbitrum, Base, Ethereum and Polygon. Two
-        gas-free signatures, no bridge in between.
-      </p>
-      <p className="mt-2 text-bone/45">
-        New route on mainnet
-        {config.maxUsdc !== null ? `, up to ${config.maxUsdc} USDC per withdrawal` : ""}. Check the
-        recipient twice: Circle mints only to the address you enter.
-      </p>
-    </Notice>
-  );
+  const q = current?.value ?? null;
+  const figures: SentFigures = {
+    got: q?.recipientGets ?? null,
+    paid: q?.amount ?? null,
+    fees: q?.fees.total ?? null,
+  };
 
   let body: React.ReactNode;
   if (!config.available) {
     body = (
-      <Notice tone="info" title="Withdrawals from Hyperliquid are not open yet">
-        {config.reason ?? "This route is switched off for now."} Your USDC stays on Hyperliquid
-        until you move it.
-      </Notice>
+      <>
+        {sourcePicker}
+        <Notice tone="info" title="Withdrawals from Hyperliquid are not open yet">
+          {config.reason ?? "This route is switched off for now."} Your USDC stays on Hyperliquid
+          until you move it.
+        </Notice>
+      </>
     );
   } else if (sent) {
-    body = <Tracking sent={sent} saved={saved} unheard={unheard} onReset={startOver} />;
+    body = (
+      <Tracking
+        sent={sent}
+        saved={saved}
+        unheard={unheard}
+        address={recipient.trim()}
+        figures={figures}
+        onReset={startOver}
+      />
+    );
   } else {
     const label =
       step === "preparing"
@@ -419,117 +430,151 @@ export function HyperliquidBridgeForm({
             ? "Sign Xebra's fee (2 of 2)"
             : step === "sending"
               ? "Sending to Hyperliquid"
-              : "Withdraw from Hyperliquid";
-    body = (
-      <div className="flex flex-col gap-6">
-        {address ? (
-          <BalanceLine address={address} balances={balances} />
-        ) : (
-          <Notice tone="info" title="Connect the wallet you trade with on Hyperliquid">
-            MetaMask, Rabby or any EVM wallet. It signs two messages; nothing is paid in gas. An API
-            or agent wallet cannot withdraw: use your main one.
-            <div className="mt-3">
-              <Button variant="secondary" size="sm" onClick={() => openWallets(["evm"])}>
-                Connect a wallet
-              </Button>
-            </div>
-          </Notice>
-        )}
+              : `Pay ${q?.amount ?? amount.trim()} USDC`;
+    const errorNotice = error && <ErrorNotice error={error} className="mt-5" />;
+    const activation = q?.fees.activation ? units(q.fees.activation) : 0n;
+    body = reviewing ? (
+      <ReviewScreen
+        from="hyperliquid"
+        to={to}
+        address={recipient.trim()}
+        rows={
+          q
+            ? [
+                {
+                  label: "You pay",
+                  value: (
+                    <>
+                      <CoinLogo /> {q.amount} USDC
+                    </>
+                  ),
+                },
+                { label: "Delivery fee", value: `− ${q.fees.delivery} USDC` },
+                ...(activation !== null && activation > 0n
+                  ? [{ label: "First withdrawal fee", value: `− ${q.fees.activation} USDC` }]
+                  : []),
+                { label: "Xebra fee", value: `− ${q.fees.xebra} USDC` },
+              ]
+            : []
+        }
+        receive={{ amount: q?.recipientGets ?? null }}
+        after={[
+          { label: "Network fee", value: "None: two gas-free signatures", wrap: true },
+          ...(activation !== null && activation > 0n
+            ? [
+                {
+                  label: "First withdrawal fee",
+                  value: "Hyperliquid's, once per account",
+                  wrap: true,
+                },
+              ]
+            : []),
+          {
+            label: `On ${nameOf(to)}`,
+            value: `Circle delivers it. They need no ${evm?.nativeCurrency.symbol ?? "SOL"}`,
+            wrap: true,
+          },
+        ]}
+        result={
+          current?.error
+            ? { tone: "no", title: "This withdrawal can't be priced", text: current.error }
+            : q
+              ? { tone: "info", title: "Ready to send", text: `Circle moves it to ${nameOf(to)}.` }
+              : undefined
+        }
+        payLabel={label}
+        onPay={send}
+        onBack={() => setReviewing(false)}
+        busy={step !== "idle"}
+        payDisabled={!canSend}
+      >
+        {errorNotice}
+      </ReviewScreen>
+    ) : (
+      <>
+        {sourcePicker}
 
-        <div>
-          {routeTo === undefined && (
-            <>
-              <PickerLabel>Send to</PickerLabel>
-              <ChainPicker<HyperliquidDestination>
-                legend="Destination chain"
-                name="hyperliquid-destination"
-                options={config.destinations.map((id) => ({ id, name: nameOf(id) }))}
-                value={to}
-                onChange={pickTo}
-                disabled={step !== "idle"}
-              />
-            </>
-          )}
-          <p className="mt-3 max-w-[60ch] text-xs leading-relaxed text-bone/35">
-            Sending to Stellar? Not straight from Hyperliquid yet: USDC sent there this way would be
-            stuck for good. Withdraw to Base, then send from Base to Stellar here.
-          </p>
-        </div>
-
-        <Field
-          id="hyperliquid-amount"
-          label="Amount"
-          hint="Everything that leaves your Hyperliquid balance, fees included."
-          error={amount.trim() !== "" ? amountError : null}
-          trailing={<span className="text-xs text-bone/35">USDC</span>}
-        >
-          <Input
-            id="hyperliquid-amount"
-            inputMode="decimal"
-            autoComplete="off"
-            spellCheck={false}
-            value={amount}
-            onChange={(e) => {
-              setAmount(e.target.value);
-              setError(null);
-            }}
-            placeholder="0.00"
-            className="tabular h-12 text-base"
-            invalid={amount.trim() !== "" && (amountUnits === null || amountError !== null)}
-          />
-        </Field>
-
-        <Field
-          id="hyperliquid-recipient"
-          label={`${nameOf(to)} address`}
-          hint={
-            to === "solana"
-              ? "The wallet that receives USDC on Solana. Circle opens its USDC account if needed; you need no SOL."
-              : `The wallet that receives USDC on ${nameOf(to)}. Circle delivers it; you need no ${evm?.nativeCurrency.symbol ?? "gas"}.`
-          }
-          error={recipientCheck.error}
-        >
-          <Input
-            id="hyperliquid-recipient"
-            autoComplete="off"
-            spellCheck={false}
-            value={recipient}
-            onChange={(e) => {
-              setRecipient(e.target.value);
-              setError(null);
-            }}
-            placeholder={to === "solana" ? "Recipient wallet" : "0x…"}
-            className="h-12 font-mono text-xs"
-            invalid={recipientCheck.error !== null}
-          />
-        </Field>
-        {address && to !== "solana" && recipient.trim() === "" && (
-          <button
-            type="button"
-            onClick={() => setRecipient(address)}
-            className="-mt-4 self-start text-xs text-bone/45 underline decoration-bone/20 underline-offset-[3px] transition-colors duration-200 ease-haptic hover:text-bone hover:decoration-bone/50"
-          >
-            Send to my own address on {nameOf(to)} ({short(address)})
-          </button>
-        )}
-
-        {amountUnits !== null && (
-          <div className="-mt-2">
-            <QuotePanel quote={current} destination={nameOf(to)} />
+        {routeTo === undefined && (
+          <div className="field">
+            <PickerLabel>Send to</PickerLabel>
+            <ChainPicker<HyperliquidDestination>
+              legend="Destination chain"
+              name="hyperliquid-destination"
+              options={config.destinations.map((id) => ({ id, name: nameOf(id) }))}
+              value={to}
+              onChange={pickTo}
+              disabled={step !== "idle"}
+            />
           </div>
         )}
 
-        {error && <ErrorNotice error={error} />}
+        <AmountField
+          id="hyperliquid-amount"
+          value={amount}
+          onChange={(v) => {
+            setAmount(v);
+            setError(null);
+          }}
+          error={
+            amount.trim() === ""
+              ? undefined
+              : amountUnits === null
+                ? "Enter an amount of USDC, up to 6 decimals."
+                : (amountError ?? undefined)
+          }
+          balance={total !== null ? { text: formatUsdc6(total) } : undefined}
+        />
 
-        <Button
-          size="lg"
-          disabled={!canSend}
-          onClick={send}
-          trailing={<ArrowRight className="h-4 w-4" />}
+        <AddressField
+          id="hyperliquid-recipient"
+          label={`Their ${nameOf(to)} address`}
+          value={recipient}
+          onChange={(v) => {
+            setRecipient(v);
+            setError(null);
+          }}
+          placeholder={to === "solana" ? "Their Solana wallet" : "0x…"}
+          invalid={recipientCheck.error !== null}
+          describedBy={recipientCheck.error !== null ? "hyperliquid-recipient-error" : undefined}
+          disabled={step !== "idle"}
         >
-          {label}
-        </Button>
-      </div>
+          {recipientCheck.error !== null && (
+            <p className="err" id="hyperliquid-recipient-error" role="alert">
+              {recipientCheck.error}
+            </p>
+          )}
+          {address && to !== "solana" && recipient.trim() === "" && (
+            <button type="button" className="memo-link" onClick={() => setRecipient(address)}>
+              Use my own address on {nameOf(to)} ({short(address)})
+            </button>
+          )}
+        </AddressField>
+
+        <TheyGet
+          value={q?.recipientGets ?? null}
+          pending={amountUnits === null || current?.error || amountError ? "—" : "…"}
+          htmlFor="hyperliquid-amount"
+        />
+
+        {current?.error && (
+          <Notice tone="alarm" title="This withdrawal can't be priced" className="mb-5">
+            {current.error}
+          </Notice>
+        )}
+        {errorNotice}
+
+        <SendCta
+          disabled={Boolean(address) && !canSend}
+          onClick={address ? () => setReviewing(true) : () => openWallets(["evm"])}
+          {...(address
+            ? {}
+            : {
+                foot: "Connect the wallet you trade with on Hyperliquid, not an API or agent wallet. Nothing is paid yet.",
+              })}
+        >
+          {address ? "Continue" : "Connect wallet to continue"}
+        </SendCta>
+      </>
     );
   }
 
@@ -538,124 +583,26 @@ export function HyperliquidBridgeForm({
       <h2 id="bridge-heading" className="sr-only">
         Withdraw USDC from Hyperliquid to {nameOf(to)}
       </h2>
-      <div className="px-5 py-6 sm:px-6">
-        {sourcePicker}
-        {!sent && intro}
-        {body}
-      </div>
+      <SendBody>{body}</SendBody>
     </>
   );
 }
 
-function BalanceLine({
-  address,
-  balances,
-}: {
-  address: string;
-  balances: { perps: bigint; spot: bigint } | null | undefined;
-}) {
-  return (
-    <InsetTray>
-      <dl className="tabular space-y-2.5">
-        <DataRow
-          label="On Hyperliquid"
-          value={
-            balances === undefined ? (
-              <Skeleton className="h-3 w-20" />
-            ) : balances === null ? (
-              "—"
-            ) : (
-              `${formatUsdc6(balances.perps + balances.spot)} USDC`
-            )
-          }
-          hint={
-            balances === null
-              ? "Hyperliquid could not be read just now. This page asks again."
-              : balances
-                ? `Perps ${formatUsdc6(balances.perps)} · Spot ${formatUsdc6(balances.spot)}, for ${short(address)}. A withdrawal leaves one of them, whole.`
-                : `For ${short(address)}.`
-          }
-        />
-      </dl>
-    </InsetTray>
-  );
-}
-
-function QuotePanel({
-  quote,
-  destination,
-}: {
-  quote: { value: WireQuote | null; error: string | null } | null;
-  destination: string;
-}) {
-  if (quote?.error) {
-    return (
-      <Notice tone="alarm" title="This withdrawal can't be priced">
-        {quote.error}
-      </Notice>
-    );
-  }
-  const q = quote?.value;
-  if (!q) {
-    return (
-      <InsetTray className="space-y-3.5">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="flex items-center justify-between">
-            <Skeleton className={cn("h-3", i === 2 ? "w-28" : "w-20")} />
-            <Skeleton className={cn("h-3", i === 2 ? "w-24" : "w-16")} />
-          </div>
-        ))}
-      </InsetTray>
-    );
-  }
-  const activation = q.fees.activation ? units(q.fees.activation) : 0n;
-  return (
-    <InsetTray>
-      <dl className="tabular space-y-3">
-        <DataRow label="Leaves Hyperliquid" value={`${q.amount} USDC`} />
-        <DataRow
-          label="Delivery"
-          value={`−${q.fees.delivery} USDC`}
-          hint={`Circle's fee to mint it on ${destination} for you, set by Circle's Hyperliquid contract.`}
-        />
-        {activation !== null && activation > 0n && (
-          <DataRow
-            label="First withdrawal"
-            value={`−${q.fees.activation} USDC`}
-            hint="Hyperliquid's one-time fee on an account's first withdrawal. Never again after this."
-          />
-        )}
-        <DataRow
-          label="Xebra fee"
-          value={`−${q.fees.xebra} USDC`}
-          hint="0.01% plus 0.01 USDC, the second message you sign."
-        />
-        <div className="pt-3">
-          <StripeRule className="mb-3 opacity-50" />
-          <DataRow
-            label="Recipient gets"
-            value={`${q.recipientGets} USDC`}
-            emphasis
-            hint="After every fee."
-          />
-        </div>
-      </dl>
-    </InsetTray>
-  );
-}
-
-const STEPS = ["Hyperliquid hands it to Circle", "Circle burns and delivers it", "Arrived"];
-
-/** A withdrawal on its way, followed through `/v1` until it lands. */
+/** A withdrawal on its way, followed through `/v1` until it lands, then the boarding pass. */
 function Tracking({
   sent,
   saved,
   unheard,
+  address,
+  figures,
   onReset,
 }: {
   sent: RememberedWithdrawal;
   saved: boolean;
   unheard: boolean;
+  /** The address typed for it, when this tab still knows it. */
+  address: string;
+  figures: SentFigures;
   onReset: () => void;
 }) {
   const [status, setStatus] = useState<WithdrawalStatus | null>(null);
@@ -696,101 +643,98 @@ function Tracking({
     };
   }, [sent.id]);
 
-  const step = view?.step ?? 1;
+  if (view?.done) {
+    return (
+      <DonePass
+        from="hyperliquid"
+        to={sent.to}
+        address={address}
+        got={{ label: "They got about", amount: figures.got ?? "—" }}
+        paid={figures.paid ? `${figures.paid} USDC` : "—"}
+        fees={figures.fees ? `${figures.fees} USDC` : "—"}
+        date={today()}
+        onAgain={onReset}
+        details={
+          status?.deliveryTx
+            ? [
+                <a
+                  key="dlv"
+                  href={dest.explorerTxUrl(status.deliveryTx)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {dest.name} transaction {short(status.deliveryTx)}
+                </a>,
+              ]
+            : undefined
+        }
+      />
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-5">
+    <MovingScreen
+      lede={`Circle moves it to ${dest.name}. Nothing for you to do.`}
+      steps={["You sign", "Leaves Hyperliquid", "Circle confirms", "They get it"]}
+      done={
+        status && (status.state === "delivering" || view?.problem)
+          ? 3
+          : view && view.step > 1
+            ? 2
+            : 1
+      }
+      nowLine={
+        view?.problem
+          ? `Circle could not deliver it to ${dest.name}`
+          : status?.state === "delivering"
+            ? `Circle is delivering to ${dest.name}`
+            : view && view.step > 1
+              ? "Waiting for Circle to confirm"
+              : "Hyperliquid is handing it to Circle"
+      }
+      stuck="Your USDC is not lost. If Circle cannot deliver it, this page links to the claim page, where anyone can finish it."
+    >
       {unheard && (
-        <Notice tone="info" title="We didn't hear back from Hyperliquid">
+        <Notice tone="info" title="We didn't hear back from Hyperliquid" className="mt-3">
           The withdrawal may or may not have gone through. This page watches for it; check your
           Hyperliquid balance before sending again.
         </Notice>
       )}
       {pollError && (
-        <Notice tone="info" title="We can't reach the status service right now">
+        <Notice tone="info" title="We can't reach the status service right now" className="mt-3">
           Your withdrawal is safe; this page keeps trying.
         </Notice>
       )}
-
-      <InsetTray>
-        <ol className="space-y-3.5">
-          {STEPS.map((label, i) => {
-            const n = i + 1;
-            const done = view?.done || n < step;
-            const active = !view?.done && n === step;
-            return (
-              <li key={label} className="flex items-center gap-3 text-sm">
-                <span
-                  className={cn(
-                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[0.6875rem] ring-1 transition-colors duration-300",
-                    done
-                      ? "bg-signal/15 text-signal ring-signal/30"
-                      : active
-                        ? "text-bone ring-bone/40"
-                        : "text-bone/30 ring-bone/10",
-                  )}
-                >
-                  {done ? <Check className="h-3 w-3" /> : n}
-                </span>
-                <span className={done ? "text-bone/70" : active ? "text-bone/90" : "text-bone/35"}>
-                  {n === 3 && dest ? `Arrived on ${dest.name}` : label}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-        {view?.note && !view.done && (
-          <p className="mt-4 max-w-[60ch] text-xs leading-relaxed text-bone/45">{view.note}</p>
-        )}
-      </InsetTray>
-
       {view?.problem && (
-        <Notice tone="alarm" title="Circle couldn't deliver it">
+        <Notice tone="alarm" title="Circle couldn't deliver it" className="mt-3">
           <p className="max-w-[60ch] text-pretty">{view.problem}</p>
           {view.claimUrl && (
             <a
               href={view.claimUrl}
-              className="mt-3 inline-flex items-center gap-1 text-bone underline decoration-bone/25 underline-offset-[3px] hover:decoration-bone/50"
+              className="mt-3 inline-flex items-center gap-1 underline underline-offset-[3px]"
             >
-              Open the claim page <ArrowUpRight className="h-3.5 w-3.5" />
+              Open the claim page
             </a>
           )}
         </Notice>
       )}
-
-      {view?.done && status?.deliveryTx && dest && (
-        <a
-          href={dest.explorerTxUrl(status.deliveryTx)}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 self-start text-sm text-bone/70 underline decoration-bone/25 underline-offset-[3px] transition-colors duration-200 ease-haptic hover:text-bone"
-        >
-          See it on {dest.name} <ArrowUpRight className="h-3.5 w-3.5" />
-        </a>
+      {view?.note && <p className="hint">{view.note}</p>}
+      {saved ? (
+        <p className="hint">
+          Safe to close this tab. Come back on the same browser and it picks up where it left off.
+        </p>
+      ) : (
+        <p className="hint">
+          This browser could not save your withdrawal. Keep this to find it again:{" "}
+          <span className="tabular font-mono">{short(sent.id)}</span>{" "}
+          <CopyButton value={sent.id} label="withdrawal id" />
+        </p>
       )}
-
-      <div className="flex items-center justify-between gap-3">
-        {!view?.done &&
-          (saved ? (
-            <p className="max-w-[18rem] text-xs leading-relaxed text-bone/35">
-              Safe to close this tab. Come back on the same browser and it picks up where it left
-              off.
-            </p>
-          ) : (
-            <p className="max-w-[20rem] text-xs leading-relaxed text-bone/45">
-              This browser could not save your withdrawal. Keep this to find it again:{" "}
-              <span className="tabular font-mono text-bone/70">{short(sent.id)}</span>{" "}
-              <CopyButton value={sent.id} label="withdrawal id" />
-            </p>
-          ))}
-        <Button
-          variant={view?.done ? "primary" : "quiet"}
-          size="sm"
-          onClick={onReset}
-          className={view?.done ? "ml-auto" : ""}
-        >
-          {view?.done ? "Withdraw again" : "Start over"}
+      <div className="mt-3">
+        <Button variant="quiet" size="sm" onClick={onReset}>
+          Start over
         </Button>
       </div>
-    </div>
+    </MovingScreen>
   );
 }

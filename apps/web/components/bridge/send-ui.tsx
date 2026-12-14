@@ -13,7 +13,8 @@ import { type ReactNode, useId, useState } from "react";
 import { addressGroups, splitFigure } from "../../lib/send-format";
 import { CHAIN_NAMES, type Chain, ChainGlyph } from "./chain-glyph";
 
-const CLOCK = (
+/* Icons are functions, not module-level elements, so importing this file runs no JSX. */
+const Clock = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -27,7 +28,7 @@ const CLOCK = (
   </svg>
 );
 
-const TICK = (
+const Tick = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -64,6 +65,7 @@ export function AmountField({
   onChange,
   coin = "USDC",
   error,
+  hint,
   balance,
   disabled,
 }: {
@@ -74,6 +76,8 @@ export function AmountField({
   coin?: string | undefined;
   /** Shown under the field, and marks it. */
   error?: ReactNode | undefined;
+  /** A quiet line under the field (a limit, say) when there is no error. */
+  hint?: ReactNode | undefined;
   /** A real balance read from the wallet, with Max. Omit when not read. */
   balance?: { text: string; onMax?: (() => void) | undefined } | undefined;
   disabled?: boolean | undefined;
@@ -117,10 +121,12 @@ export function AmountField({
           <span>{coin}</span>
         </span>
       </div>
-      {error && (
+      {error ? (
         <p className="err" id={errId} role="alert">
           {error}
         </p>
+      ) : (
+        hint && <p className="hint">{hint}</p>
       )}
     </div>
   );
@@ -403,7 +409,7 @@ export function ReviewScreen({
         {result && (
           <output className={`result ${result.tone}`}>
             <span className="ri" aria-hidden="true">
-              {result.tone === "no" ? "!" : CLOCK}
+              {result.tone === "no" ? "!" : <Clock />}
             </span>
             <div>
               <b>{result.title}</b>
@@ -495,7 +501,7 @@ export function MovingScreen({
                 className={`stripe${i < done ? " done" : i === done ? " now" : ""}`}
                 aria-current={i === done ? "step" : undefined}
               >
-                {TICK}
+                <Tick />
                 <span>{s}</span>
                 {i === done && (
                   <img className="walker" src="/tokens/usdc.svg" alt="" width={56} height={56} />
@@ -519,7 +525,7 @@ export function MovingScreen({
   );
 }
 
-const GLYPH = (
+const Glyph = () => (
   <svg viewBox="0 14 64 42" fill="currentColor" aria-hidden="true">
     <path d="M9 53H16.88L23.14 17H18.52Z" />
     <path d="M21.71 53H29.59L30.58 17H25.97Z" />
@@ -583,9 +589,7 @@ export function DonePass({
         <div className="top">
           <div className="kind">
             <span>Boarding pass</span>
-            <span>
-              {address.slice(0, 4)}…{address.slice(-4)}
-            </span>
+            <span>{address ? `${address.slice(0, 4)}…${address.slice(-4)}` : ""}</span>
           </div>
           <div className="legs">
             <div className="leg">
@@ -594,7 +598,7 @@ export function DonePass({
               <small>From</small>
             </div>
             <div className="path" aria-hidden="true">
-              {GLYPH}
+              <Glyph />
             </div>
             <div className="leg">
               <ChainLogo chain={to} />
