@@ -20,6 +20,7 @@ import {
   useState,
 } from "react";
 import { friendlyAddressError, receiverRefusal } from "../../lib/address-family";
+import { createFlash } from "../../lib/flash";
 import { addressGroups, shortFigure, splitFigure } from "../../lib/send-format";
 import { memoOf } from "../../lib/stellar-memo";
 import { CHAIN_NAMES, type Chain, ChainGlyph } from "./chain-glyph";
@@ -562,27 +563,14 @@ export function ReviewScreen({
 }
 
 /**
- * A short message ("Copied") that clears itself after `ms`, and is cancelled if the component goes
- * away first, so a late timer never sets state on an unmounted screen.
+ * A short message ("Copied") that clears itself after two seconds, and is cancelled if the
+ * component goes away first, so a late timer never sets state on an unmounted screen.
  */
-function useFlash<T>(ms = 2000) {
+function useFlash<T>() {
   const [value, setValue] = useState<T | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-  const flash = useCallback(
-    (next: T) => {
-      if (timer.current) clearTimeout(timer.current);
-      setValue(next);
-      timer.current = setTimeout(() => setValue(null), ms);
-    },
-    [ms],
-  );
-  return [value, flash] as const;
+  const flash = useRef(createFlash<T>(setValue));
+  useEffect(() => flash.current.cancel, []);
+  return [value, flash.current.flash] as const;
 }
 
 function CopyAddress({ value }: { value: string }) {
