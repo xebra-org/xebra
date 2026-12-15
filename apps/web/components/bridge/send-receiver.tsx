@@ -13,6 +13,7 @@
 
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { type Mismatch, carryAddress, receiverMismatch } from "../../lib/address-family";
+import { autoDestination, notePicked, pickedHere, wasPicked } from "../../lib/auto-pick";
 import {
   type Beneficiary,
   MAX_NAME_LENGTH,
@@ -239,6 +240,51 @@ export interface ReceiverInfo {
 export function useMismatch(address: string, r: ReceiverInfo | undefined): Mismatch | null {
   if (!r) return null;
   return receiverMismatch(address, r.to, r.from, r.options ?? [], nameOf);
+}
+
+/**
+ * To from the address (f.html, owner's rule): a whole address from another chain moves To to the
+ * chain it belongs to, when that route is on, once per address. The line under the field says so
+ * with a Change link that opens the To list. An address that fits no route on offer is left to the
+ * plain mismatch message and its own button.
+ */
+export function AutoTo({
+  address,
+  receiver,
+  disabled,
+}: {
+  address: string;
+  receiver: ReceiverInfo | undefined;
+  disabled?: boolean | undefined;
+}) {
+  const onSwitch = receiver?.onSwitch;
+  const to = receiver?.to ?? "";
+  const from = receiver?.from ?? "";
+  const options = receiver?.options;
+  useEffect(() => {
+    if (!onSwitch || disabled || !options) return;
+    const a = address.trim();
+    if (!a || wasPicked(a)) return;
+    const target = autoDestination(a, to, from, options);
+    if (!target) return;
+    notePicked(a, target);
+    carryAddress(a, [target]);
+    onSwitch(target);
+  }, [address, to, from, options, onSwitch, disabled]);
+  if (!receiver || !pickedHere(address, to)) return null;
+  return (
+    <p className="auto-to">
+      Sending to {nameOf(to)}.{" "}
+      <button
+        type="button"
+        className="link"
+        disabled={disabled}
+        onClick={() => document.getElementById("to-tile")?.click()}
+      >
+        Change
+      </button>
+    </p>
+  );
 }
 
 /** "Switch to Solana", or "Pick the chain" for an address several chains share. */

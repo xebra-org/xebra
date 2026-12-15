@@ -14,6 +14,7 @@ import { friendlyAddressError, receiverRefusal } from "../../lib/address-family"
 import { addressGroups, shortFigure, splitFigure } from "../../lib/send-format";
 import { CHAIN_NAMES, type Chain, ChainGlyph } from "./chain-glyph";
 import {
+  AutoTo,
   NewAddressNote,
   type ReceiverInfo,
   SaveReceiver,
@@ -261,6 +262,7 @@ export function AddressField({
           {error}
         </p>
       )}
+      <AutoTo address={value} receiver={receiver} disabled={disabled} />
       {mismatch && receiver?.onSwitch && (
         <SwitchChain
           address={value}
