@@ -12,6 +12,7 @@ import {
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SentFigures } from "../../app/sui/sui-evm";
+import { takeCarriedAddress } from "../../lib/address-family";
 import { reportError } from "../../lib/format-error";
 import {
   type RememberedWithdrawal,
@@ -22,6 +23,7 @@ import {
   statusView,
   submitSigned,
 } from "../../lib/hyperliquid/client";
+import { noteArrived, noteSent } from "../../lib/my-transfers";
 import { nextPollDelay, shouldShowPollNotice } from "../../lib/poll-backoff";
 import { routeDestination } from "../../lib/route-destination";
 import { firstTo, useRouteSync } from "../../lib/use-route-sync";
@@ -335,6 +337,17 @@ export function HyperliquidBridgeForm({
       const id = `${address.toLowerCase()}:${withdrawal.tx.nonce}`;
       const r: RememberedWithdrawal = { id, to, at: Date.now() };
       setSaved(rememberHyperliquidTransfer(r));
+      // A withdrawal has no hash of its own until Hyperliquid sends it on; the form follows it by id.
+      noteSent({
+        tx: id,
+        from: "hyperliquid",
+        to,
+        sender: address,
+        receiver: recipient.trim(),
+        amount: current?.value?.recipientGets ?? null,
+        at: r.at,
+        href: "/?from=hyperliquid",
+      });
       setSent(r);
     } catch (err) {
       reportError("hyperliquid withdrawal failed", err);
@@ -363,8 +376,11 @@ export function HyperliquidBridgeForm({
   const busy = step !== "idle" || sent !== null;
   const pickTo = (id: HyperliquidDestination) => {
     setError(null);
-    // An address for one kind of chain is never right for another.
-    if ((id === "solana") !== (to === "solana")) setRecipient("");
+    // An address for one kind of chain is never right for another, unless the address itself
+    // asked for this chain ("Switch to …").
+    const carried = takeCarriedAddress(id);
+    if (carried) setRecipient(carried);
+    else if ((id === "solana") !== (to === "solana")) setRecipient("");
     setTo(id);
   };
   useRouteSync<HyperliquidDestination>({
@@ -534,15 +550,16 @@ export function HyperliquidBridgeForm({
             setError(null);
           }}
           placeholder={to === "solana" ? "Their Solana wallet" : "0x…"}
-          invalid={recipientCheck.error !== null}
-          describedBy={recipientCheck.error !== null ? "hyperliquid-recipient-error" : undefined}
           disabled={step !== "idle"}
+          receiver={{
+            to,
+            from: "hyperliquid",
+            options: config.destinations,
+            error: recipientCheck.error,
+            ok: recipientCheck.ok,
+            onSwitch: onToChange,
+          }}
         >
-          {recipientCheck.error !== null && (
-            <p className="err" id="hyperliquid-recipient-error" role="alert">
-              {recipientCheck.error}
-            </p>
-          )}
           {address && to !== "solana" && recipient.trim() === "" && (
             <button type="button" className="memo-link" onClick={() => setRecipient(address)}>
               Use my own address on {nameOf(to)} ({short(address)})
@@ -627,6 +644,7 @@ function Tracking({
         setStatus(s);
         if (s.state === "delivered") {
           rememberHyperliquidTransfer(null);
+          noteArrived(sent.id);
           return;
         }
       } catch {
@@ -654,6 +672,10 @@ function Tracking({
         fees={figures.fees ? `${figures.fees} USDC` : "—"}
         date={today()}
         onAgain={onReset}
+        share={{
+          text: `USDC sent from Hyperliquid to ${dest.name} with Xebra.`,
+          ...(status?.deliveryTx ? { url: dest.explorerTxUrl(status.deliveryTx) } : {}),
+        }}
         details={
           status?.deliveryTx
             ? [

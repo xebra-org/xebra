@@ -1,12 +1,16 @@
 "use client";
 
 import { type Quote, createXebraClient } from "@xebra/sdk";
-import { type EvmChain, checkAddressOn, explorerTxUrl } from "@xebra/sdk/core";
+import { type EvmChain, checkAddressOn, explorerTxUrl, formatUsdc6 } from "@xebra/sdk/core";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Hex } from "viem";
+import { takeCarriedAddress } from "../../lib/address-family";
+import { getUsdcBalance6, spendableUsdc } from "../../lib/evm-bridge";
 import { ensureChain, sendTransaction, waitForReceipt } from "../../lib/evm-rpc";
 import { reportError } from "../../lib/format-error";
+import { unitsToInput } from "../../lib/max-amount";
+import { noteArrived, noteSent } from "../../lib/my-transfers";
 import {
   STELLAR_RECIPIENT_INVALID,
   STELLAR_RECIPIENT_PLACEHOLDER,
@@ -63,8 +67,13 @@ export function EvmStellarPanel({
   initialRecipient = "",
   header,
   onBusyChange,
+  options,
+  onSwitch,
 }: {
   source: EvmChain;
+  /** Every chain this source sends to, and how to change to one, for "This looks like a … address". */
+  options?: readonly string[] | undefined;
+  onSwitch?: ((chain: string) => void) | undefined;
   /** A chain the recipient claims on; absent for Stellar. */
   to?: EvmChain | null;
   /** Sui instead of Stellar: Xebra's Sui relayer submits the mint, or the recipient at /claim. */
@@ -96,7 +105,8 @@ export function EvmStellarPanel({
   );
 
   const [amount, setAmount] = useState(initialAmount);
-  const [recipient, setRecipient] = useState(initialRecipient);
+  // A link's recipient, else one the address itself carried here ("Switch to …"), else empty.
+  const [recipient, setRecipient] = useState(() => initialRecipient || takeCarriedAddress(destId));
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [step, setStep] = useState<string | null>(null);
@@ -114,6 +124,29 @@ export function EvmStellarPanel({
       ? SUI_ADDRESS.test(suiName.address) && !/^0x0+$/.test(suiName.address)
       : readStellarRecipient(recipient) !== null;
   const amountOk = /^\d{1,12}(\.\d{1,6})?$/.test(amount.trim()) && Number(amount) > 0;
+
+  // The wallet's USDC on the source chain, once the wallet is on it (the token is another
+  // contract, or none, anywhere else). Null: not read, so no line shows.
+  const [balance, setBalance] = useState<bigint | null>(null);
+  const onSource = wallet?.chainId === source.chainId;
+  const provider = wallet?.provider ?? null;
+  const owner = wallet?.address ?? null;
+  useEffect(() => {
+    setBalance(null);
+    if (!provider || !owner || !onSource || sent) return;
+    let live = true;
+    getUsdcBalance6(provider, source, owner)
+      .then((b) => {
+        if (live) setBalance(b);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [provider, owner, onSource, source, sent]);
+  const spendable = balance === null ? null : spendableUsdc(source, balance);
+  const wanted = amountOk ? Math.round(Number(amount.trim()) * 1e6) : null;
+  const overBalance = spendable !== null && wanted !== null && BigInt(wanted) > spendable;
   const busy = step !== null || sent !== null;
   // Into Stellar: can the account hold USDC? Asked when the address is whole, before any signing.
   const receive = useStellarReceiveCheck(
@@ -183,6 +216,7 @@ export function EvmStellarPanel({
         }
         if (body.status === "delivered" || (body.status === "submitted" && body.hash)) {
           setDelivery({ kind: "done", hash: body.hash ?? null });
+          noteArrived(sent.tx);
         } else if (body.status === "refused" || body.status === "failed") {
           setDelivery({
             kind: "stuck",
@@ -242,6 +276,16 @@ export function EvmStellarPanel({
           burn = await sendTransaction(provider, tx);
           // From here the burn is out and cannot be recalled.
           setSent({ tx: burn, feePaid: false });
+          noteSent({
+            tx: burn,
+            from: source.id,
+            to: destId,
+            sender: from,
+            receiver: sui ? suiName.address : recipient.trim(),
+            amount: quote ? quote.recipientGets : null,
+            at: Date.now(),
+            href: claimHref(burn),
+          });
         } else if (s.id === "fee") {
           setStep("Confirm Xebra's fee in your wallet");
           try {
@@ -323,6 +367,10 @@ export function EvmStellarPanel({
         fees={quote && sent.feePaid ? `${quote.fees.total} USDC` : "—"}
         date={today()}
         onAgain={startOver}
+        share={{
+          text: `USDC sent from ${source.name} to ${destName} with Xebra.`,
+          url: explorerTxUrl(source, sent.tx),
+        }}
         details={[
           <a key="burn" href={explorerTxUrl(source, sent.tx)} target="_blank" rel="noreferrer">
             {source.name} transaction {sent.tx.slice(0, 6)}…{sent.tx.slice(-4)}
@@ -406,7 +454,8 @@ export function EvmStellarPanel({
     );
   }
 
-  const canSend = amountOk && recipientOk && quote !== null && step === null && !receive.blocks;
+  const canSend =
+    amountOk && !overBalance && recipientOk && quote !== null && step === null && !receive.blocks;
   const errorNotice = error && (
     <Notice
       tone={error.declined ? "info" : "alarm"}
@@ -498,6 +547,18 @@ export function EvmStellarPanel({
         error={
           amount.trim() !== "" && !amountOk
             ? "Enter an amount greater than zero, with up to 6 decimals."
+            : overBalance && spendable !== null
+              ? spendable === 0n
+                ? `You have no USDC on ${source.name}.`
+                : `You have ${formatUsdc6(spendable)} USDC. Send that or less.`
+              : undefined
+        }
+        balance={
+          spendable !== null
+            ? {
+                text: formatUsdc6(spendable),
+                onMax: spendable > 0n ? () => setAmount(unitsToInput(spendable, 6)) : undefined,
+              }
             : undefined
         }
         hint={`Xebra's fee comes out of it. At least ${to ? "0.11" : "1.02"} USDC to ${destName}.`}
@@ -510,19 +571,25 @@ export function EvmStellarPanel({
         value={recipient}
         onChange={setRecipient}
         placeholder={sui ? "0x… or name.sui" : to ? "0x…" : STELLAR_RECIPIENT_PLACEHOLDER}
-        invalid={recipient.trim() !== "" && !recipientOk && !suiName.resolving}
         describedBy="evm-stellar-recipient-note"
         disabled={busy}
+        receiver={{
+          to: destId,
+          from: source.id,
+          options,
+          error:
+            recipient.trim() !== "" && !recipientOk && !suiName.name && !suiName.resolving
+              ? to
+                ? `That is not a valid ${to.name} address.`
+                : sui
+                  ? "That is not a Sui address (0x and 64 characters) or a .sui name."
+                  : STELLAR_RECIPIENT_INVALID
+              : null,
+          ok: recipientOk && !receive.blocks,
+          onSwitch,
+        }}
       >
-        {recipient.trim() !== "" && !recipientOk && !suiName.name ? (
-          <p className="err" id="evm-stellar-recipient-note" role="alert">
-            {to
-              ? `That is not a valid ${to.name} address.`
-              : sui
-                ? "That is not a Sui address (0x and 64 characters) or a .sui name."
-                : STELLAR_RECIPIENT_INVALID}
-          </p>
-        ) : (
+        {!(recipient.trim() !== "" && !recipientOk && !suiName.name) && (
           <p className="hint" id="evm-stellar-recipient-note">
             {to
               ? `Any ${to.name} address. Check it carefully: a CCTP transfer cannot be reversed.`

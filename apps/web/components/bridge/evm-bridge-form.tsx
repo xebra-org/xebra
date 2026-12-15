@@ -27,6 +27,7 @@ import {
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bytesToHex } from "viem";
+import { takeCarriedAddress } from "../../lib/address-family";
 import { type DeliveryView, getDelivery, getRouteHealth } from "../../lib/circle-status";
 import { env } from "../../lib/env";
 import {
@@ -42,6 +43,7 @@ import { type WrapperSettings, getWrapperSettings, termsFor } from "../../lib/ev
 import { formatError, reportError } from "../../lib/format-error";
 import { linkFields } from "../../lib/link-prefill";
 import { unitsToInput } from "../../lib/max-amount";
+import { noteArrived, noteSent } from "../../lib/my-transfers";
 import {
   type RouteDestination,
   feeDestination,
@@ -54,12 +56,12 @@ import { ErrorNotice } from "../ui/error-notice";
 import { Notice } from "../ui/notice";
 import { StripeRule } from "../ui/stripe-rule";
 import { useWallets } from "../wallet/wallet-provider";
-import { BeneficiaryPicker } from "./beneficiary-picker";
 import { ChainPicker, PickerLabel } from "./chain-picker";
 import { EvmStellarPanel } from "./evm-stellar-panel";
 import { CopyButton, DeliveryStatus, type ReceiptRoute } from "./receipt";
-import { ArcRecipientPanel, RecipientPanel, UseMyWallet } from "./recipient-panels";
+import { UseMyWallet } from "./recipient-panels";
 import { RouteTrack } from "./route-track";
+import { SolanaReceiveLine } from "./send-receiver";
 import {
   AddressField,
   AmountField,
@@ -73,7 +75,6 @@ import {
   today,
 } from "./send-ui";
 import { type Speed, SpeedPicker } from "./speed-picker";
-import { useBeneficiaries } from "./use-beneficiaries";
 
 /**
  * Moving USDC between Arc and another EVM chain, or from Arc to Solana, by calling Circle's
@@ -205,7 +206,6 @@ export function EvmBridgeForm({
 
   const [amountInput, setAmountInput] = useState("5");
   const [recipientInput, setRecipientInput] = useState("");
-  const book = useBeneficiaries();
 
   // What a link wrote for Stellar or Sui, handed to their panel.
   const [linked, setLinked] = useState<{
@@ -471,6 +471,7 @@ export function EvmBridgeForm({
         consecutiveFailures = 0;
         setPollError(null);
         setDelivery(result);
+        if (result.state === "delivered") noteArrived(txHash);
       } else {
         consecutiveFailures += 1;
         if (consecutiveFailures >= CONSECUTIVE_POLL_FAILURES_THRESHOLD) {
@@ -523,8 +524,11 @@ export function EvmBridgeForm({
     if (id === destId) return;
     // Between EVM chains the address stays: the same key controls the same address on each, and
     // it is checked again against the new chain's own unsafe addresses. To or from Solana it is
-    // cleared, because an address valid on one is never valid on the other.
-    if ((id === "solana") !== (destId === "solana")) setRecipientInput("");
+    // cleared, because an address valid on one is never valid on the other, unless the address
+    // itself asked for this chain ("Switch to …").
+    const carried = takeCarriedAddress(id);
+    if (carried) setRecipientInput(carried);
+    else if ((id === "solana") !== (destId === "solana")) setRecipientInput("");
     setDestId(id);
     setSubmitError(null);
   }
@@ -675,9 +679,18 @@ export function EvmBridgeForm({
         fee: priced.fee,
       });
       setTxHash(hash);
-      // Remembered once the burn is on chain: only an address that was actually sent to belongs
-      // in the list.
-      book.remember(destination.evm ? "evm" : "solana", recipientInput);
+      // Listed once the burn is on chain: only an address that was actually sent to counts as
+      // "sent before", and only a transfer that left shows under Recent transfers.
+      noteSent({
+        tx: hash,
+        from: source.id,
+        to: destination.id,
+        sender: address,
+        receiver: recipientInput.trim(),
+        amount: formatUsdc6(amount - priced.fee),
+        at: Date.now(),
+        href: `/claim?tx=${encodeURIComponent(hash)}&src=${source.cctpDomainId}`,
+      });
       // Only a revert changes what the page says, so that is all this waits to hear.
       void watchBurn(provider, hash, source)
         .then((outcome) => {
@@ -779,6 +792,8 @@ export function EvmBridgeForm({
             source={source}
             to={claimedOn}
             toSui={!claimedOn && relayedTo === "sui"}
+            options={pickerOptions.map((o) => o.id)}
+            onSwitch={onToChange}
             header={
               <>
                 {sourcePicker}
@@ -907,6 +922,10 @@ export function EvmBridgeForm({
             fees={`${formatUsdc6(sent.fee)} USDC`}
             date={today()}
             onAgain={startAgain}
+            share={{
+              text: `USDC sent from ${source.name} to ${sent.destination.name} with Xebra.`,
+              url: explorerTxUrl(source, txHash),
+            }}
             details={[
               <a key="burn" href={explorerTxUrl(source, txHash)} target="_blank" rel="noreferrer">
                 {source.name} transaction {txHash.slice(0, 6)}…{txHash.slice(-4)}
@@ -1117,14 +1136,22 @@ export function EvmBridgeForm({
                 setSubmitError(null);
               }}
               placeholder={dest.evm ? "0x…" : "Recipient wallet"}
-              invalid={Boolean(recipientCheck.error)}
-              describedBy={recipientCheck.error ? "destination-error" : undefined}
               disabled={busy}
+              receiver={{
+                to: destId,
+                from: source.id,
+                options: pickerOptions.map((o) => o.id),
+                error: recipientCheck.error ?? null,
+                ok: recipientCheck.ok && !recipientUnverified,
+                onSwitch: onToChange,
+              }}
             >
-              {recipientCheck.error && (
-                <p className="err" id="destination-error" role="alert">
-                  {recipientCheck.error}
-                </p>
+              {!dest.evm && (
+                <SolanaReceiveLine
+                  resolving={resolving}
+                  recipient={solanaRecipient}
+                  valid={recipientCheck.ok}
+                />
               )}
 
               <UseMyWallet
@@ -1135,28 +1162,6 @@ export function EvmBridgeForm({
                 onConnect={openWallets}
               />
             </AddressField>
-
-            <BeneficiaryPicker
-              book={book}
-              family={dest.evm ? "evm" : "solana"}
-              address={recipientInput}
-              disabled={busy}
-              onPick={setRecipientInput}
-            />
-
-            {dest.evm ? (
-              <ArcRecipientPanel
-                address={recipientInput.trim()}
-                valid={recipientCheck.ok}
-                chainName={dest.name}
-              />
-            ) : (
-              <RecipientPanel
-                resolving={resolving}
-                recipient={solanaRecipient}
-                addressValid={recipientCheck.ok}
-              />
-            )}
 
             {fastOffered && (
               <div className="mb-5 mt-6">

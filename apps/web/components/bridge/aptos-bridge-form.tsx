@@ -18,8 +18,11 @@ import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Attest, type Delivery, Progress } from "../../app/sui/sui-client";
 import { ForwardedProgress, type SentFigures, feeRows } from "../../app/sui/sui-evm";
+import { takeCarriedAddress } from "../../lib/address-family";
 import { type DeliveryView, getDelivery, getRouteHealth } from "../../lib/circle-status";
 import { reportError } from "../../lib/format-error";
+import { unitsToInput } from "../../lib/max-amount";
+import { noteArrived, noteSent } from "../../lib/my-transfers";
 import {
   BUILD_TIMED_OUT,
   fetchBeforeSigning,
@@ -36,6 +39,7 @@ import {
 } from "../../lib/stellar-recipient";
 import { claimOnStellar } from "../../lib/sui-stellar/claim-client";
 import { firstTo, useRouteSync } from "../../lib/use-route-sync";
+import { useUsdcBalance } from "../../lib/use-usdc-balance";
 import { fromClassified } from "../../lib/user-error";
 import {
   type ClassifiedError,
@@ -55,6 +59,7 @@ import { Notice } from "../ui/notice";
 import { useWallets } from "../wallet/wallet-provider";
 import { CHAIN_NAMES } from "./chain-glyph";
 import { ChainPicker, PickerLabel } from "./chain-picker";
+import { SolanaReceiveLine } from "./send-receiver";
 import {
   AddressField,
   AmountField,
@@ -227,6 +232,8 @@ export function AptosBridgeForm({
   const toStellar = to === "stellar";
   const evm = to !== "stellar" && to !== "solana" ? EVM_CHAINS[to] : null;
   const units = parseAmount(amount);
+  // The connected wallet's USDC on Aptos. Null: not read, so no line shows.
+  const balance = useUsdcBalance("aptos", aptos?.address ?? null, sent !== null);
   const capUnits = source.maxUsdc !== null ? parseAmount(source.maxUsdc) : null;
   const overCap = units !== null && capUnits !== null && units > capUnits;
 
@@ -307,11 +314,16 @@ export function AptosBridgeForm({
     : plan && !plan.ok && plan.kind === "cap"
       ? plan.reason
       : null;
-  const amountError = overCap
-    ? `The limit is ${source.maxUsdc} USDC per transfer.`
-    : plan && !plan.ok && plan.kind !== "cap"
-      ? plan.reason
-      : null;
+  const amountError =
+    units !== null && balance !== null && units > balance
+      ? balance === 0n
+        ? "You have no USDC on Aptos."
+        : `You have ${formatUsdc6(balance)} USDC. Send that or less.`
+      : overCap
+        ? `The limit is ${source.maxUsdc} USDC per transfer.`
+        : plan && !plan.ok && plan.kind !== "cap"
+          ? plan.reason
+          : null;
 
   const priced = toStellar ? units !== null : plan?.ok === true && !routeDown;
   // Into Stellar: can the account hold USDC? Asked when the address is whole, before any signing.
@@ -413,6 +425,19 @@ export function AptosBridgeForm({
       const r = { tx, to, at: Date.now() };
       const savedOk = remember(r);
       setSaved(savedOk);
+      const flat = flatFeeFor(STELLAR_CCTP_DOMAIN, units);
+      const got =
+        to === "stellar" ? (units > flat ? units - flat : 0n) : plan?.ok ? plan.received : null;
+      noteSent({
+        tx,
+        from: "aptos",
+        to,
+        sender,
+        receiver: recipient.trim(),
+        amount: got !== null ? formatUsdc6(got) : null,
+        at: r.at,
+        href: `/claim?tx=${encodeURIComponent(tx)}&src=${APTOS_DOMAIN}`,
+      });
       setSent(r);
     } catch (err) {
       if (!handedOff) {
@@ -442,7 +467,10 @@ export function AptosBridgeForm({
     setError(null);
     // An address for one kind of chain is never right for another.
     const kind = (d: AptosDestination) => (d === "solana" || d === "stellar" ? d : "evm");
-    if (kind(id) !== kind(to)) setRecipient("");
+    // Unless the address itself asked for this chain ("Switch to …").
+    const carried = takeCarriedAddress(id);
+    if (carried) setRecipient(carried);
+    else if (kind(id) !== kind(to)) setRecipient("");
     setTo(id);
   };
   useRouteSync<AptosDestination>({
@@ -627,6 +655,11 @@ export function AptosBridgeForm({
                 ? "Enter an amount of USDC, up to 6 decimals."
                 : (amountError ?? undefined)
           }
+          balance={
+            balance !== null
+              ? { text: formatUsdc6(balance), onMax: () => setAmount(unitsToInput(balance, 6)) }
+              : undefined
+          }
         />
 
         <AddressField
@@ -644,28 +677,21 @@ export function AptosBridgeForm({
                 ? "Their Solana wallet"
                 : "0x…"
           }
-          invalid={recipientCheck.error !== null}
-          describedBy={recipientCheck.error !== null ? "aptos-recipient-error" : undefined}
           disabled={step !== "idle"}
+          receiver={{
+            to,
+            from: "aptos",
+            options: source.destinations,
+            error: recipientCheck.error,
+            ok: recipientCheck.ok && !receive.blocks && !solanaUnknown,
+            onSwitch: onToChange,
+          }}
         >
-          {recipientCheck.error !== null ? (
-            <p className="err" id="aptos-recipient-error" role="alert">
-              {recipientCheck.error}
-            </p>
-          ) : toStellar ? (
-            readStellarRecipient(recipient)?.muxed && (
-              <p className="hint">{stellarRecipientHint(recipient)}</p>
-            )
-          ) : (
-            to === "solana" &&
-            (resolving ? (
-              <p className="hint">Checking address…</p>
-            ) : solana?.status === "missing" ? (
-              <p className="hint">
-                This wallet has no USDC account yet. Circle opens one during delivery, for a higher
-                fee.
-              </p>
-            ) : null)
+          {toStellar && readStellarRecipient(recipient)?.muxed && (
+            <p className="hint">{stellarRecipientHint(recipient)}</p>
+          )}
+          {to === "solana" && (
+            <SolanaReceiveLine resolving={resolving} recipient={solana} valid={recipientCheck.ok} />
           )}
           {toStellar && <StellarReceiveLine check={receive.check} />}
         </AddressField>
@@ -735,6 +761,7 @@ function Forwarded({
       setDelivery(d);
       if (d.status === "known" && d.state === "delivered") {
         remember(null);
+        noteArrived(tx);
         return;
       }
       timer = setTimeout(tick, POLL_MS);
@@ -862,6 +889,7 @@ function ToStellar({
         if (state === "complete" && body.delivered) {
           setDelivery({ kind: "done", hash: null });
           remember(null);
+          noteArrived(tx);
           return;
         }
         if (state === "complete" && body.refusal) {
@@ -885,6 +913,7 @@ function ToStellar({
             setDelivery(next);
             if (next.kind === "done") {
               remember(null);
+              noteArrived(tx);
               return;
             }
             if (next.kind === "stuck") {
@@ -925,6 +954,7 @@ function ToStellar({
       const r = await claim(stellarAddress);
       setDelivery({ kind: "done", hash: r.delivered ? null : r.hash });
       remember(null);
+      noteArrived(tx);
     } catch (err) {
       setClaimError(reportError("aptos claim on stellar failed", err));
     } finally {

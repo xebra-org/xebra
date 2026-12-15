@@ -16,7 +16,8 @@ import { useEffect, useMemo, useState } from "react";
 import { CHAIN_NAMES } from "../../components/bridge/chain-glyph";
 import { ChainPicker, PickerLabel } from "../../components/bridge/chain-picker";
 import { CopyButton, DeliveryStatus } from "../../components/bridge/receipt";
-import { RecipientPanel, UseMyWallet } from "../../components/bridge/recipient-panels";
+import { UseMyWallet } from "../../components/bridge/recipient-panels";
+import { SolanaReceiveLine } from "../../components/bridge/send-receiver";
 import {
   AddressField,
   AmountField,
@@ -32,8 +33,11 @@ import {
 import { Button } from "../../components/ui/button";
 import { Notice } from "../../components/ui/notice";
 import { type SuiSigner, useWallets } from "../../components/wallet/wallet-provider";
+import { takeCarriedAddress } from "../../lib/address-family";
 import { type DeliveryView, getDelivery, getRouteHealth } from "../../lib/circle-status";
 import { reportError } from "../../lib/format-error";
+import { unitsToInput } from "../../lib/max-amount";
+import { noteArrived, noteSent } from "../../lib/my-transfers";
 import {
   type RouteDestination,
   feeDestination,
@@ -41,6 +45,7 @@ import {
 } from "../../lib/route-destination";
 import { type RecipientResolution, resolveRecipient } from "../../lib/solana-recipient";
 import { findBurnAfterFailure, lastSuiBurn, sendFailureMessage } from "../../lib/sui-send-check";
+import { useUsdcBalance } from "../../lib/use-usdc-balance";
 import { signAndExecuteSui } from "../../lib/wallets/sui";
 
 /**
@@ -238,6 +243,10 @@ export function ForwardedProgress({
         fees={usdcOrDash(figures?.fees)}
         date={today()}
         onAgain={onReset}
+        share={{
+          text: `USDC sent from ${sourceName} to ${destination.name} with Xebra.`,
+          url: burnUrl,
+        }}
         details={[
           burnLink,
           ...(known.forwardTxHash
@@ -324,8 +333,13 @@ export function SuiForwarded({
   signer,
   head,
   onBusyChange,
+  options,
+  onSwitch,
 }: {
   to: SuiForwardedId;
+  /** Every chain Sui sends to, and how to change to one, for "This looks like a … address". */
+  options?: readonly string[] | undefined;
+  onSwitch?: ((chain: string) => void) | undefined;
   signer: SuiSigner | null;
   /** The server's per-transfer limit; it refuses a larger burn before anything is signed. */
   maxUsdc: string | null;
@@ -337,6 +351,11 @@ export function SuiForwarded({
   const { connections, open: openWallets } = useWallets();
   const [amount, setAmount] = useState("");
   const [recipient, setRecipient] = useState("");
+  // An address that asked for this chain ("Switch to …") arrives with it.
+  useEffect(() => {
+    const carried = takeCarriedAddress(to);
+    if (carried) setRecipient(carried);
+  }, [to]);
   // A health reading only counts for the route it was taken for, and on Solana for whether it
   // priced opening the account.
   const [healthState, setHealthState] = useState<{
@@ -435,6 +454,7 @@ export function SuiForwarded({
       setDelivery(d);
       if (d.status === "known" && d.state === "delivered") {
         remember(null);
+        noteArrived(digest);
         return;
       }
       timer = setTimeout(tick, POLL_MS);
@@ -466,10 +486,20 @@ export function SuiForwarded({
     : plan && !plan.ok && plan.kind === "cap"
       ? plan.reason
       : null;
-  const amountError = plan && !plan.ok && plan.kind !== "cap" ? plan.reason : null;
+  // The connected wallet's USDC on Sui. Null: not read, so no line shows.
+  const balance = useUsdcBalance("sui", signer?.account.address ?? null, digest !== null);
+  const amountError =
+    units !== null && balance !== null && units > balance
+      ? balance === 0n
+        ? "You have no USDC on Sui."
+        : `You have ${formatUsdc6(balance)} USDC. Send that or less.`
+      : plan && !plan.ok && plan.kind !== "cap"
+        ? plan.reason
+        : null;
 
   const canSend =
     Boolean(signer) &&
+    amountError === null &&
     address.ok &&
     !recipientUnverified &&
     plan?.ok === true &&
@@ -535,6 +565,18 @@ export function SuiForwarded({
   function follow(tx: string) {
     const at = Date.now();
     remember({ digest: tx, chain: chain.id, at });
+    if (signer) {
+      noteSent({
+        tx,
+        from: "sui",
+        to: chain.id,
+        sender: signer.account.address,
+        receiver: recipient.trim(),
+        amount: plan?.ok ? formatUsdc6(plan.received) : null,
+        at,
+        href: `/claim?tx=${encodeURIComponent(tx)}&src=${SUI_DOMAIN}`,
+      });
+    }
     setSentAt(at);
     setDelivery(null);
     setDigest(tx);
@@ -648,6 +690,11 @@ export function SuiForwarded({
               ? "Enter an amount of USDC, up to 6 decimals."
               : (amountError ?? undefined)
         }
+        balance={
+          balance !== null
+            ? { text: formatUsdc6(balance), onMax: () => setAmount(unitsToInput(balance, 6)) }
+            : undefined
+        }
       />
 
       <AddressField
@@ -659,15 +706,16 @@ export function SuiForwarded({
           setError(null);
         }}
         placeholder={chain.evm ? "0x…" : "Their Solana wallet"}
-        invalid={recipient.trim() !== "" && !address.ok}
-        describedBy={recipient.trim() !== "" && !address.ok ? "sui-evm-recipient-error" : undefined}
         disabled={step !== "idle"}
+        receiver={{
+          to: chain.id,
+          from: "sui",
+          options,
+          error: recipient.trim() !== "" && !address.ok ? (address.error ?? null) : null,
+          ok: address.ok && !recipientUnverified,
+          onSwitch,
+        }}
       >
-        {recipient.trim() !== "" && !address.ok && address.error && (
-          <p className="err" id="sui-evm-recipient-error" role="alert">
-            {address.error}
-          </p>
-        )}
         <UseMyWallet
           family={chain.evm ? "evm" : "solana"}
           connection={chain.evm ? connections.evm : connections.solana}
@@ -676,11 +724,7 @@ export function SuiForwarded({
           onConnect={openWallets}
         />
         {!chain.evm && (
-          <RecipientPanel
-            resolving={resolving}
-            recipient={solanaRecipient}
-            addressValid={address.ok}
-          />
+          <SolanaReceiveLine resolving={resolving} recipient={solanaRecipient} valid={address.ok} />
         )}
       </AddressField>
 

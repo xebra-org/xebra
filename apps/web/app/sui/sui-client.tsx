@@ -30,7 +30,10 @@ import { Button } from "../../components/ui/button";
 import { GlassCard } from "../../components/ui/glass-card";
 import { Notice } from "../../components/ui/notice";
 import { useWallets } from "../../components/wallet/wallet-provider";
+import { takeCarriedAddress } from "../../lib/address-family";
 import { reportError } from "../../lib/format-error";
+import { unitsToInput } from "../../lib/max-amount";
+import { noteArrived, noteSent } from "../../lib/my-transfers";
 import {
   STELLAR_RECIPIENT_INVALID,
   STELLAR_RECIPIENT_PLACEHOLDER,
@@ -45,6 +48,7 @@ import {
 } from "../../lib/sui-send-check";
 import { claimOnStellar } from "../../lib/sui-stellar/claim-client";
 import { firstTo, useRouteSync } from "../../lib/use-route-sync";
+import { useUsdcBalance } from "../../lib/use-usdc-balance";
 import { signAndExecuteSui } from "../../lib/wallets/sui";
 import {
   RecoveredNotice,
@@ -266,6 +270,9 @@ export function SuiTransfer({
     /^\d{1,12}(\.\d{1,6})?$/.test(amount.trim()) &&
     Number(amount) > Number(formatUsdc6(XEBRA_FLAT_FEE.deliver));
   const recipientOk = readStellarRecipient(recipient) !== null;
+  // The connected wallet's USDC on Sui. Null: not read, so no line shows.
+  const balance = useUsdcBalance("sui", account?.address ?? null, digest !== null);
+  const overBalance = amountOk && balance !== null && (parseAmount(amount) ?? 0n) > balance;
   // Can the Stellar account hold USDC? Asked when the address is whole, before any signing.
   const receive = useStellarReceiveCheck(
     recipient,
@@ -273,7 +280,12 @@ export function SuiTransfer({
     amountOk ? Number(amount) : undefined,
   );
   const canSend =
-    Boolean(wallet && account) && amountOk && recipientOk && !receive.blocks && step === "idle";
+    Boolean(wallet && account) &&
+    amountOk &&
+    !overBalance &&
+    recipientOk &&
+    !receive.blocks &&
+    step === "idle";
 
   async function send() {
     if (!wallet || !account) return;
@@ -333,6 +345,18 @@ export function SuiTransfer({
 
   function follow(tx: string) {
     remember(tx);
+    if (account) {
+      noteSent({
+        tx,
+        from: "sui",
+        to: "stellar",
+        sender: account.address,
+        receiver: recipient.trim(),
+        amount: gets,
+        at: Date.now(),
+        href: `/claim?tx=${encodeURIComponent(tx)}&src=8`,
+      });
+    }
     setAttest("unknown");
     setDelivery({ kind: "idle" });
     setDigest(tx);
@@ -365,6 +389,7 @@ export function SuiTransfer({
         if (state === "complete" && body.delivered) {
           setDelivery({ kind: "done", hash: null });
           remember(null);
+          if (digest) noteArrived(digest);
           return;
         }
 
@@ -386,11 +411,13 @@ export function SuiTransfer({
           if (result.status === "delivered") {
             setDelivery({ kind: "done", hash: null });
             remember(null);
+            if (digest) noteArrived(digest);
             return;
           }
           if (result.status === "submitted" && result.hash) {
             setDelivery({ kind: "done", hash: result.hash });
             remember(null);
+            if (digest) noteArrived(digest);
             return;
           }
           if (result.status === "refused" || result.status === "failed") {
@@ -437,6 +464,7 @@ export function SuiTransfer({
       const r = await claimOnStellar(stellarKit, stellarAddress, digest);
       setDelivery({ kind: "done", hash: r.delivered ? null : r.hash });
       remember(null);
+      noteArrived(digest);
     } catch (err) {
       setClaimError(reportError("sui claim on stellar failed", err));
     } finally {
@@ -505,6 +533,11 @@ export function SuiTransfer({
     locked: step !== "idle" || digest !== null,
     apply: (d) => {
       setError(null);
+      // An address that asked for Stellar ("Switch to …") arrives with it.
+      if (d === "stellar") {
+        const carried = takeCarriedAddress(d);
+        if (carried) setRecipient(carried);
+      }
       setTo(d);
     },
     onToChange,
@@ -595,11 +628,22 @@ export function SuiTransfer({
           setError(null);
         }}
         error={
-          amount.trim() === "" || amountOk
+          amount.trim() === ""
             ? undefined
-            : /^\d{1,12}(\.\d{1,6})?$/.test(amount.trim())
-              ? `Send more than Xebra's ${formatUsdc6(XEBRA_FLAT_FEE.deliver)} USDC fee.`
-              : "Enter an amount of USDC, up to 6 decimals."
+            : overBalance && balance !== null
+              ? balance === 0n
+                ? "You have no USDC on Sui."
+                : `You have ${formatUsdc6(balance)} USDC. Send that or less.`
+              : amountOk
+                ? undefined
+                : /^\d{1,12}(\.\d{1,6})?$/.test(amount.trim())
+                  ? `Send more than Xebra's ${formatUsdc6(XEBRA_FLAT_FEE.deliver)} USDC fee.`
+                  : "Enter an amount of USDC, up to 6 decimals."
+        }
+        balance={
+          balance !== null
+            ? { text: formatUsdc6(balance), onMax: () => setAmount(unitsToInput(balance, 6)) }
+            : undefined
         }
       />
 
@@ -612,18 +656,18 @@ export function SuiTransfer({
           setError(null);
         }}
         placeholder={STELLAR_RECIPIENT_PLACEHOLDER}
-        invalid={recipientBad}
-        describedBy={recipientBad ? "sui-recipient-error" : undefined}
         disabled={step !== "idle"}
+        receiver={{
+          to: "stellar",
+          from: "sui",
+          options: destinations,
+          error: recipientBad ? STELLAR_RECIPIENT_INVALID : null,
+          ok: recipientOk && !receive.blocks,
+          onSwitch: onToChange,
+        }}
       >
-        {recipientBad ? (
-          <p className="err" id="sui-recipient-error" role="alert">
-            {STELLAR_RECIPIENT_INVALID}
-          </p>
-        ) : (
-          readStellarRecipient(recipient)?.muxed && (
-            <p className="hint">{stellarRecipientHint(recipient)}</p>
-          )
+        {!recipientBad && readStellarRecipient(recipient)?.muxed && (
+          <p className="hint">{stellarRecipientHint(recipient)}</p>
         )}
         <StellarReceiveLine check={receive.check} />
       </AddressField>
@@ -648,6 +692,8 @@ export function SuiTransfer({
         signer={signer}
         maxUsdc={maxUsdc}
         head={head}
+        options={destinations}
+        onSwitch={onToChange}
         {...(onBusyChange ? { onBusyChange } : {})}
       />
     );
@@ -794,6 +840,10 @@ export function Progress({
         fees={figures?.fees ? `${figures.fees} USDC` : "—"}
         date={today()}
         onAgain={onReset}
+        share={{
+          text: `USDC sent from ${sourceName} to Stellar with Xebra.`,
+          url: burnUrl ?? `https://suivision.xyz/txblock/${digest}`,
+        }}
         details={[
           burnLink,
           ...(delivery.hash

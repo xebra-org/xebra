@@ -20,6 +20,7 @@ import {
 } from "@xebra/sdk/core";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { takeCarriedAddress } from "../../lib/address-family";
 import {
   type BridgeChainConfig,
   type BridgeQuote,
@@ -37,6 +38,7 @@ import { env, isCctpRailConfigured } from "../../lib/env";
 import { formatError, reportError } from "../../lib/format-error";
 import { linkFields } from "../../lib/link-prefill";
 import { unitsToInput } from "../../lib/max-amount";
+import { noteArrived, noteSent } from "../../lib/my-transfers";
 import { type RecipientResolution, resolveRecipient } from "../../lib/solana-recipient";
 import { relayToSui, suiRelayAvailable } from "../../lib/stellar-sui-relay";
 import { recallStellarTransfer, rememberStellarTransfer } from "../../lib/stellar-transfer";
@@ -90,17 +92,11 @@ import { ErrorNotice } from "../ui/error-notice";
 import { Notice } from "../ui/notice";
 import { StripeRule } from "../ui/stripe-rule";
 import { useWallets } from "../wallet/wallet-provider";
-import { BeneficiaryPicker } from "./beneficiary-picker";
 import { ChainPicker, PickerLabel } from "./chain-picker";
 import { CopyButton } from "./receipt";
-import {
-  ArcRecipientPanel,
-  RecipientPanel,
-  SuiNameStatus,
-  SuiRecipientPanel,
-  UseMyWallet,
-} from "./recipient-panels";
+import { SuiNameStatus, SuiRecipientPanel, UseMyWallet } from "./recipient-panels";
 import { RouteTrack } from "./route-track";
+import { SolanaReceiveLine } from "./send-receiver";
 import {
   AddressField,
   AmountField,
@@ -113,7 +109,6 @@ import {
   TheyGet,
   today,
 } from "./send-ui";
-import { useBeneficiaries } from "./use-beneficiaries";
 import { useSuiRecipient } from "./use-sui-name";
 import { VeilSource } from "./veil-source";
 
@@ -536,7 +531,6 @@ export function StellarBridgeForm({
   // The wrapper's fee and floor, which set how small a transfer to this destination can be.
   const [feeParams, setFeeParams] = useState<FeeParams | null>(null);
   const [recipient, setRecipient] = useState<RecipientResolution | null>(null);
-  const book = useBeneficiaries();
   // Whose balance it is travels with it, so switching which balance Veil sends never shows the
   // other one's number.
   const [balanceRead, setBalance] = useState<{ owner: string; value: bigint } | null>(null);
@@ -957,10 +951,19 @@ export function StellarBridgeForm({
       if (next.kind !== "waiting-stellar") {
         setBurnReceipt(next);
         if (next.kind === "failed" || next.kind === "not-sent") rememberStellarTransfer(null);
-        if (next.kind === "burned") {
-          // A Sui address is never saved to the address book (its family has no list).
-          const family = addressFamily(sentTo);
-          if (family !== "sui") book.remember(family, destination);
+        if (next.kind === "burned" && address) {
+          // Listed once the burn is on chain: only an address actually sent to counts as
+          // "sent before", and only a transfer that left shows under Recent transfers.
+          noteSent({
+            tx: burnReceipt.txHash,
+            from: "stellar",
+            to: sentTo,
+            sender: address,
+            receiver: destination.trim(),
+            amount: null,
+            at: Date.now(),
+            href: `/claim?tx=${encodeURIComponent(burnReceipt.txHash)}`,
+          });
         }
         return;
       }
@@ -973,7 +976,7 @@ export function StellarBridgeForm({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [burnReceipt, config.horizonUrl, sentTo, destination, book.remember]);
+  }, [burnReceipt, config.horizonUrl, sentTo, destination, address]);
 
   // Poll until Circle reports an outcome.
   //
@@ -1015,7 +1018,10 @@ export function StellarBridgeForm({
 
       // Delivered is the end: nothing left to come back for. Failed and claimable stay saved, since
       // those still need the owner to finish them at `/claim`.
-      if (result.status === "known" && result.state === "delivered") rememberStellarTransfer(null);
+      if (result.status === "known" && result.state === "delivered") {
+        rememberStellarTransfer(null);
+        noteArrived(confirmedTxHash);
+      }
 
       const settled =
         result.status === "known" &&
@@ -1143,8 +1149,11 @@ export function StellarBridgeForm({
     if (id === destId) return;
     // Between EVM chains the address stays: the same key controls the same address on each, and
     // it is checked again against the new chain's own unsafe addresses. To or from Solana it is
-    // cleared, because an address valid on one is never valid on the other.
-    if (addressFamily(id) !== addressFamily(destId)) setDestination("");
+    // cleared, because an address valid on one is never valid on the other, unless the address
+    // itself asked for this chain ("Switch to …").
+    const carried = takeCarriedAddress(id);
+    if (carried) setDestination(carried);
+    else if (addressFamily(id) !== addressFamily(destId)) setDestination("");
     setDestId(id);
     setSubmitError(null);
     setBurnReceipt((prev) => (prev?.kind === "failed" || prev?.kind === "not-sent" ? null : prev));
@@ -1609,10 +1618,18 @@ export function StellarBridgeForm({
         rememberStellarTransfer(null);
       }
       if (nextReceipt.kind === "burned") {
-        // Remembered once the burn is on chain, not when the field is filled: only an address that was
-        // actually sent to belongs in the list.
-        const family = addressFamily(destId);
-        if (family !== "sui") book.remember(family, destination);
+        // Listed once the burn is on chain, not when the field is filled: only an address actually
+        // sent to counts as "sent before", and only a transfer that left shows under Recent transfers.
+        noteSent({
+          tx: hash,
+          from: "stellar",
+          to: destId,
+          sender: address,
+          receiver: target.trim(),
+          amount: quote ? formatUsdc(quote.netBurned - quote.forwardFee) : null,
+          at: Date.now(),
+          href: `/claim?tx=${encodeURIComponent(hash)}`,
+        });
       }
     } catch (err) {
       reportError("transfer failed", err);
@@ -2074,16 +2091,16 @@ export function StellarBridgeForm({
                 setSubmitError(null);
               }}
               placeholder={destId === "sui" ? "0x… or name.sui" : dest.addressPlaceholder}
-              invalid={Boolean(destinationCheck.error)}
-              describedBy={destinationCheck.error ? "destination-error" : undefined}
               disabled={submitting || Boolean(txHash)}
+              receiver={{
+                to: destId,
+                from: "stellar",
+                options: destinations.map((d) => d.id),
+                error: destinationCheck.error ?? null,
+                ok: destinationCheck.ok && !recipientUnverified,
+                onSwitch: onToChange,
+              }}
             >
-              {destinationCheck.error && (
-                <p className="err" id="destination-error" role="alert">
-                  {destinationCheck.error}
-                </p>
-              )}
-
               <UseMyWallet
                 family={addressFamily(destId)}
                 connection={connections[addressFamily(destId)]}
@@ -2092,16 +2109,6 @@ export function StellarBridgeForm({
                 onConnect={openWallets}
               />
             </AddressField>
-
-            {addressFamily(destId) !== "sui" && (
-              <BeneficiaryPicker
-                book={book}
-                family={dest.evm ? "evm" : "solana"}
-                address={destination}
-                disabled={submitting || Boolean(txHash)}
-                onPick={setDestination}
-              />
-            )}
 
             <SuiNameStatus sui={sui} />
 
@@ -2121,18 +2128,12 @@ export function StellarBridgeForm({
                   : {})}
               />
             ) : dest.needsAccountResolution ? (
-              <RecipientPanel
+              <SolanaReceiveLine
                 resolving={resolving}
                 recipient={recipient}
-                addressValid={destinationCheck.ok}
-              />
-            ) : (
-              <ArcRecipientPanel
-                address={destination.trim()}
                 valid={destinationCheck.ok}
-                chainName={dest.name}
               />
-            )}
+            ) : null}
 
             <TheyGet
               value={quote ? formatUsdc(quote.netBurned - quote.forwardFee) : null}

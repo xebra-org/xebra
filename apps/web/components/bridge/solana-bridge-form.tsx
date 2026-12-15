@@ -20,9 +20,12 @@ import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Attest, type Delivery, Progress } from "../../app/sui/sui-client";
 import { ForwardedProgress, feeRows } from "../../app/sui/sui-evm";
+import { takeCarriedAddress } from "../../lib/address-family";
 import { type DeliveryView, getDelivery, getRouteHealth } from "../../lib/circle-status";
 import { reportError } from "../../lib/format-error";
 import { linkFields } from "../../lib/link-prefill";
+import { unitsToInput } from "../../lib/max-amount";
+import { noteArrived, noteSent } from "../../lib/my-transfers";
 import {
   BUILD_TIMED_OUT,
   fetchBeforeSigning,
@@ -38,6 +41,7 @@ import {
 } from "../../lib/stellar-recipient";
 import { claimOnStellar } from "../../lib/sui-stellar/claim-client";
 import { firstTo, useRouteSync } from "../../lib/use-route-sync";
+import { useUsdcBalance } from "../../lib/use-usdc-balance";
 import { fromClassified } from "../../lib/user-error";
 import { type ClassifiedError, classifyWalletError } from "../../lib/wallet-error";
 import { ErrorNotice } from "../ui/error-notice";
@@ -216,6 +220,8 @@ export function SolanaBridgeForm({
   const [claimError, setClaimError] = useState<string | null>(null);
   const [saved, setSaved] = useState(true);
   const [pollError, setPollError] = useState(false);
+  // The connected wallet's USDC, read from its token account. Null: not read, so no line shows.
+  const balance = useUsdcBalance("solana", solana?.address ?? null, sent !== null);
 
   // A transfer this browser was following comes back on screen. It wins over a link's prefill: the
   // money already moving matters more than a new form.
@@ -247,7 +253,8 @@ export function SolanaBridgeForm({
       : delivery?.status === "known" && delivery.state === "delivered");
   const pickTo = (id: SolanaDestination) => {
     setError(null);
-    setRecipient("");
+    // Cleared, unless the address itself asked for this chain ("Switch to …").
+    setRecipient(takeCarriedAddress(id));
     setTo(id);
   };
   useRouteSync<SolanaDestination>({
@@ -292,6 +299,7 @@ export function SolanaBridgeForm({
       setDelivery(d);
       if (d.status === "known" && d.state === "delivered") {
         remember(null);
+        noteArrived(sent.tx);
         return;
       }
       timer = setTimeout(tick, POLL_MS);
@@ -339,6 +347,7 @@ export function SolanaBridgeForm({
         if (state === "complete" && body.delivered) {
           setStellarDelivery({ kind: "done", hash: null });
           remember(null);
+          noteArrived(tx);
           return;
         }
         if (state === "complete" && body.refusal) {
@@ -362,6 +371,7 @@ export function SolanaBridgeForm({
             setStellarDelivery(next);
             if (next.kind === "done") {
               remember(null);
+              noteArrived(tx);
               return;
             }
             if (next.kind === "stuck") {
@@ -425,13 +435,17 @@ export function SolanaBridgeForm({
       ? null
       : units === null
         ? "Enter an amount of USDC, up to 6 decimals."
-        : cap !== null && units > cap
-          ? `The limit is ${config.maxUsdc} USDC per transfer.`
-          : to === "stellar" && units < stellarMin
-            ? `Send at least ${formatUsdc6(stellarMin)} USDC to Stellar.`
-            : plan && !plan.ok && plan.kind !== "cap"
-              ? plan.reason
-              : null;
+        : balance !== null && units > balance
+          ? balance === 0n
+            ? "You have no USDC on Solana."
+            : `You have ${formatUsdc6(balance)} USDC. Send that or less.`
+          : cap !== null && units > cap
+            ? `The limit is ${config.maxUsdc} USDC per transfer.`
+            : to === "stellar" && units < stellarMin
+              ? `Send at least ${formatUsdc6(stellarMin)} USDC to Stellar.`
+              : plan && !plan.ok && plan.kind !== "cap"
+                ? plan.reason
+                : null;
 
   const recipientOk =
     to === "stellar"
@@ -501,6 +515,16 @@ export function SolanaBridgeForm({
       const record: Remembered = { tx, to, at: Date.now() };
       const savedOk = remember(record);
       setSaved(savedOk);
+      noteSent({
+        tx,
+        from: "solana",
+        to,
+        sender: solana.address,
+        receiver: recipient.trim(),
+        amount: gets,
+        at: record.at,
+        href: `/claim?tx=${encodeURIComponent(tx)}&src=${SOLANA_DOMAIN}`,
+      });
       setStep("confirming");
       try {
         await waitForSignature(proxyConnection(), tx);
@@ -555,6 +579,7 @@ export function SolanaBridgeForm({
       );
       setStellarDelivery({ kind: "done", hash: r.delivered ? null : r.hash });
       remember(null);
+      noteArrived(sent.tx);
     } catch (err) {
       setClaimError(reportError("solana claim on stellar failed", err));
     } finally {
@@ -788,6 +813,11 @@ export function SolanaBridgeForm({
             setError(null);
           }}
           error={amountError ?? undefined}
+          balance={
+            balance !== null
+              ? { text: formatUsdc6(balance), onMax: () => setAmount(unitsToInput(balance, 6)) }
+              : undefined
+          }
         />
 
         <AddressField
@@ -799,20 +829,21 @@ export function SolanaBridgeForm({
             setError(null);
           }}
           placeholder={to === "stellar" ? STELLAR_RECIPIENT_PLACEHOLDER : "0x…"}
-          invalid={recipientError !== null}
-          describedBy={recipientError !== null ? "solana-recipient-error" : undefined}
           disabled={step !== "idle"}
+          receiver={{
+            to,
+            from: "solana",
+            options: destinations,
+            error: recipientError,
+            ok: recipientOk && !receive.blocks,
+            onSwitch: onToChange,
+          }}
         >
-          {recipientError !== null ? (
-            <p className="err" id="solana-recipient-error" role="alert">
-              {recipientError}
-            </p>
-          ) : (
+          {recipientError === null &&
             to === "stellar" &&
             readStellarRecipient(recipient)?.muxed && (
               <p className="hint">{stellarRecipientHint(recipient)}</p>
-            )
-          )}
+            )}
           {to === "stellar" && <StellarReceiveLine check={receive.check} />}
         </AddressField>
 
