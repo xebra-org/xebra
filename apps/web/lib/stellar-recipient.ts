@@ -1,5 +1,5 @@
 import { MuxedAccount, StrKey } from "@stellar/stellar-sdk";
-import { isMuxedStellarAddress, stellarAccountOf } from "@xebra/sdk/core";
+import { checkStellarRecipient, isMuxedStellarAddress, stellarAccountOf } from "@xebra/sdk/core";
 
 /**
  * A recipient for a transfer into Stellar, from any chain: a G... account, or a muxed M... address
@@ -13,8 +13,7 @@ import { isMuxedStellarAddress, stellarAccountOf } from "@xebra/sdk/core";
  * person sees the same sentence wherever they paste the address.
  */
 
-export const STELLAR_RECIPIENT_FORMAT =
-  "The recipient must be a Stellar account address starting with G, or an exchange deposit address starting with M.";
+export { STELLAR_RECIPIENT_FORMAT } from "@xebra/sdk/core";
 
 export interface StellarRecipient {
   /** What goes into the hook: the address as given. */
