@@ -11,7 +11,7 @@ export const metadata = pageMetadata({
   path: "/terms",
 });
 
-const CONTACT = "hello@xebra.exchange";
+const CONTACT = "support@xebra.exchange";
 
 export default function TermsPage() {
   return (

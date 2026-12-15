@@ -11,7 +11,7 @@ export const metadata = pageMetadata({
   path: "/privacy",
 });
 
-const CONTACT = "hello@xebra.exchange";
+const CONTACT = "support@xebra.exchange";
 
 /*
  * Every statement here is checked against the code. Change the page when any of these change:
