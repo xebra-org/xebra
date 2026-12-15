@@ -71,10 +71,12 @@ export function SavedChips({
   const { book, family } = useSavedReceiver(to, value);
   if (!family) return null;
   const named = forFamily(book.list, family).filter((b) => b.name !== "");
-  if (named.length === 0) return null;
   const current = looksLikeAddress(family, value.trim())
     ? findBeneficiary(book.list, family, value.trim())
     : undefined;
+  // One shape whatever is saved, so the sheet stays mounted (and open) while the last name on
+  // this chain, or the last of all, is removed in it.
+  const label = named.length > 0 ? "Edit" : book.list.length > 0 ? "Saved receivers" : null;
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group of toggle buttons, as in the mockup
     <div className="saved" role="group" aria-label="Saved receivers, kept on this device">
@@ -94,7 +96,7 @@ export function SavedChips({
           <b>{b.name}</b>
         </button>
       ))}
-      <ManageReceivers disabled={disabled} />
+      <ManageReceivers disabled={disabled} label={label} />
     </div>
   );
 }
@@ -104,7 +106,14 @@ export function SavedChips({
  * rename or remove. A name is saved when the field is left or Enter is pressed; a removal can be
  * undone until the sheet closes. Nothing here leaves the browser.
  */
-function ManageReceivers({ disabled }: { disabled?: boolean | undefined }) {
+function ManageReceivers({
+  disabled,
+  label,
+}: {
+  disabled?: boolean | undefined;
+  /** The button's words; null hides it (nothing saved), keeping an open sheet open. */
+  label: string | null;
+}) {
   const book = useBeneficiaries();
   const sheet = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -112,15 +121,18 @@ function ManageReceivers({ disabled }: { disabled?: boolean | undefined }) {
   const close = () => sheet.current?.close();
   return (
     <>
-      <button
-        type="button"
-        className="who edit"
-        disabled={disabled}
-        aria-haspopup="dialog"
-        onClick={() => sheet.current?.showModal()}
-      >
-        <b>Edit</b>
-      </button>
+      {label && (
+        <button
+          type="button"
+          className="who edit"
+          disabled={disabled}
+          aria-haspopup="dialog"
+          aria-label={label === "Edit" ? "Edit saved receivers" : undefined}
+          onClick={() => sheet.current?.showModal()}
+        >
+          <b>{label}</b>
+        </button>
+      )}
       <dialog
         ref={sheet}
         className="xs-sheet"
