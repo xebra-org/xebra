@@ -11,6 +11,7 @@
  * then goes through the same checks as one typed in.
  */
 
+import { StrKey } from "@stellar/stellar-sdk";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { type Mismatch, carryAddress, receiverMismatch } from "../../lib/address-family";
 import { autoDestination, notePicked, pickedHere, wasPicked } from "../../lib/auto-pick";
@@ -25,6 +26,7 @@ import {
   looksLikeAddress,
   shortAddress,
 } from "../../lib/beneficiaries";
+import { applyMemo } from "../../lib/stellar-memo";
 import { CHAIN_NAMES, type Chain } from "./chain-glyph";
 import { useBeneficiaries } from "./use-beneficiaries";
 
@@ -451,6 +453,116 @@ export function SaveReceiver({ to, address }: { to: string; address: string }) {
         )}
       </dialog>
     </>
+  );
+}
+
+/**
+ * A part of the form that must stop Next on its own, the memo: a memo that cannot be carried has
+ * to block the transfer, and the form's own checks do not know about it. Parts report here; the
+ * form's SendCta reads it (`SendBody` provides both). Without a SendBody there is no hold, and
+ * such a part does not render at all.
+ */
+export const SendHold = createContext<((part: string, held: boolean) => void) | null>(null);
+
+/**
+ * The memos typed on this page, by the M... address each became: the field then holds the M...
+ * address (what is really paid), and coming back to it (Back from review) shows the memo again.
+ */
+const typedMemos = new Map<string, { base: string; memo: string }>();
+
+/**
+ * "Add a memo (needed for exchanges)" under a Stellar address (f.html `#memoAdd` / `#memoBox`). A
+ * memo ID is carried by turning the G... address into the exchange's M... address for it; a text
+ * memo cannot reach the receiver on these routes and holds Next with a plain reason
+ * (`lib/stellar-memo.ts`). A memo belongs to one address: it is dropped when the address changes.
+ */
+export function StellarMemo({
+  address,
+  onChange,
+  disabled,
+}: {
+  address: string;
+  onChange: (v: string) => void;
+  disabled?: boolean | undefined;
+}) {
+  const hold = useContext(SendHold);
+  const a = address.trim();
+  const typed = typedMemos.get(a);
+  const base = typed?.base ?? (StrKey.isValidEd25519PublicKey(a) ? a : null);
+  const [memo, setMemo] = useState(typed?.memo ?? "");
+  const [open, setOpen] = useState(Boolean(typed));
+  const [memoBase, setMemoBase] = useState(base);
+  const fieldId = useId();
+  const errId = `${fieldId}-error`;
+  const field = useRef<HTMLInputElement>(null);
+  // A new address (not the M... this memo made) drops the memo.
+  if (base !== memoBase) {
+    setMemoBase(base);
+    setMemo(typed?.memo ?? "");
+    setOpen(Boolean(typed));
+  }
+  const result = base ? applyMemo(base, memo) : null;
+  const error = result && !result.ok ? result.error : null;
+  useEffect(() => {
+    if (!hold) return;
+    hold("memo", error !== null);
+  }, [hold, error]);
+  useEffect(() => () => hold?.("memo", false), [hold]);
+  if (!hold || !base) return null;
+
+  const change = (text: string) => {
+    setMemo(text);
+    const r = applyMemo(base, text);
+    if (r?.ok) {
+      typedMemos.set(r.address, { base, memo: text.trim() });
+      if (r.address !== a) onChange(r.address);
+    } else if (a !== base) {
+      // No memo, or one that cannot be carried: the field goes back to the plain account, and
+      // Next stays held until the memo is fixed or cleared.
+      onChange(base);
+    }
+  };
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="memo-link"
+        disabled={disabled}
+        onClick={() => {
+          setOpen(true);
+          requestAnimationFrame(() => field.current?.focus());
+        }}
+      >
+        Add a memo (needed for exchanges)
+      </button>
+    );
+  }
+  return (
+    <div className="memo-box">
+      <label htmlFor={fieldId}>Memo (needed for exchanges)</label>
+      <div className={`well addr${error ? " bad" : ""}`}>
+        <input
+          ref={field}
+          id={fieldId}
+          name="memo"
+          maxLength={28}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="From the exchange"
+          value={memo}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errId : undefined}
+          onChange={(e) => change(e.target.value)}
+        />
+      </div>
+      {error && (
+        <p className="err" id={errId} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
