@@ -517,7 +517,9 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
         <div className="mt-[14px]">
           <ReceiverEcho.Provider value={setReceiver}>
             <GlassCard id="bridge" labelledBy="bridge-heading" className="scroll-mt-24">
-              {prefill && (
+              {/* Only when the link filled something in: a route alone (`?from=…&to=…`, as the
+                  route pages link) has nothing to check. */}
+              {prefill && (prefill.amount || prefill.recipient) && (
                 <Notice tone="info" title="Filled in from a link" className="mb-6">
                   Check the amount and the recipient address before you sign. Nothing is sent until
                   you approve it in your wallet.
