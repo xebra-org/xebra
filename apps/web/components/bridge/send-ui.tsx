@@ -9,7 +9,16 @@
  * before") is left out, never filled with an example.
  */
 
-import { type ReactNode, createContext, useCallback, useContext, useId, useState } from "react";
+import {
+  type ReactNode,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { friendlyAddressError, receiverRefusal } from "../../lib/address-family";
 import { addressGroups, shortFigure, splitFigure } from "../../lib/send-format";
 import { memoOf } from "../../lib/stellar-memo";
@@ -552,25 +561,54 @@ export function ReviewScreen({
   );
 }
 
+/**
+ * A short message ("Copied") that clears itself after `ms`, and is cancelled if the component goes
+ * away first, so a late timer never sets state on an unmounted screen.
+ */
+function useFlash<T>(ms = 2000) {
+  const [value, setValue] = useState<T | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const flash = useCallback(
+    (next: T) => {
+      if (timer.current) clearTimeout(timer.current);
+      setValue(next);
+      timer.current = setTimeout(() => setValue(null), ms);
+    },
+    [ms],
+  );
+  return [value, flash] as const;
+}
+
 function CopyAddress({ value }: { value: string }) {
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, flash] = useFlash<string>();
   return (
-    <button
-      type="button"
-      className="sm"
-      aria-label={said ?? "Copy address"}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value);
-          setSaid("Copied");
-        } catch {
-          setSaid("Could not copy");
-        }
-        setTimeout(() => setSaid(null), 2000);
-      }}
-    >
-      {said ?? "Copy"}
-    </button>
+    <>
+      <button
+        type="button"
+        className="sm"
+        aria-label={said ? undefined : "Copy address"}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            flash("Copied");
+          } catch {
+            flash("Could not copy");
+          }
+        }}
+      >
+        {said ?? "Copy"}
+      </button>
+      {/* A change to a button's label is not announced, so say it through a status region. */}
+      <output className="vh" aria-live="polite">
+        {said ?? ""}
+      </output>
+    </>
   );
 }
 
@@ -681,7 +719,7 @@ export function DonePass({
   share?: { text: string; url?: string | undefined } | undefined;
   details?: ReactNode[] | undefined;
 }) {
-  const [shared, setShared] = useState<"" | "copied" | "failed">("");
+  const [shared, flashShared] = useFlash<"copied" | "failed">();
   // A name saved for this receiver on this device: the pass speaks of them by it.
   const who = useSavedReceiver(to, address).name;
   const heading = who && title === "It arrived" ? `${who} got it` : title;
@@ -695,11 +733,11 @@ export function DonePass({
         return;
       }
       await navigator.clipboard.writeText(share.url ? `${share.text} ${share.url}` : share.text);
-      setShared("copied");
+      flashShared("copied");
     } catch (e) {
       // Closing the share sheet is not a failure.
       if (e instanceof DOMException && e.name === "AbortError") return;
-      setShared("failed");
+      flashShared("failed");
     }
   };
   return (
@@ -772,6 +810,11 @@ export function DonePass({
               <button type="button" className="second" onClick={doShare}>
                 {shared === "copied" ? "Copied" : shared === "failed" ? "Could not share" : "Share"}
               </button>
+            )}
+            {share && (
+              <output className="vh" aria-live="polite">
+                {shared === "copied" ? "Copied" : shared === "failed" ? "Could not share" : ""}
+              </output>
             )}
           </div>
           {/* The sender's own pass only: a public receipt (`actions`) is not theirs to save from. */}
