@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { parseRecord } from "../../lib/transfers-record";
-import { findTransfer, receiptFigures, receiptHref, sourceDomainOf, stampFor } from "./receipt";
+import {
+  findTransfer,
+  receiptActions,
+  receiptFigures,
+  receiptHref,
+  sourceDomainOf,
+  stampFor,
+} from "./receipt";
 
 const STELLAR_TX = "8cef7a8ecd4511f8261f609c705e412a6533108f6928f470e3e62e8e7cbbc641";
 const EVM_TX = `0x${"ab".repeat(32)}`;
@@ -106,5 +113,27 @@ describe("stampFor", () => {
   });
   it("claims nothing when Circle could not be asked", () => {
     expect(stampFor({ recorded: false, state: null })).toBe("unknown");
+  });
+});
+
+describe("receiptActions", () => {
+  const FINISH = "/claim?tx=abc";
+  it("offers Finish only once Circle says the transfer is signed and not delivered", () => {
+    expect(receiptActions("signed", FINISH, true)).toEqual({ finish: true, retry: false });
+    expect(receiptActions("finish", FINISH, true)).toEqual({ finish: true, retry: false });
+  });
+  it("offers Try again, not Finish, when Circle could not be asked", () => {
+    expect(receiptActions("unknown", FINISH, true)).toEqual({ finish: false, retry: true });
+  });
+  it("offers nothing to do while it is moving, being checked, or arrived", () => {
+    for (const s of ["moving", "checking", "arrived"] as const) {
+      expect(receiptActions(s, FINISH, true)).toEqual({ finish: false, retry: false });
+    }
+  });
+  it("never offers Finish without a claim page for it", () => {
+    expect(receiptActions("signed", null, true)).toEqual({ finish: false, retry: false });
+  });
+  it("offers no retry for a source Circle cannot be asked about at all", () => {
+    expect(receiptActions("unknown", FINISH, false)).toEqual({ finish: false, retry: false });
   });
 });

@@ -90,3 +90,19 @@ export function stampFor(
       return "unknown";
   }
 }
+
+/**
+ * What the receipt offers. Finish only when Circle has said the transfer is signed and not
+ * delivered (`signed`, or `finish` after a failed forward): a check that failed proves nothing,
+ * so it offers Try again instead. A source Circle cannot be asked about has nothing to retry.
+ */
+export function receiptActions(
+  stamp: Stamp | "checking",
+  finish: string | null,
+  canAsk: boolean,
+): { finish: boolean; retry: boolean } {
+  return {
+    finish: finish !== null && (stamp === "signed" || stamp === "finish"),
+    retry: canAsk && stamp === "unknown",
+  };
+}
