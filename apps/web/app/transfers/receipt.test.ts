@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseRecord } from "../../lib/transfers-record";
 import {
   findTransfer,
+  lookupReceipt,
   receiptActions,
   receiptFigures,
   receiptHref,
@@ -135,5 +136,24 @@ describe("receiptActions", () => {
   });
   it("offers no retry for a source Circle cannot be asked about at all", () => {
     expect(receiptActions("unknown", FINISH, false)).toEqual({ finish: false, retry: false });
+  });
+});
+
+describe("lookupReceipt", () => {
+  it("finds a transfer the record has", () => {
+    const r = lookupReceipt({ ok: true, record }, STELLAR_TX);
+    expect(r.kind).toBe("found");
+  });
+  it("is missing only when the record was read and has no such transfer", () => {
+    expect(lookupReceipt({ ok: true, record }, "nope").kind).toBe("missing");
+  });
+  it("is unreadable, never missing, when the record timed out or could not be read", () => {
+    expect(lookupReceipt({ ok: false, reason: "unavailable" }, STELLAR_TX).kind).toBe("unreadable");
+  });
+  it("is unreadable when the record came back malformed", () => {
+    expect(lookupReceipt({ ok: false, reason: "malformed" }, STELLAR_TX).kind).toBe("unreadable");
+  });
+  it("reads a percent-encoded transaction from the path", () => {
+    expect(lookupReceipt({ ok: true, record }, encodeURIComponent(STELLAR_TX)).kind).toBe("found");
   });
 });

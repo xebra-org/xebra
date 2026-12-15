@@ -1,6 +1,6 @@
 import type { DeliveryState } from "@xebra/cctp-client";
 import { EVM_CHAINS, isEvmChainId } from "@xebra/sdk/core";
-import type { RecordedTransfer, TransfersRecord } from "../../lib/transfers-record";
+import type { RecordResult, RecordedTransfer, TransfersRecord } from "../../lib/transfers-record";
 
 /**
  * The rules behind a transfer's receipt page (`/transfers/<source transaction>`), kept pure so they
@@ -105,4 +105,24 @@ export function receiptActions(
     finish: finish !== null && (stamp === "signed" || stamp === "finish"),
     retry: canAsk && stamp === "unknown",
   };
+}
+
+/**
+ * The receipt page's lookup. `missing` only when the record was read and has no such transfer,
+ * which is a 404. A record that timed out, failed or came back malformed is `unreadable`: that
+ * says nothing about the transfer, so the page must not answer 404 for it.
+ */
+export function lookupReceipt(
+  result: RecordResult,
+  tx: string,
+): { kind: "found"; transfer: RecordedTransfer } | { kind: "missing" } | { kind: "unreadable" } {
+  if (!result.ok) return { kind: "unreadable" };
+  let wanted = tx;
+  try {
+    wanted = decodeURIComponent(tx);
+  } catch {
+    // A malformed escape is not a transaction the record could have.
+  }
+  const transfer = findTransfer(result.record, wanted);
+  return transfer ? { kind: "found", transfer } : { kind: "missing" };
 }
