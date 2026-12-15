@@ -14,11 +14,15 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { type Mismatch, carryAddress, receiverMismatch } from "../../lib/address-family";
 import {
+  type Beneficiary,
   MAX_NAME_LENGTH,
+  familyLabel,
   familyOfChain,
   findBeneficiary,
   forFamily,
+  labelOf,
   looksLikeAddress,
+  shortAddress,
 } from "../../lib/beneficiaries";
 import { CHAIN_NAMES, type Chain } from "./chain-glyph";
 import { useBeneficiaries } from "./use-beneficiaries";
@@ -87,7 +91,131 @@ export function SavedChips({
           <b>{b.name}</b>
         </button>
       ))}
+      <ManageReceivers disabled={disabled} />
     </div>
+  );
+}
+
+/**
+ * "Edit" at the end of the saved names: a sheet listing every receiver kept on this device, to
+ * rename or remove. A name is saved when the field is left or Enter is pressed; a removal can be
+ * undone until the sheet closes. Nothing here leaves the browser.
+ */
+function ManageReceivers({ disabled }: { disabled?: boolean | undefined }) {
+  const book = useBeneficiaries();
+  const sheet = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const [removed, setRemoved] = useState<Beneficiary | null>(null);
+  const close = () => sheet.current?.close();
+  return (
+    <>
+      <button
+        type="button"
+        className="who edit"
+        disabled={disabled}
+        aria-haspopup="dialog"
+        onClick={() => sheet.current?.showModal()}
+      >
+        <b>Edit</b>
+      </button>
+      <dialog
+        ref={sheet}
+        className="xs-sheet"
+        aria-labelledby={titleId}
+        onClose={() => setRemoved(null)}
+      >
+        <div className="sh">
+          <h2 id={titleId}>Saved receivers</h2>
+          <button type="button" className="sm" onClick={close}>
+            Close
+          </button>
+        </div>
+        {book.list.length === 0 ? (
+          <p className="rcv-none">No saved receivers on this device.</p>
+        ) : (
+          <ul className="rcv-list">
+            {book.list.map((b) => (
+              <ReceiverRow
+                key={b.id}
+                b={b}
+                onRename={(name) => book.rename(b.id, name)}
+                onRemove={() => {
+                  book.remove(b.id);
+                  setRemoved(b);
+                }}
+              />
+            ))}
+          </ul>
+        )}
+        {removed ? (
+          // biome-ignore lint/a11y/useSemanticElements: a live status line, as in the mockup
+          <div className="rcv-undo" role="status">
+            <span>Removed {labelOf(removed)}.</span>
+            <button
+              type="button"
+              className="sm"
+              onClick={() => {
+                book.restore(removed);
+                setRemoved(null);
+              }}
+            >
+              Undo
+            </button>
+          </div>
+        ) : null}
+        <p className="foot">Kept on this device only.</p>
+      </dialog>
+    </>
+  );
+}
+
+function ReceiverRow({
+  b,
+  onRename,
+  onRemove,
+}: {
+  b: Beneficiary;
+  onRename: (name: string) => void;
+  onRemove: () => void;
+}) {
+  const [typed, setTyped] = useState(b.name);
+  useEffect(() => setTyped(b.name), [b.name]);
+  const fieldId = useId();
+  const commit = () => {
+    if (typed.trim() !== b.name) onRename(typed);
+  };
+  return (
+    <li className="rcv">
+      <span className="ini" aria-hidden="true">
+        {(b.name || "?").slice(0, 1)}
+      </span>
+      <div className="rcv-main">
+        <label className="vh" htmlFor={fieldId}>
+          Name for {shortAddress(b.address)}
+        </label>
+        <input
+          id={fieldId}
+          maxLength={MAX_NAME_LENGTH}
+          autoComplete="off"
+          placeholder="Add a name"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              commit();
+            }
+          }}
+        />
+        <small>
+          {familyLabel(b.family)} <span title={b.address}>{shortAddress(b.address)}</span>
+        </small>
+      </div>
+      <button type="button" className="sm" aria-label={`Remove ${labelOf(b)}`} onClick={onRemove}>
+        Remove
+      </button>
+    </li>
   );
 }
 
