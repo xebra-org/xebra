@@ -99,8 +99,7 @@ Both return `{ ok, bytes?, error? }`. They never throw. An empty input gives `{ 
 It cannot tell that an address is a contract that refuses tokens, or that USDC's blocklist holds
 it. Either makes the mint fail after the burn; [recovery](/docs/concepts/recovery) covers that case.
 
-`checkSolanaAddress` also refuses an EVM address padded to 32 bytes. For a Stellar recipient (Sui
-to Stellar), `isStellarRecipient` accepts a `G...` account or a `C...` contract.
+`checkSolanaAddress` also refuses an EVM address padded to 32 bytes. `checkStellarRecipient(input)` validates a `G...` account or `M...` muxed deposit address and refuses `C...` contracts with the same `AddressCheck` shape (`{ ok, error? }`).
 
 ## Fees
 
