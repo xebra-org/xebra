@@ -10,7 +10,7 @@
  */
 
 import { type ReactNode, useId, useState } from "react";
-import { receiverRefusal } from "../../lib/address-family";
+import { friendlyAddressError, receiverRefusal } from "../../lib/address-family";
 import { addressGroups, shortFigure, splitFigure } from "../../lib/send-format";
 import { CHAIN_NAMES, type Chain, ChainGlyph } from "./chain-glyph";
 import {
@@ -209,7 +209,10 @@ export function AddressField({
   const saved = useSavedReceiver(receiver?.to ?? "", value);
   useEchoReceiver(receiver?.to, value);
   const refusal = receiver ? receiverRefusal(value, receiver.to) : null;
-  const error = refusal ?? mismatch?.text ?? receiver?.error ?? null;
+  const error =
+    refusal ??
+    mismatch?.text ??
+    (receiver?.error ? friendlyAddressError(receiver.error, chainName(receiver.to)) : null);
   const errId = `${id}-error`;
   const bad = invalid || Boolean(error);
   const chips = receiver ? (
