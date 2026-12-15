@@ -10,8 +10,19 @@
  */
 
 import { type ReactNode, useId, useState } from "react";
+import { receiverRefusal } from "../../lib/address-family";
 import { addressGroups, shortFigure, splitFigure } from "../../lib/send-format";
 import { CHAIN_NAMES, type Chain, ChainGlyph } from "./chain-glyph";
+import {
+  NewAddressNote,
+  type ReceiverInfo,
+  SaveReceiver,
+  SavedChips,
+  SwitchChain,
+  useEchoReceiver,
+  useMismatch,
+  useSavedReceiver,
+} from "./send-receiver";
 
 /* Icons are functions, not module-level elements, so importing this file runs no JSX. */
 const Clock = () => (
@@ -38,6 +49,22 @@ const Tick = () => (
     aria-hidden="true"
   >
     <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+
+/** A wallet, for a receiver with no saved name (the mockup's `WALLET`). */
+const WalletIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="3.5" y="6" width="17" height="13" rx="3" />
+    <path d="M3.5 10h17M15.5 14.5h1.5" />
   </svg>
 );
 
@@ -144,7 +171,11 @@ export function Grouped({ value }: { value: string }) {
   );
 }
 
-/** The receiver's address: the whole of it, read in fours when not being edited. */
+/**
+ * The receiver's address: the whole of it, read in fours when not being edited. Given `receiver`,
+ * it also carries what the mockup puts around it: saved names on the label's line, the form's
+ * error (or "This looks like a Solana address" with a switch), and the "New address" caution.
+ */
 export function AddressField({
   id,
   label,
@@ -155,6 +186,7 @@ export function AddressField({
   describedBy,
   aside,
   disabled,
+  receiver,
   children,
 }: {
   id: string;
@@ -167,18 +199,34 @@ export function AddressField({
   /** Sits on the label's line: saved receivers, or a "use my wallet" link. */
   aside?: ReactNode | undefined;
   disabled?: boolean | undefined;
+  receiver?: ReceiverInfo | undefined;
   /** Lines under the field: checks, errors, the memo link. */
   children?: ReactNode | undefined;
 }) {
   const [editing, setEditing] = useState(false);
   const read = value.trim() !== "" && !editing;
+  const mismatch = useMismatch(value, receiver);
+  const saved = useSavedReceiver(receiver?.to ?? "", value);
+  useEchoReceiver(receiver?.to, value);
+  const refusal = receiver ? receiverRefusal(value, receiver.to) : null;
+  const error = refusal ?? mismatch?.text ?? receiver?.error ?? null;
+  const errId = `${id}-error`;
+  const bad = invalid || Boolean(error);
+  const chips = receiver ? (
+    <SavedChips to={receiver.to} value={value} onPick={onChange} disabled={disabled} />
+  ) : null;
   return (
     <div className="field">
       <div className="lab">
         <label htmlFor={id}>{label}</label>
-        {aside && <div className="lab-aside">{aside}</div>}
+        {(aside || chips) && (
+          <div className="lab-aside">
+            {chips}
+            {aside}
+          </div>
+        )}
       </div>
-      <div className={`well addr${invalid ? " bad" : ""}`}>
+      <div className={`well addr${bad ? " bad" : ""}`}>
         <div className={`stack${read ? " read" : ""}`}>
           <textarea
             id={id}
@@ -189,8 +237,8 @@ export function AddressField({
             value={value}
             placeholder={placeholder}
             disabled={disabled}
-            aria-invalid={invalid || undefined}
-            aria-describedby={describedBy}
+            aria-invalid={bad || undefined}
+            aria-describedby={error ? errId : describedBy}
             onFocus={() => setEditing(true)}
             onBlur={() => setEditing(false)}
             onChange={(e) => onChange(e.target.value.replace(/\s+/g, ""))}
@@ -205,7 +253,21 @@ export function AddressField({
           </p>
         </div>
       </div>
+      {error && (
+        <p className="err" id={errId} role="alert">
+          {error}
+        </p>
+      )}
+      {mismatch && receiver?.onSwitch && (
+        <SwitchChain
+          address={value}
+          mismatch={mismatch}
+          onSwitch={receiver.onSwitch}
+          disabled={disabled}
+        />
+      )}
       {children}
+      {receiver?.ok && !error && saved.ready && !saved.known && <NewAddressNote />}
     </div>
   );
 }
@@ -337,6 +399,12 @@ export function ReviewScreen({
   children?: ReactNode | undefined;
 }) {
   const short = `${address.slice(0, 4)}…${address.slice(-4)}`;
+  const saved = useSavedReceiver(to, address);
+  const who = name ?? saved.name;
+  // Only once this device's list has been read: before that nobody is new, only not looked up.
+  const fresh = saved.ready && !saved.known;
+  const checked =
+    checks && fresh ? [...checks, "You have not sent to this address before."] : checks;
   return (
     <div className="xs-screen">
       {onBack && (
@@ -348,18 +416,21 @@ export function ReviewScreen({
       <div className="xs-plate">
         <div className="payee">
           <span className="av" aria-hidden="true">
-            {name ? name.slice(0, 1) : <ChainLogo chain={to} />}
+            {who ? who.slice(0, 1) : <WalletIcon />}
           </span>
           <div className="to">
             <p>
-              <small>To</small>
-              <b>{name ?? short}</b>
+              <small>
+                {who ? "To" : saved.known ? "To · sent before" : fresh ? "To · new address" : "To"}
+              </small>
+              <b>{who ?? short}</b>
             </p>
             <CopyAddress value={address} />
           </div>
           <p className="grp">
             <Grouped value={address} />
           </p>
+          {fresh && <p className="caution">You have not sent here before. Check it with them.</p>}
           <p className="route">
             <span className="vh">From </span>
             <ChainLogo chain={from} />
@@ -429,11 +500,11 @@ export function ReviewScreen({
             {payLabel}
           </SendCta>
         </div>
-        {checks && checks.length > 0 && (
+        {checked && checked.length > 0 && (
           <details className="more">
             <summary>What we checked</summary>
             <ul>
-              {checks.map((c, i) => (
+              {checked.map((c, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: positional
                 <li key={i}>{c}</li>
               ))}
@@ -551,7 +622,6 @@ export function DonePass({
   stamp = "Arrived",
   strip,
   share,
-  onSave,
   details,
 }: {
   title?: string | undefined;
@@ -573,12 +643,13 @@ export function DonePass({
   strip?: { label: string; value: string }[] | undefined;
   /** What Share sends: the system share sheet where there is one, else the clipboard. */
   share?: { text: string; url?: string | undefined } | undefined;
-  /** Keeps the receiver in this browser's saved list. */
-  onSave?: (() => void) | undefined;
   details?: ReactNode[] | undefined;
 }) {
   const [shared, setShared] = useState<"" | "copied" | "failed">("");
-  const [saved, setSaved] = useState(false);
+  // A name saved for this receiver on this device: the pass speaks of them by it.
+  const who = useSavedReceiver(to, address).name;
+  const heading = who && title === "It arrived" ? `${who} got it` : title;
+  const gotLabel = got ? (got.label ?? "They got").replace(/^They\b/, who ?? "They") : "";
   const doShare = async () => {
     if (!share) return;
     const data = { text: share.text, ...(share.url ? { url: share.url } : {}) };
@@ -597,12 +668,16 @@ export function DonePass({
   };
   return (
     <div className="xs-screen">
-      <h1 className="screen-title">{title}</h1>
+      <h1 className="screen-title">{heading}</h1>
       <div className="pass">
         <div className="top">
           <div className="kind">
             <span>Boarding pass</span>
-            <span>{address ? `${address.slice(0, 4)}…${address.slice(-4)}` : ""}</span>
+            <span>
+              {address
+                ? `${who ? `${who} · ` : ""}${address.slice(0, 4)}…${address.slice(-4)}`
+                : ""}
+            </span>
           </div>
           <div className="legs">
             <div className="leg">
@@ -622,7 +697,7 @@ export function DonePass({
           <div className="got">
             {got && (
               <>
-                <small>{got.label ?? "They got"}</small>
+                <small>{gotLabel}</small>
                 <b>
                   <CoinLogo coin={got.coin} />
                   <span>
@@ -663,19 +738,8 @@ export function DonePass({
               </button>
             )}
           </div>
-          {onSave && (
-            <button
-              type="button"
-              className="second"
-              disabled={saved}
-              onClick={() => {
-                onSave();
-                setSaved(true);
-              }}
-            >
-              {saved ? "Receiver saved" : "Save receiver"}
-            </button>
-          )}
+          {/* The sender's own pass only: a public receipt (`actions`) is not theirs to save from. */}
+          {!actions && address && to && <SaveReceiver to={to} address={address} />}
           {details && details.length > 0 && (
             <details className="more">
               <summary>Details</summary>

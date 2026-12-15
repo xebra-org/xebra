@@ -1134,3 +1134,187 @@ main:has(.xs-screen) .xs-recent {
     margin: 0 0 0 -28px;
   }
 }
+
+/* saved receivers: chips on the address label's line (f.html #savedBox) */
+.xs .saved {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: -2px;
+  padding: 2px;
+}
+.xs .who {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px 0 4px;
+  border-radius: 999px;
+  text-align: left;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--line);
+  transition: background 0.3s var(--ease);
+}
+.xs .who:hover {
+  background: var(--line);
+}
+.xs .who[aria-pressed="true"] {
+  background: var(--card);
+  border-color: var(--accent);
+}
+.xs .who .ini {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--line);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.xs .who b {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.xs .addr-switch {
+  margin-top: 8px;
+}
+
+/* Save receiver on the pass, and the sheet it opens */
+.xs .stub > .second {
+  width: 100%;
+  margin-top: 10px;
+  gap: 8px;
+}
+.xs .stub > .second:disabled {
+  cursor: default;
+  color: var(--soft);
+  background: none;
+}
+.xs .stub > .second svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.6;
+  color: var(--text);
+}
+.xs dialog.xs-sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 30rem;
+  max-height: 85dvh;
+  border-radius: 28px 28px 0 0;
+  padding: 18px 16px 22px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.xs dialog.xs-sheet::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+@media (min-width: 720px) {
+  .xs dialog.xs-sheet {
+    margin: auto;
+    border-radius: 28px;
+  }
+}
+.xs dialog.xs-sheet[open] {
+  animation: xs-up 0.45s var(--ease);
+}
+@keyframes xs-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+.xs .xs-sheet .sh {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+.xs .xs-sheet h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.xs .sheet-addr {
+  margin-top: 6px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--field);
+  font: 500 0.875rem "Geist Mono", ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.xs .sheet-lab {
+  display: block;
+  margin: 12px 4px 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--soft);
+}
+.xs .xs-sheet .primary {
+  margin-top: 14px;
+}
+.xs .saved-ok {
+  padding: 6px 8px;
+  text-align: center;
+}
+.xs .saved-ok b {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.xs .saved-ok p {
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+
+/* recent transfers: the empty states, and the dot on one still on its way */
+.xs-recent .blank {
+  padding: 20px 16px;
+  text-align: center;
+}
+.xs-recent .blank p {
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+.xs-recent .blank .sm {
+  margin-top: 12px;
+}
+.xs-recent .status .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: xs-pulse 1.4s ease-in-out infinite;
+}
+@keyframes xs-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+.xs-recent .what b span,
+.xs-recent .what small span {
+  white-space: nowrap;
+}
+.xs-recent .what b,
+.xs-recent .what small {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.28em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .xs-recent .status .dot {
+    animation: none;
+  }
+}
