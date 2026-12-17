@@ -25,14 +25,41 @@ export function findTransfer(record: TransfersRecord, tx: string): RecordedTrans
 const usdc = (n: number, digits: number) =>
   `${n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: 6 })} USDC`;
 
+export interface ArrivalEventRecord {
+  outcome: "deposited" | "deliver-usdc";
+  /** Shares minted when `outcome === "deposited"`, formatted for display (e.g. "24.91"). */
+  shares?: string | null;
+}
+
+/**
+ * Plain-word outcome line read strictly from the recorded arrival event — never inferred.
+ * Returns `null` when no arrival event is recorded.
+ */
+export function arrivalOutcomeLine(event: ArrivalEventRecord | null | undefined): string | null {
+  if (!event) return null;
+  if (event.outcome === "deposited") {
+    return event.shares
+      ? `Added to their savings (${event.shares} shares)`
+      : "Added to their savings";
+  }
+  if (event.outcome === "deliver-usdc") {
+    return "Arrived as USDC";
+  }
+  return null;
+}
+
 /** What the pass prints. `null` means the record does not have it, so the pass leaves it out. */
-export function receiptFigures(t: RecordedTransfer): {
+export function receiptFigures(
+  t: RecordedTransfer & { arrivalEvent?: ArrivalEventRecord | null },
+): {
   sent: string | null;
   fees: string | null;
   date: string;
+  arrivalOutcome?: string | null;
 } {
   const known = [t.xebraFee, t.circleFee].filter((f): f is number => f !== null);
   const fees = known.length ? Math.round(known.reduce((a, b) => a + b, 0) * 1e6) / 1e6 : null;
+  const arrivalOutcome = arrivalOutcomeLine(t.arrivalEvent);
   return {
     sent: t.amount === null ? null : usdc(t.amount, 2),
     fees: fees === null ? null : usdc(fees, 2),
@@ -42,6 +69,7 @@ export function receiptFigures(t: RecordedTransfer): {
       year: "numeric",
       timeZone: "UTC",
     }),
+    ...(arrivalOutcome ? { arrivalOutcome } : {}),
   };
 }
 
