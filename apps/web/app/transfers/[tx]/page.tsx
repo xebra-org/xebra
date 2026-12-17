@@ -10,6 +10,7 @@ import { finishHref } from "../finish-link";
 import { lookupReceipt, receiptFigures, receiptHref, sourceDomainOf } from "../receipt";
 import { sourcesOff } from "../sources-off";
 import { ReceiptView } from "./receipt-view";
+import { receiptMetadataFrom } from "./receipt-meta";
 
 /**
  * One transfer's receipt: the boarding pass from the send screen, filled from the public record.
@@ -18,11 +19,17 @@ import { ReceiptView } from "./receipt-view";
 
 export const revalidate = 600;
 
-export const metadata: Metadata = {
-  title: "Transfer receipt",
-  description: "A Xebra transfer, read from the chains.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ tx: string }>;
+}): Promise<Metadata> {
+  const { tx } = await params;
+  const result = recordResultFrom(await readRecordJson().catch(() => null));
+  const found = lookupReceipt(result, tx);
+  if (found.kind !== "found") return receiptMetadataFrom(null);
+  return receiptMetadataFrom(found.transfer, receiptFigures(found.transfer));
+}
 
 export default async function Page({ params }: { params: Promise<{ tx: string }> }) {
   const { tx } = await params;
