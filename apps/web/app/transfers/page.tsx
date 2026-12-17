@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CHAIN_NAMES } from "../../components/bridge/chain-glyph";
 import { SiteFooter } from "../../components/site/site-footer";
 import { ContentHeader } from "../../components/site/site-nav";
@@ -11,6 +12,7 @@ import {
   recordResultFrom,
 } from "../../lib/transfers-record";
 import { finishHref } from "./finish-link";
+import { resolveHashLookup } from "./hash-lookup";
 import { receiptHref } from "./receipt";
 import { sourcesOff } from "./sources-off";
 
@@ -58,8 +60,15 @@ const when = (iso: string) =>
 
 const short = (tx: string) => (tx.length > 14 ? `${tx.slice(0, 6)}...${tx.slice(-6)}` : tx);
 
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tx?: string }>;
+} = {}) {
   const result = recordResultFrom(await readRecordJson());
+  const params = searchParams ? await searchParams : {};
+  const lookup = resolveHashLookup(result, params.tx);
+  if (lookup.kind === "found") redirect(lookup.href);
   const totals = result.ok ? result.record.totals : null;
   return (
     <>
@@ -75,6 +84,44 @@ export default async function Page() {
           Each row opens on the chain&rsquo;s own explorer, so you can check it without trusting
           this page.
         </p>
+
+        <form
+          method="get"
+          action="/transfers"
+          className="mt-8 flex flex-col gap-2 sm:flex-row sm:items-center"
+          aria-label="Find a transfer by transaction hash"
+        >
+          <label htmlFor="tx-lookup" className="sr-only">
+            Transaction hash
+          </label>
+          <input
+            id="tx-lookup"
+            name="tx"
+            type="text"
+            defaultValue={params.tx ?? ""}
+            placeholder="Paste a Stellar, EVM, Solana, Sui, or Aptos transaction hash"
+            autoComplete="off"
+            spellCheck={false}
+            className="w-full flex-1 border border-bone/20 bg-transparent px-3 py-2 text-sm text-bone placeholder:text-bone/40"
+          />
+          <button
+            type="submit"
+            className="border border-bone/30 px-4 py-2 text-sm font-medium text-bone hover:border-bone/60"
+          >
+            Find receipt
+          </button>
+        </form>
+        {(lookup.kind === "missing" || lookup.kind === "unreadable") && (
+          <p className="mt-3 text-sm text-bone/70" role="status">
+            {lookup.kind === "missing"
+              ? "That transaction hash is not in the public record yet. "
+              : "The record could not be read right now. "}
+            <Link href={lookup.claimHref} className="underline">
+              Check or claim it at /claim
+            </Link>
+            .
+          </p>
+        )}
 
         {!result.ok ? (
           <div className="mt-12 border border-bone/15 p-5 text-sm leading-relaxed text-bone/70">
