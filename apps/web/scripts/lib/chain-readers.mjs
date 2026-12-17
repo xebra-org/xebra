@@ -403,6 +403,26 @@ export async function suiBurnBySender(sender, amount, before) {
   return best;
 }
 
+const RELAYED_STELLAR_FNS = new Set(["mint_and_forward", "receive_message", "arrive"]);
+
+/**
+ * Parses a single Horizon `invoke_host_function` operation from a Xebra relayer account.
+ * Supports `mint_and_forward`, `receive_message`, and the arrival contract's `arrive` call.
+ * Returns `null` when the operation is not a successful CCTP-to-Stellar completion.
+ */
+export function parseRelayedStellarOp(op) {
+  if (op?.type !== "invoke_host_function" || !op.transaction_successful) return null;
+  const [, fn, message] = op.parameters ?? [];
+  if (fn?.type !== "Sym" || message?.type !== "Bytes") return null;
+  const name = scValToNative(xdr.ScVal.fromXDR(fn.value, "base64"));
+  if (!RELAYED_STELLAR_FNS.has(name)) return null;
+  const m = parseCctpMessage(scValToNative(xdr.ScVal.fromXDR(message.value, "base64")));
+  if (m.destinationDomain !== 27) return null;
+  const arrivalOutcome =
+    name === "arrive" ? (op.arrivalOutcome ?? op.arrivalEvent?.outcome ?? null) : null;
+  return { name, message: m, arrivalOutcome };
+}
+
 /**
  * Transfers into Stellar whose mint one of Xebra's relayer accounts signed. `cursors` maps each
  * relayer to the paging token of the last operation read. A Sui source is joined to its burn; any
@@ -414,13 +434,9 @@ export async function stellarRelayedTransfers(cursors = {}) {
   for (const relayer of STELLAR_RELAYERS) {
     for await (const op of horizonOperations(relayer, cursors[relayer])) {
       next[relayer] = op.paging_token;
-      if (op.type !== "invoke_host_function" || !op.transaction_successful) continue;
-      const [, fn, message] = op.parameters ?? [];
-      if (fn?.type !== "Sym" || message?.type !== "Bytes") continue;
-      const name = scValToNative(xdr.ScVal.fromXDR(fn.value, "base64"));
-      if (name !== "mint_and_forward" && name !== "receive_message") continue;
-      const m = parseCctpMessage(scValToNative(xdr.ScVal.fromXDR(message.value, "base64")));
-      if (m.destinationDomain !== 27) continue;
+      const parsed = parseRelayedStellarOp(op);
+      if (!parsed) continue;
+      const { message: m, arrivalOutcome } = parsed;
       const source = DOMAINS[m.sourceDomain] ?? `domain-${m.sourceDomain}`;
       const burn =
         source === "sui" ? await suiBurnBySender(m.messageSender, m.amount, op.created_at) : null;
@@ -438,6 +454,7 @@ export async function stellarRelayedTransfers(cursors = {}) {
         amount: usdc(m.amount),
         xebraFee: null,
         circleFee: usdc(m.feeExecuted),
+        ...(arrivalOutcome ? { arrivalOutcome } : {}),
       });
     }
   }
