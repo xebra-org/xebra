@@ -133,7 +133,79 @@ USDC on Solana is held in a token account that belongs to a wallet. You give the
   };
 }
 
-function fees(routes: RouteInfo[], arcViaWrapper: boolean): Doc {
+export interface OtherStablecoinQuoteExample {
+  /** Human-readable amount and coin sent, e.g. "100 PYUSD". */
+  send: string;
+  /** Source and destination chain names, e.g. "Ethereum" and "Stellar". */
+  from: string;
+  to: string;
+  /** Xebra's fee from the quote, e.g. "0.01 USDC". */
+  xebraFee: string;
+  /** LayerZero messaging/delivery fee from the quote, e.g. "0.18 USD (in ETH)". */
+  layerZeroFee: string;
+  /** Swap cost if the route converts between stablecoins, or null when no swap occurs. */
+  swapCost: string | null;
+  /** Net amount the recipient receives, e.g. "99.81 PYUSD". */
+  receive: string;
+  /** ISO date the example quote was taken. */
+  quotedAt: string;
+}
+
+export interface OtherStablecoinFees {
+  /** Supported non-USDC stablecoin symbols, e.g. ["PYUSD", "USDT"]. */
+  coins: readonly string[];
+  /** Live Xebra fee rule for these routes, e.g. "0.01% of the amount, at least 0.01 USD". */
+  xebraRule: string;
+  /** How LayerZero's messaging/delivery fee is charged. */
+  layerZeroRule: string;
+  /** How swap costs apply (or null if none). */
+  swapRule: string | null;
+  /** Worked example built from a real quote. */
+  example: OtherStablecoinQuoteExample;
+}
+
+function otherStablecoinsSection(spec?: OtherStablecoinFees): string {
+  if (!spec) {
+    return `## Other stablecoins
+
+Routes for stablecoins other than USDC do not use Circle's CCTP. Every cost is shown in the bridge quote before you sign:
+
+- **Xebra fee:** set per route from the live fee rule.
+- **LayerZero fee:** paid on the source chain to cover cross-chain messaging and destination execution gas.
+- **Swap cost:** applies only when a route converts between stablecoins; shown as part of the quote along with the minimum received.
+`;
+  }
+
+  const swapBullet = spec.swapRule
+    ? `- **Swap cost:** ${spec.swapRule}\n`
+    : "- **Swap cost:** none on direct 1:1 routes.\n";
+  const swapRow = spec.example.swapCost
+    ? `| Swap cost | ${spec.example.swapCost} |\n`
+    : "";
+
+  return `## Other stablecoins
+
+For ${list([...spec.coins])}, transfers move over LayerZero rather than Circle's CCTP. Every cost is shown in the quote before you sign:
+
+- **Xebra fee:** ${spec.xebraRule}.
+- **LayerZero fee:** ${spec.layerZeroRule}.
+${swapBullet}
+### Worked example (${spec.example.from} → ${spec.example.to}, quoted ${spec.example.quotedAt})
+
+| Component | Amount |
+|---|---|
+| You send | ${spec.example.send} |
+| Xebra fee | ${spec.example.xebraFee} |
+| LayerZero fee | ${spec.example.layerZeroFee} |
+${swapRow}| Recipient gets | ${spec.example.receive} |
+`;
+}
+
+function fees(
+  routes: RouteInfo[],
+  arcViaWrapper: boolean,
+  otherStablecoins?: OtherStablecoinFees,
+): Doc {
   const stellarCaps = routes.filter((r) => r.from === "stellar");
   // A relayed route has no Circle delivery, so no cap to list.
   const arcCaps = routes.filter(
@@ -194,6 +266,7 @@ ${[...stellarCaps, ...arcCaps]
 
 Because Circle's fee may be at most a tenth of what is burned, the smallest transfer depends on the route and on Circle's fee that day. From Stellar it is about 1 USDC to Arc, about 2 USDC to an existing Solana account and more to a new one. The bridge tells you if an amount is too small before you sign.
 
+${otherStablecoinsSection(otherStablecoins)}
 ## Related
 
 - [How it works](/how-it-works)
@@ -454,11 +527,15 @@ function crumbs(name: string, path: string) {
  * Every document, for the routes on offer. Pure: `live.ts` supplies the routes and flags from the
  * build and the contract; tests supply their own.
  */
-export function buildDocs(routes: RouteInfo[], arcViaWrapper: boolean): Doc[] {
+export function buildDocs(
+  routes: RouteInfo[],
+  arcViaWrapper: boolean,
+  otherStablecoins?: OtherStablecoinFees,
+): Doc[] {
   return [
     overview(routes, arcViaWrapper),
     howItWorks(),
-    fees(routes, arcViaWrapper),
+    fees(routes, arcViaWrapper, otherStablecoins),
     routesIndex(routes),
     security(arcViaWrapper),
     faqDoc(faqFor(arcViaWrapper)),

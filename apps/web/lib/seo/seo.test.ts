@@ -352,3 +352,40 @@ describe("which route pages search engines are offered", () => {
     expect(isIndexedRoute({ from: "monad", to: "xdc" })).toBe(false);
   });
 });
+
+describe("/fees section for other stablecoins", () => {
+  it("lists LayerZero and swap cost components by default", () => {
+    const feesDoc = buildDocs(offeredRoutes(LIVE, PRODUCTION), false).find(
+      (d) => d.path === "/fees",
+    );
+    expect(feesDoc?.markdown).toContain("## Other stablecoins");
+    expect(feesDoc?.markdown).toContain("LayerZero fee");
+    expect(feesDoc?.markdown).toContain("Swap cost");
+  });
+
+  it("renders the live rule and worked quote example when supplied", () => {
+    const feesDoc = buildDocs(offeredRoutes(LIVE, PRODUCTION), false, {
+      coins: ["PYUSD", "USDT"],
+      xebraRule: "0.01% of the amount, at least 0.01 USD",
+      layerZeroRule: "quoted live on the source chain in native gas",
+      swapRule: "DEX pool fee plus slippage when converting between stablecoins",
+      example: {
+        send: "100 PYUSD",
+        from: "Ethereum",
+        to: "Stellar",
+        xebraFee: "0.01 PYUSD",
+        layerZeroFee: "0.18 USD (in ETH)",
+        swapCost: "0.05 PYUSD",
+        receive: "99.94 USDC",
+        quotedAt: "2026-12-17",
+      },
+    }).find((d) => d.path === "/fees");
+
+    expect(feesDoc?.markdown).toContain("For PYUSD and USDT");
+    expect(feesDoc?.markdown).toContain("0.01% of the amount, at least 0.01 USD");
+    expect(feesDoc?.markdown).toContain("Worked example (Ethereum → Stellar, quoted 2026-12-17)");
+    expect(feesDoc?.markdown).toContain("| LayerZero fee | 0.18 USD (in ETH) |");
+    expect(feesDoc?.markdown).toContain("| Swap cost | 0.05 PYUSD |");
+    expect(feesDoc?.markdown).toContain("| Recipient gets | 99.94 USDC |");
+  });
+});
