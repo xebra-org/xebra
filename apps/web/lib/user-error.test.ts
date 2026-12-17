@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { describeError, fromClassified, isReadable, messageError } from "./user-error";
+import {
+  type LayerZeroFailureCode,
+  describeError,
+  fromClassified,
+  isReadable,
+  layerZeroUserError,
+  messageError,
+} from "./user-error";
 
 const STELLAR = { wallet: "Freighter", chain: "Stellar", feeToken: "XLM" };
 
@@ -130,5 +137,25 @@ describe("isReadable", () => {
     [`0x${"ab".repeat(32)} reverted`, false],
   ])("%s → %s", (text, ok) => {
     expect(isReadable(text)).toBe(ok);
+  });
+});
+
+describe("layerZeroUserError", () => {
+  const codes: LayerZeroFailureCode[] = [
+    "contract_paused",
+    "send_limit_reached",
+    "insufficient_fee_gas",
+    "receiver_cannot_hold",
+    "route_unavailable",
+    "swap_minimum_not_met",
+  ];
+
+  it.each(codes)("returns a plain-word UserError saying nothing moved for %s", (code) => {
+    const err = layerZeroUserError(code, { coin: "USDT0", chain: "Mantle", feeToken: "XLM" });
+    expect(err.tone).toBe("alarm");
+    expect(err.funds).toBe("unmoved");
+    expect(err.body).toContain("Nothing left your wallet");
+    expect(err.steps.length).toBeGreaterThan(0);
+    expectPlain(err);
   });
 });

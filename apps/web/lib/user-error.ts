@@ -313,3 +313,81 @@ export function messageError(
     detail: "",
   };
 }
+
+export type LayerZeroFailureCode =
+  | "contract_paused"
+  | "send_limit_reached"
+  | "insufficient_fee_gas"
+  | "receiver_cannot_hold"
+  | "route_unavailable"
+  | "swap_minimum_not_met";
+
+/**
+ * Plain-word errors for LayerZero sends that stop before leaving the wallet.
+ * Every case confirms nothing left the wallet and avoids banned wording.
+ */
+export function layerZeroUserError(
+  code: LayerZeroFailureCode,
+  ctx: { coin?: string; chain?: string; feeToken?: string } = {},
+): UserError {
+  const coin = ctx.coin ?? "this token";
+  const chain = ctx.chain ?? "that network";
+  const feeToken = ctx.feeToken ?? "XLM or gas";
+
+  switch (code) {
+    case "contract_paused":
+      return {
+        tone: "alarm",
+        title: `${coin} transfers are paused`,
+        body: `The ${coin} bridge contract is paused right now. Nothing left your wallet.`,
+        steps: ["Try again later once transfers resume."],
+        funds: "unmoved",
+        detail: "",
+      };
+    case "send_limit_reached":
+      return {
+        tone: "alarm",
+        title: "Amount is above the send limit",
+        body: `This amount is above the current send limit for ${coin}. Nothing left your wallet.`,
+        steps: ["Enter a smaller amount and try again."],
+        funds: "unmoved",
+        detail: "",
+      };
+    case "insufficient_fee_gas":
+      return {
+        tone: "alarm",
+        title: `Not enough ${feeToken} for the delivery fee`,
+        body: `Your wallet needs more ${feeToken} to pay the LayerZero delivery fee. Nothing left your wallet.`,
+        steps: [`Add a little ${feeToken} to your wallet, then try again.`],
+        funds: "unmoved",
+        detail: "",
+      };
+    case "receiver_cannot_hold":
+      return {
+        tone: "alarm",
+        title: `The recipient can't receive ${coin} yet`,
+        body: `The destination address is not set up to hold ${coin}. Nothing left your wallet.`,
+        steps: [`Ask the recipient to add ${coin} in their wallet first, then try again.`],
+        funds: "unmoved",
+        detail: "",
+      };
+    case "route_unavailable":
+      return {
+        tone: "alarm",
+        title: `No ${coin} route to ${chain}`,
+        body: `Sending ${coin} to ${chain} is not available right now. Nothing left your wallet.`,
+        steps: ["Pick another destination network or coin."],
+        funds: "unmoved",
+        detail: "",
+      };
+    case "swap_minimum_not_met":
+      return {
+        tone: "alarm",
+        title: "Price moved past your minimum",
+        body: `The swap would deliver less than your minimum for ${coin}. Nothing left your wallet.`,
+        steps: ["Refresh the quote and try again."],
+        funds: "unmoved",
+        detail: "",
+      };
+  }
+}
