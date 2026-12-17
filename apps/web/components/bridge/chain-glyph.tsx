@@ -44,7 +44,15 @@ export type Chain =
   | "injective"
   | "morph"
   | "pharos"
-  | "ink";
+  | "ink"
+  | "mantle"
+  | "berachain"
+  | "flare"
+  | "rootstock"
+  | "megaeth"
+  | "conflux"
+  | "stable"
+  | "tempo";
 
 const SRC: Record<Chain, string> = {
   stellar: "/chains/stellar.png",
@@ -77,6 +85,14 @@ const SRC: Record<Chain, string> = {
   morph: "/chains/morph.png",
   pharos: "/chains/pharos.png",
   ink: "/chains/ink.png",
+  mantle: "/chains/mantle.svg",
+  berachain: "/chains/berachain.svg",
+  flare: "/chains/flare.svg",
+  rootstock: "/chains/rootstock.svg",
+  megaeth: "/chains/megaeth.svg",
+  conflux: "/chains/conflux.svg",
+  stable: "/chains/stable.svg",
+  tempo: "/chains/tempo.svg",
 };
 
 export function ChainGlyph({ chain, className }: { chain: Chain; className?: string }) {
@@ -128,4 +144,12 @@ export const CHAIN_NAMES: Record<Chain, string> = {
   morph: "Morph",
   pharos: "Pharos",
   ink: "Ink",
+  mantle: "Mantle",
+  berachain: "Berachain",
+  flare: "Flare",
+  rootstock: "Rootstock",
+  megaeth: "MegaETH",
+  conflux: "Conflux",
+  stable: "Stable",
+  tempo: "Tempo",
 };
