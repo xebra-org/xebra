@@ -65,6 +65,12 @@ export function ReceiptView({ transfer: t, figures, domain, finish, shareUrl }: 
       All transfers
     </Link>
   );
+  const transactions = [
+    { label: "Source transaction", hash: t.sourceTx, url: t.sourceTxUrl },
+    ...(t.deliveryTxUrl
+      ? [{ label: "Delivery transaction", url: t.deliveryTxUrl }]
+      : []),
+  ];
   const details = [
     <a key="src" href={t.sourceTxUrl} target="_blank" rel="noopener noreferrer">
       Source transaction {t.sourceTx.slice(0, 6)}…{t.sourceTx.slice(-4)}
@@ -94,6 +100,7 @@ export function ReceiptView({ transfer: t, figures, domain, finish, shareUrl }: 
           got={figures.sent ? { label: "Sent", amount: figures.sent.replace(/ USDC$/, "") } : null}
           date={figures.date}
           strip={strip}
+          transactions={transactions}
           stamp="Arrived"
           actions={
             <Link href="/#bridge" className="primary">
@@ -101,7 +108,6 @@ export function ReceiptView({ transfer: t, figures, domain, finish, shareUrl }: 
             </Link>
           }
           share={{ text: "A USDC transfer made with Xebra.", url: shareUrl }}
-          details={details}
         />
       </div>
     );

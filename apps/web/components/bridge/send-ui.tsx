@@ -643,6 +643,19 @@ const Glyph = () => (
   </svg>
 );
 
+export interface PassTransaction {
+  label: string;
+  hash?: string | undefined;
+  url: string;
+}
+
+/** Shortens a transaction hash to `6…4` characters for compact display on 320 px screens. */
+export function shortHash(hash: string): string {
+  const clean = hash.trim();
+  if (clean.length <= 12) return clean;
+  return `${clean.slice(0, 6)}…${clean.slice(-4)}`;
+}
+
 /** Done: the boarding pass. */
 export function DonePass({
   title = "It arrived",
@@ -657,6 +670,7 @@ export function DonePass({
   actions,
   stamp = "Arrived",
   strip,
+  transactions,
   share,
   details,
 }: {
@@ -677,6 +691,8 @@ export function DonePass({
   stamp?: ReactNode | null | undefined;
   /** Replaces the You paid / Fees / Date strip. */
   strip?: { label: string; value: string }[] | undefined;
+  /** Source and delivery transaction links shown directly under the strip. */
+  transactions?: PassTransaction[] | undefined;
   /** What Share sends: the system share sheet where there is one, else the clipboard. */
   share?: { text: string; url?: string | undefined } | undefined;
   details?: ReactNode[] | undefined;
@@ -758,6 +774,27 @@ export function DonePass({
               </div>
             ))}
           </dl>
+          {address && (
+            <div className="pass-to" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 12 }}>
+              <small style={{ opacity: 0.7 }}>To</small>
+              <span className="grp" style={{ wordBreak: "break-word", minWidth: 0, flex: "1 1 180px" }}>
+                <Grouped value={address} />
+              </span>
+              <CopyButton value={address} />
+            </div>
+          )}
+          {transactions && transactions.length > 0 && (
+            <ul className="pass-txs num" style={{ listStyle: "none", padding: 0, margin: "10px 0 0", display: "flex", flexDirection: "column", gap: 6 }}>
+              {transactions.map((tx) => (
+                <li key={tx.url} style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                  <span style={{ opacity: 0.75 }}>{tx.label}</span>
+                  <a href={tx.url} target="_blank" rel="noopener noreferrer">
+                    {tx.hash ? shortHash(tx.hash) : "View"} ↗
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div className="tear" />
         <div className="stub">
