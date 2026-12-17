@@ -105,6 +105,18 @@ export function ChainLogo({ chain }: { chain: string }) {
 
 export const chainName = (c: string): string => CHAIN_NAMES[c as Chain] ?? c;
 
+/**
+ * Coins shown in the picker for a route: coins the route cannot take are hidden, never greyed out.
+ */
+export function visibleCoins(
+  available: readonly string[] | undefined,
+  current: string,
+): string[] {
+  if (!available || available.length === 0) return [current];
+  const unique = [...new Set(available)];
+  return unique;
+}
+
 /** "You send": the amount, with the coin it is in. */
 export function AmountField({
   id,
@@ -112,6 +124,8 @@ export function AmountField({
   value,
   onChange,
   coin = "USDC",
+  coins,
+  onCoinChange,
   error,
   hint,
   balance,
@@ -122,6 +136,9 @@ export function AmountField({
   value: string;
   onChange: (v: string) => void;
   coin?: string | undefined;
+  /** Coins supported by the active route; unsupported coins are omitted (hidden, not greyed out). */
+  coins?: readonly string[] | undefined;
+  onCoinChange?: ((coin: string) => void) | undefined;
   /** Shown under the field, and marks it. */
   error?: ReactNode | undefined;
   /** A quiet line under the field (a limit, say) when there is no error. */
@@ -131,6 +148,8 @@ export function AmountField({
   disabled?: boolean | undefined;
 }) {
   const errId = `${id}-err`;
+  const options = visibleCoins(coins, coin);
+  const canPick = Boolean(onCoinChange && options.length > 1);
   return (
     <div className="field">
       <div className="lab">
@@ -164,10 +183,28 @@ export function AmountField({
           aria-describedby={error ? errId : undefined}
           onChange={(e) => onChange(e.target.value)}
         />
-        <span className="cpick still">
-          <CoinLogo coin={coin} />
-          <span>{coin}</span>
-        </span>
+        {canPick ? (
+          <label className="cpick" aria-label="Coin">
+            <CoinLogo coin={coin} />
+            <select
+              aria-label="Coin"
+              value={coin}
+              disabled={disabled}
+              onChange={(e) => onCoinChange?.(e.target.value)}
+            >
+              {options.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span className="cpick still">
+            <CoinLogo coin={coin} />
+            <span>{coin}</span>
+          </span>
+        )}
       </div>
       {error ? (
         <p className="err" id={errId} role="alert">
@@ -324,10 +361,28 @@ export function TheyGet({
         <output htmlFor={htmlFor} aria-labelledby={id} className={value === null ? "wait" : ""}>
           {value === null ? pending : shortFigure(value)}
         </output>
-        <span className="cpick still">
-          <CoinLogo coin={coin} />
-          <span>{coin}</span>
-        </span>
+        {canPick ? (
+          <label className="cpick" aria-label="Coin">
+            <CoinLogo coin={coin} />
+            <select
+              aria-label="Coin"
+              value={coin}
+              disabled={disabled}
+              onChange={(e) => onCoinChange?.(e.target.value)}
+            >
+              {options.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span className="cpick still">
+            <CoinLogo coin={coin} />
+            <span>{coin}</span>
+          </span>
+        )}
       </div>
     </div>
   );
