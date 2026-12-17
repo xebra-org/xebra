@@ -5,6 +5,7 @@
     "api-keys",
     "send-from-stellar",
     "send-from-evm",
+    "send-other-stablecoins",
     "withdraw-from-hyperliquid",
     "sui-to-stellar",
     "track-a-transfer",
