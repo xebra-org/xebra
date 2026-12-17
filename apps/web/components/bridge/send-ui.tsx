@@ -154,6 +154,7 @@ export function AmountField({
       <div className={`well amt${error ? " bad" : ""}`}>
         <input
           id={id}
+          name="amount"
           className="num"
           inputMode="decimal"
           autoComplete="off"
@@ -254,6 +255,7 @@ export function AddressField({
         <div className={`stack${read ? " read" : ""}`}>
           <textarea
             id={id}
+            name="recipient"
             rows={1}
             autoComplete="off"
             autoCapitalize="off"
