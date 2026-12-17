@@ -228,6 +228,44 @@ describe("verifyMessage", () => {
       verifyMessage(tampered(148 + 228 + 32, 0x58), { tokenMessenger: TOKEN_MESSENGER }),
     ).toThrow(/Stellar address/);
   });
+
+  it("accepts a burn that mints to a configured arrival contract and rejects messages naming neither", () => {
+    const arrivalBytes = Buffer.from(StrKey.decodeContract(TOKEN_MESSENGER));
+    const arrivalMessage = Buffer.from(withCaller(arrivalBytes));
+    // Body offset 36..68 is mintRecipient.
+    arrivalBytes.copy(arrivalMessage, 148 + 36);
+
+    const v = verifyMessage(arrivalMessage, {
+      tokenMessenger: TOKEN_MESSENGER,
+      arrivalContract: TOKEN_MESSENGER,
+    });
+    expect(v).toEqual({ amount: 1_000_000n, recipient: RECIPIENT, sourceDomain: 8 });
+
+    // Forwarder shape still works when arrivalContract is also configured.
+    const fwd = verifyMessage(withCaller(forwarderBytes()), {
+      tokenMessenger: TOKEN_MESSENGER,
+      arrivalContract: TOKEN_MESSENGER,
+    });
+    expect(fwd).toEqual({ amount: 1_000_000n, recipient: RECIPIENT, sourceDomain: 8 });
+
+    // Message naming neither forwarder nor arrival contract is rejected.
+    expect(() =>
+      verifyMessage(tampered(148 + 36, 0xff), {
+        tokenMessenger: TOKEN_MESSENGER,
+        arrivalContract: TOKEN_MESSENGER,
+      }),
+    ).toThrow(/CctpForwarder or arrival contract/);
+
+    // Arrival contract burn with wrong destinationCaller is rejected.
+    const badCaller = Buffer.from(arrivalMessage);
+    Buffer.alloc(32, 0x11).copy(badCaller, 108);
+    expect(() =>
+      verifyMessage(badCaller, {
+        tokenMessenger: TOKEN_MESSENGER,
+        arrivalContract: TOKEN_MESSENGER,
+      }),
+    ).toThrow(/destinationCaller is not the arrival contract/);
+  });
 });
 
 describe("stellarBurnRecipient", () => {

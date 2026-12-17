@@ -180,6 +180,29 @@ export interface TransferStatus {
   burnTx?: string | null;
 }
 
+export interface ArrivalEvent {
+  delivered: boolean;
+  deliveryTx?: string | null;
+}
+
+/**
+ * Applies an on-chain arrival contract event to a transfer status so burns that mint to the
+ * arrival contract report `"delivered"` once the arrival event has been emitted.
+ */
+export function applyArrivalEventStatus(
+  status: TransferStatus,
+  event: ArrivalEvent | null | undefined,
+): TransferStatus {
+  if (!event?.delivered) return status;
+  return {
+    ...status,
+    state: "delivered",
+    deliveryTx: event.deliveryTx ?? status.deliveryTx,
+    claimUrl: null,
+    reason: null,
+  };
+}
+
 const QUOTE_TTL_MS = 60_000;
 /** Stellar has Standard finality only. */
 const STANDARD_FINALITY = 2000;

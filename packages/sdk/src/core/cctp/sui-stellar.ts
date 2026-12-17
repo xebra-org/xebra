@@ -33,11 +33,11 @@ export function forwarderAsSuiAddress(forwarder: string = STELLAR_CCTP_FORWARDER
 }
 
 /**
- * The `destinationCaller` every burn to Stellar carries: the forwarder itself, so only
- * `mint_and_forward` can complete the mint. Never zero (see the flow note at the top of this file).
+ * The `destinationCaller` every burn to Stellar carries: the forwarder (or arrival contract) itself,
+ * so only that contract can complete the mint. Never zero (see the flow note at the top of this file).
  */
-export function burnDestinationCaller(): string {
-  return forwarderAsSuiAddress();
+export function burnDestinationCaller(contract: string = STELLAR_CCTP_FORWARDER): string {
+  return forwarderAsSuiAddress(contract);
 }
 
 /**
@@ -146,15 +146,31 @@ export interface VerifiedBurn {
   recipient: string;
 }
 
+export interface VerifyMessageOptions {
+  tokenMessenger: string;
+  forwarder?: string;
+  /** Optional arrival contract ID (C...) accepted as a second mintRecipient / destinationCaller shape. */
+  arrivalContract?: string;
+  /** Optional custom hook decoder for arrival-contract burns; defaults to the standard Stellar hook. */
+  arrivalHookDecoder?: (hookData: Buffer) => string;
+  sources?: readonly number[];
+}
+
+function decodeStandardHook(hook: Buffer): string {
+  if (hook.length <= HOOK_HEADER) throw new Error("missing forwarding hook");
+  const declared = hook.readUInt32BE(28);
+  if (declared !== hook.length - HOOK_HEADER) throw new Error("hook length does not match");
+  const recipient = hook.subarray(HOOK_HEADER).toString("utf8");
+  if (!isStellarRecipient(recipient)) throw new Error("hook does not name a Stellar address");
+  return recipient;
+}
+
 /**
  * Refuses anything that is not a USDC burn from an allowed chain (`sources`, Sui unless told
- * otherwise), aimed at Stellar's token messenger, minting to our forwarder, with a well-formed hook.
- * Returns the recipient the forwarder will actually pay.
+ * otherwise), aimed at Stellar's token messenger, minting to our forwarder (or configured arrival
+ * contract), with a well-formed hook. Returns the recipient the contract will actually pay.
  */
-export function verifyMessage(
-  message: Uint8Array,
-  opts: { tokenMessenger: string; forwarder?: string; sources?: readonly number[] },
-): VerifiedBurn {
+export function verifyMessage(message: Uint8Array, opts: VerifyMessageOptions): VerifiedBurn {
   const p = parseMessage(message);
   const forwarder = opts.forwarder ?? STELLAR_CCTP_FORWARDER;
   const sources = opts.sources ?? [SUI_DOMAIN];
@@ -172,26 +188,42 @@ export function verifyMessage(
   ) {
     throw new Error("addressed to a different token messenger");
   }
-  if (!p.mintRecipient.equals(Buffer.from(StrKey.decodeContract(forwarder)))) {
-    throw new Error("does not mint to the CctpForwarder");
+
+  const forwarderBytes = Buffer.from(StrKey.decodeContract(forwarder));
+  const arrivalBytes = opts.arrivalContract
+    ? Buffer.from(StrKey.decodeContract(opts.arrivalContract))
+    : null;
+  const isForwarder = p.mintRecipient.equals(forwarderBytes);
+  const isArrival = arrivalBytes !== null && p.mintRecipient.equals(arrivalBytes);
+
+  if (!isForwarder && !isArrival) {
+    throw new Error(
+      arrivalBytes
+        ? "does not mint to the CctpForwarder or arrival contract"
+        : "does not mint to the CctpForwarder",
+    );
   }
-  // The forwarder (every burn since the fix) or, from Sui only, zero (burns made before the fix,
-  // still finishable). Anything else and mint_and_forward would fail after we had paid for it.
-  const forwarderCaller = Buffer.from(StrKey.decodeContract(forwarder));
-  const openAllowed = p.sourceDomain === SUI_DOMAIN;
-  if (
-    !p.destinationCaller.equals(forwarderCaller) &&
-    !(openAllowed && p.destinationCaller.equals(Buffer.alloc(32)))
-  ) {
-    throw new Error("destinationCaller is neither the CctpForwarder nor open");
+
+  if (isForwarder) {
+    // The forwarder (every burn since the fix) or, from Sui only, zero (burns made before the fix,
+    // still finishable). Anything else and mint_and_forward would fail after we had paid for it.
+    const openAllowed = p.sourceDomain === SUI_DOMAIN;
+    if (
+      !p.destinationCaller.equals(forwarderBytes) &&
+      !(openAllowed && p.destinationCaller.equals(Buffer.alloc(32)))
+    ) {
+      throw new Error("destinationCaller is neither the CctpForwarder nor open");
+    }
+  } else if (arrivalBytes && !p.destinationCaller.equals(arrivalBytes)) {
+    throw new Error("destinationCaller is not the arrival contract");
   }
+
   if (p.amount <= 0n) throw new Error("zero amount");
 
-  const hook = p.hookData;
-  if (hook.length <= HOOK_HEADER) throw new Error("missing forwarding hook");
-  const declared = hook.readUInt32BE(28);
-  if (declared !== hook.length - HOOK_HEADER) throw new Error("hook length does not match");
-  const recipient = hook.subarray(HOOK_HEADER).toString("utf8");
+  const recipient =
+    isArrival && opts.arrivalHookDecoder
+      ? opts.arrivalHookDecoder(p.hookData)
+      : decodeStandardHook(p.hookData);
   if (!isStellarRecipient(recipient)) throw new Error("hook does not name a Stellar address");
 
   return { amount: p.amount, recipient, sourceDomain: p.sourceDomain };
