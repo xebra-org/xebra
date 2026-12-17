@@ -123,6 +123,10 @@ Nothing is lost. Each transfer names no particular party to complete it, so once
 
 USDC on Solana is held in a token account that belongs to a wallet. You give the bridge the wallet address; it works out the token account. If the wallet has none yet, Circle opens it during delivery, for a higher delivery fee that the bridge shows before you sign.
 
+## Other stablecoins
+
+Stablecoins other than USDC do not go through Circle. Instead, the coin's own contracts burn it on the chain you send from and mint it on the chain you send to over LayerZero. When a route also converts between two stablecoins, that swap happens as a separate step, and the bridge shows the expected amount before you sign.
+
 ## Related
 
 - [Fees](/fees)

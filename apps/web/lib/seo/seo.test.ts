@@ -352,3 +352,14 @@ describe("which route pages search engines are offered", () => {
     expect(isIndexedRoute({ from: "monad", to: "xdc" })).toBe(false);
   });
 });
+
+describe("/how-it-works other stablecoins section", () => {
+  it("explains other stablecoins in plain words and names LayerZero once", () => {
+    const doc = buildDocs(offeredRoutes(LIVE, PRODUCTION), false).find(
+      (d) => d.path === "/how-it-works",
+    );
+    expect(doc?.markdown).toContain("## Other stablecoins");
+    const matches = doc?.markdown.match(/LayerZero/g) ?? [];
+    expect(matches).toHaveLength(1);
+  });
+});
