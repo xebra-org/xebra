@@ -1,6 +1,7 @@
 "use client";
 
 import { rpc } from "@stellar/stellar-sdk";
+import { friendlyAmountError } from "../../lib/amount-error";
 import type { CircleHealth } from "@xebra/cctp-client";
 import {
   type DeepLink,
@@ -652,8 +653,8 @@ export function StellarBridgeForm({
     try {
       const parsed = parseUsdc(amountInput);
       return parsed <= 0n ? "Enter an amount greater than zero." : null;
-    } catch (err) {
-      return formatError(err);
+    } catch {
+      return friendlyAmountError(amountInput, 7);
     }
   }, [amountInput]);
 

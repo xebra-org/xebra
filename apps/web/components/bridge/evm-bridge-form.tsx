@@ -1,6 +1,7 @@
 "use client";
 
 import type { CircleHealth } from "@xebra/cctp-client";
+import { friendlyAmountError } from "../../lib/amount-error";
 import type { BurnRecipient } from "@xebra/cctp-evm";
 import {
   CLAIM_ONLY_DOMAINS,
@@ -278,8 +279,8 @@ export function EvmBridgeForm({
     if (amountInput.trim() === "") return null;
     try {
       return parseUsdc6(amountInput) <= 0n ? "Enter an amount greater than zero." : null;
-    } catch (err) {
-      return formatError(err);
+    } catch {
+      return friendlyAmountError(amountInput, 6);
     }
   }, [amountInput]);
 
