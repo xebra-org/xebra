@@ -1,0 +1,71 @@
+---
+title: Send from Solana
+description: Quote, build, sign, and track a native USDC transfer from Solana to Stellar or any supported EVM chain using @xebra/sdk.
+---
+
+Xebra moves native USDC from Solana over Circle's CCTP V2 to Stellar and every supported EVM
+destination. On Solana, Xebra's fee (0.01 USDC plus 0.01% of the amount) is included inside the
+burn transaction itself, so the sender signs a single Solana transaction.
+
+## 1. Quote the transfer
+
+```ts
+import { createClient } from "@xebra/sdk";
+
+const xebra = createClient();
+
+const quote = await xebra.quote({
+  from: "solana",
+  to: "stellar",
+  amount: "25",
+});
+
+console.log(quote.receive, quote.fees);
+```
+
+## 2. Build and sign the Solana transaction
+
+Pass the sender's Solana public key and the destination address. The API returns an unsigned
+Solana transaction (`tx.kind === "solana"`) that burns USDC and pays Xebra's fee atomically.
+
+```ts
+const built = await xebra.transfer({
+  from: "solana",
+  to: "stellar",
+  amount: "25",
+  sender: "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin",
+  recipient: "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
+});
+
+// Sign and broadcast `built.steps` with your Solana wallet adapter (e.g. Phantom, Solflare)
+// and keep the resulting transaction signature.
+```
+
+## 3. Track delivery
+
+```ts
+const status = await xebra.status({
+  chain: "solana",
+  tx: "<solana-transaction-signature>",
+});
+
+console.log(status.state, status.deliveryTx);
+```
+
+## Note on Solana token accounts (when receiving on Solana)
+
+On Solana, USDC is held in an Associated Token Account (ATA) owned by a wallet rather than directly
+at the wallet's public key. When sending **into** Solana, pass the recipient's wallet address:
+Xebra derives the USDC token account automatically, and if the wallet does not have one yet,
+Circle's Forwarding Service can open it during delivery (for a slightly higher delivery fee shown in
+the quote).
+
+## When it goes wrong
+
+- **`insufficient_balance`:** The Solana wallet does not have enough USDC for the transfer plus
+  Xebra's fee, or lacks enough SOL for the Solana network fee and rent.
+- **`invalid_recipient`:** Check that the destination address matches the target chain (for Stellar,
+  a valid `G...`, `C...`, or muxed `M...` address with a USDC trustline).
+- **`needs_claim`:** Circle attested the burn, but automatic delivery did not finish. Anyone can
+  complete the mint at [`/claim`](https://xebra.exchange/claim) using the Solana transaction
+  signature — see [Claim a stuck transfer](/docs/guides/claim-a-stuck-transfer).
