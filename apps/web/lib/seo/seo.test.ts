@@ -352,3 +352,27 @@ describe("which route pages search engines are offered", () => {
     expect(isIndexedRoute({ from: "monad", to: "xdc" })).toBe(false);
   });
 });
+
+describe("coins section on /routes", () => {
+  it("lists USDC routes by default when /v1/routes coins are not supplied", () => {
+    const routesDoc = buildDocs(offeredRoutes(LIVE, PRODUCTION), false).find(
+      (d) => d.path === "/routes",
+    );
+    expect(routesDoc?.markdown).toContain("## Supported coins");
+    expect(routesDoc?.markdown).toContain("### USDC");
+    expect(routesDoc?.markdown).toContain("**From Stellar** to Solana and Arc.");
+  });
+
+  it("renders additional coins from /v1/routes on /routes without adding a new page", () => {
+    const docs = buildDocs(offeredRoutes(LIVE, PRODUCTION), false, [
+      { coin: "USDC", from: "stellar", to: "solana" },
+      { coin: "PYUSD", from: "ethereum", to: "stellar" },
+      { coin: "PYUSD", from: "solana", to: "stellar" },
+    ]);
+    const routesDoc = docs.find((d) => d.path === "/routes");
+    expect(routesDoc?.markdown).toContain("### PYUSD");
+    expect(routesDoc?.markdown).toContain("**From Ethereum** to Stellar.");
+    expect(routesDoc?.markdown).toContain("**From Solana** to Stellar.");
+    expect(docs.find((d) => d.path === "/coins")).toBeUndefined();
+  });
+});
