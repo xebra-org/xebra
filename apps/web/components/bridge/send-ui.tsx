@@ -574,6 +574,57 @@ function CopyAddress({ value }: { value: string }) {
   );
 }
 
+export const CIRCLE_MOVING_STEPS: [string, string, string, string] = [
+  "You approve",
+  "It leaves",
+  "Circle confirms",
+  "They get it",
+];
+
+export const LAYERZERO_MOVING_STEPS: [string, string, string, string] = [
+  "You approve",
+  "It leaves",
+  "LayerZero verifies",
+  "They get it",
+];
+
+export interface LayerZeroMovingCopyOptions {
+  /** Current completed step count (0-4). */
+  done: 0 | 1 | 2 | 3 | 4;
+  /** Measured delivery time window from the core LayerZero PR, e.g. "2 to 10 minutes". */
+  measuredWindow?: string | undefined;
+  /** Optional LayerZero Scan link for this specific transaction. */
+  scanUrl?: string | undefined;
+}
+
+/**
+ * Copy for LayerZero deliveries in `MovingScreen`: avoids Circle wording, reflects measured
+ * delivery times, and explains who can finish a stalled message and where.
+ */
+export function layerZeroMovingCopy({
+  done,
+  measuredWindow = "a few minutes (often longer than USDC)",
+  scanUrl = "https://layerzeroscan.com",
+}: LayerZeroMovingCopyOptions): {
+  steps: [string, string, string, string];
+  nowLine: string;
+  stuck: string;
+} {
+  const nowLines: Record<0 | 1 | 2 | 3 | 4, string> = {
+    0: "Confirm the transfer in your wallet.",
+    1: `Sent on the source chain. LayerZero delivery usually takes ${measuredWindow}.`,
+    2: `LayerZero DVNs are verifying the message. Usually takes ${measuredWindow}.`,
+    3: "Verified by LayerZero — the executor is delivering it on the destination chain.",
+    4: "Delivered on the destination chain.",
+  };
+
+  return {
+    steps: LAYERZERO_MOVING_STEPS,
+    nowLine: nowLines[done],
+    stuck: `LayerZero's executor normally finishes delivery automatically. If it stalls after verification, anyone can inspect the message and trigger execution on LayerZero Scan (${scanUrl}), paying destination gas.`,
+  };
+}
+
 /**
  * On the way: four stripes that fill as the transfer moves, bottom to top on phones and left to
  * right on desktop; the coin sits on the stripe in progress. `done` is how many are finished.
@@ -581,21 +632,42 @@ function CopyAddress({ value }: { value: string }) {
 export function MovingScreen({
   title = "On the way",
   lede,
-  steps = ["You approve", "It leaves", "Circle confirms", "They get it"],
+  delivery = "circle",
+  steps,
   done,
   nowLine,
   stuck,
+  layerZeroWindow,
+  layerZeroScanUrl,
   children,
 }: {
   title?: string | undefined;
   lede?: ReactNode | undefined;
+  /** Delivery rail; defaults to Circle CCTP. Pass `"layerzero"` for LayerZero stablecoin routes. */
+  delivery?: "circle" | "layerzero" | undefined;
   steps?: [ReactNode, ReactNode, ReactNode, ReactNode] | undefined;
   done: 0 | 1 | 2 | 3 | 4;
-  nowLine: ReactNode;
+  nowLine?: ReactNode | undefined;
   /** What to do if it stalls: shown folded. */
   stuck?: ReactNode | undefined;
+  /** Measured LayerZero delivery window, used when `delivery === "layerzero"`. */
+  layerZeroWindow?: string | undefined;
+  /** LayerZero Scan URL for this transfer, used when `delivery === "layerzero"`. */
+  layerZeroScanUrl?: string | undefined;
   children?: ReactNode | undefined;
 }) {
+  const lz =
+    delivery === "layerzero"
+      ? layerZeroMovingCopy({
+          done,
+          measuredWindow: layerZeroWindow,
+          scanUrl: layerZeroScanUrl,
+        })
+      : null;
+  const resolvedSteps = steps ?? (lz ? lz.steps : CIRCLE_MOVING_STEPS);
+  const resolvedNowLine = nowLine ?? lz?.nowLine ?? "";
+  const resolvedStuck = stuck ?? lz?.stuck;
+
   return (
     <div className="xs-screen">
       <h1 className="screen-title">{title}</h1>
@@ -603,7 +675,7 @@ export function MovingScreen({
       <div className="xs-plate">
         <div className="road">
           <ol className="stripes" aria-label="Progress">
-            {steps.map((s, i) => (
+            {resolvedSteps.map((s, i) => (
               <li
                 // biome-ignore lint/suspicious/noArrayIndexKey: positional
                 key={i}
@@ -619,13 +691,13 @@ export function MovingScreen({
             ))}
           </ol>
         </div>
-        <output className="now-line">{nowLine}</output>
+        <output className="now-line">{resolvedNowLine}</output>
         {children}
-        {stuck && (
+        {resolvedStuck && (
           <details className="more">
             <summary>If it gets stuck</summary>
             <ul>
-              <li>{stuck}</li>
+              <li>{resolvedStuck}</li>
             </ul>
           </details>
         )}
