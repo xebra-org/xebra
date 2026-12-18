@@ -30,4 +30,7 @@ pnpm --filter docs test:e2e
 ## Notes
 
 - Content pages live in `apps/docs/content/docs/`.
+- A translation is `<name>.es.mdx` or `<name>.pt.mdx` next to the English page, served under
+  `/es/docs` and `/pt/docs`. Only translated pages exist in a language. When you change a translated
+  English page, change its translations too, and follow `docs/i18n/glossary.md`.
 - Do not include secrets, API keys, or private internal notes in documentation files.

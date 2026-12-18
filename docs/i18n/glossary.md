@@ -6,7 +6,8 @@ translators render "network", "fee", or "claim" differently across screens, a pe
 money cannot tell whether two screens mean the same thing.
 
 Use this glossary as the single source of truth for English UI copy and every future translation.
-**No translations ship in the repo yet**; this guide sets the rules before any locale is added.
+The only translations so far are the two "stuck transfer" guides on the docs site, in Spanish and
+Portuguese (`apps/docs/content/docs/guides/*.es.mdx`, `*.pt.mdx`).
 
 ---
 
