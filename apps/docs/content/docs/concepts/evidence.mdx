@@ -126,3 +126,15 @@ With Xebra that is `GET /v1/quote` and `POST /v1/transfers`, or
   for Stellar USDC through 1Click. Allbridge Core supports Stellar but could not be reached when
   these numbers were taken.
 - **Fees move.** These are one 25-minute window of quotes, not an average.
+
+## Arrival flow contracts and evidence
+
+Mainnet contract IDs recorded in [`deployments/mainnet.json`](https://github.com/xebra-org/xebra/blob/main/deployments/mainnet.json):
+
+| Contract | Network | Address / Contract ID |
+|---|---|---|
+| Xebra CCTP wrapper v2 | Stellar | [`CCPVTWII2TW6VVSVA4JQ2KFHICGBG4QVAHPIGUPSIW3E4VNPUI4Y2WQR`](https://stellar.expert/explorer/public/contract/CCPVTWII2TW6VVSVA4JQ2KFHICGBG4QVAHPIGUPSIW3E4VNPUI4Y2WQR) |
+| Circle TokenMessenger | Stellar | [`CAE2G5Z77UP7GYPYGFOWFGW7C7J6I4YP2AFGSADRKQY62SYUFLPNFTXL`](https://stellar.expert/explorer/public/contract/CAE2G5Z77UP7GYPYGFOWFGW7C7J6I4YP2AFGSADRKQY62SYUFLPNFTXL) |
+| Xebra Arc wrapper | Arc | [`0x11b30470DAE40B2Fc27b7AA90dc58e6B4fE9f4c3`](https://explorer.arc.io/address/0x11b30470DAE40B2Fc27b7AA90dc58e6B4fE9f4c3) |
+
+Mainnet arrival contract ID and owner-verified arrival transaction hashes will be listed here once the arrival contract is deployed and recorded in `deployments/mainnet.json`. See also [Mainnet transfers](/docs/concepts/mainnet-transfers).
