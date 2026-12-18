@@ -10,6 +10,7 @@ import {
 import { describe, expect, it } from "vitest";
 import robots from "../../app/robots";
 import { buildDocs } from "./docs";
+import { faqFor } from "./faq";
 import { articleLd, breadcrumbLd, faqLd, ogImagePath } from "./json-ld";
 import { llmsFullTxt, llmsTxt } from "./llms";
 import { absoluteMarkdown, renderMarkdown } from "./markdown";
@@ -321,6 +322,17 @@ describe("routes from chains other than Stellar and the EVM ones", () => {
     expect(page("solana-to-base")?.markdown).toContain("Quoted live before you sign");
     expect(page("stellar-to-sui")?.markdown).toContain("pay the Sui gas");
     expect(docs.find((d) => d.path === "/fees")?.markdown).not.toContain("| 0 USDC");
+  });
+
+  it("says who delivers into Stellar and Sui in the FAQ's answers about waiting", () => {
+    const answer = (q: RegExp) => faqFor(false).find((f) => q.test(f.q))?.a ?? "";
+    for (const a of [answer(/How long/), answer(/does not arrive/)]) {
+      expect(a).toContain("On most chains Circle");
+      expect(a).toMatch(/into Stellar and Sui/i);
+      expect(a).toContain("Xebra's relayer");
+      expect(a).toContain("/claim");
+    }
+    expect(answer(/does not arrive/)).toContain("needs USDC added to their wallet");
   });
 
   it("lists every page in llms.txt, one line per source", () => {
