@@ -1,0 +1,44 @@
+---
+title: Arrive and act
+description: How CCTP V2 burns into Stellar can mint to an arrival contract, run a post-mint action, and fall back safely to plain USDC.
+---
+
+An arrive-and-act transfer burns USDC on a source chain with Circle's CCTP V2 and names a Stellar
+arrival contract as both `mintRecipient` and `destinationCaller`. Once Circle attests the burn,
+submitting the attestation to the arrival contract mints the USDC and executes the requested
+destination action (such as swapping into XLM on Stellar) in one atomic transaction.
+
+## Hook format and burn shape
+
+The burn carries its destination instructions in CCTP V2 `hookData`:
+
+- Standard forwarding hooks use a 32-byte header (version `0` at bytes `24..27`, big-endian `u32`
+  payload length at bytes `28..31`) followed by the UTF-8 Stellar StrKey (`G...`, `C...`, or muxed
+  `M...`), as implemented in
+  [`stellarForwardHook`](https://github.com/xebra-org/xebra/blob/main/packages/sdk/src/core/cctp/sui-stellar.ts).
+- Setting `destinationCaller` to the target contract ensures only that contract can complete the
+  mint, preventing anyone from calling `receive_message` directly and stranding funds inside the
+  contract ([`burnDestinationCaller`](https://github.com/xebra-org/xebra/blob/main/packages/sdk/src/core/cctp/sui-stellar.ts)).
+
+## What happens when the action fails
+
+The arrival settlement logic is specified in
+[`settleArrival`](https://github.com/xebra-org/xebra/blob/main/apps/web/lib/stellar-delivery-plan.ts):
+
+1. **Action meets minimum (`deliver-swapped`):** The swap or action fills at or above `minOut`, and
+   the recipient receives the resulting asset in the same transaction.
+2. **Action cannot fill, recipient holds USDC (`deliver-usdc`):** If the pool is thin or the price
+   moved below `minOut`, the arrival falls back to delivering plain native USDC directly to the
+   recipient.
+3. **Action cannot fill, recipient has no USDC trustline (`revert-retry`):** The entire arrival
+   transaction reverts. Circle's attested message stays unminted and anyone can submit it again once
+   liquidity returns or the recipient adds a USDC trustline — nobody holds the funds in between.
+
+## What is never possible
+
+- **A wrong `mintRecipient` cannot be undone.** Circle's contracts enforce `mintRecipient` on the
+  attested message verbatim
+  ([`verifyMessage`](https://github.com/xebra-org/xebra/blob/main/packages/sdk/src/core/cctp/sui-stellar.ts)).
+  Always verify the destination address and contract ID before signing the source burn.
+- **No custody in between.** If a destination action reverts, the burn remains unminted on Circle's
+  MessageTransmitter rather than sitting in an intermediary balance.
