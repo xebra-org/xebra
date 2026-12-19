@@ -16,7 +16,7 @@
 import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { PublicKey, VersionedTransaction } from "@solana/web3.js";
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
-import { EVM_CHAINS, attributionSuffix } from "@xebra/sdk/core";
+import { EVM_CHAINS, XEBRA_TAG, feeRuleIn, findAttribution } from "@xebra/sdk/core";
 import { decodeEventLog, parseAbiItem, toEventSelector } from "viem";
 
 // Node gives each address 250 ms before trying the next; on a slow link that fails hosts that work.
@@ -591,6 +591,7 @@ export async function solanaFeeTransfers(feeOwner, untilSignature) {
     ];
     let burn = null;
     let tagged = false;
+    let feeRule = null;
     for (const ix of message.compiledInstructions) {
       const program = keys[ix.programIdIndex];
       const data = Buffer.from(ix.data);
@@ -598,7 +599,14 @@ export async function solanaFeeTransfers(feeOwner, untilSignature) {
       if (program === SOLANA_TOKEN_MESSENGER && data.length >= 20) {
         burn = { amount: data.readBigUInt64LE(8), domain: data.readUInt32LE(16) };
       }
-      if (program === SOLANA_MEMO && data.toString("utf8") === "xebra") tagged = true;
+      // Xebra's memo: `xebra`, and since #297 the fee rule that priced it, `xebra,xebra:<rule>`.
+      if (program === SOLANA_MEMO) {
+        const codes = data.toString("utf8").split(",");
+        if (codes.includes(XEBRA_TAG)) {
+          tagged = true;
+          feeRule = feeRuleIn(codes);
+        }
+      }
     }
     if (!burn) continue; // USDC sent to the fee address some other way: not a transfer
     const balance = (list) =>
@@ -609,6 +617,7 @@ export async function solanaFeeTransfers(feeOwner, untilSignature) {
       source: "solana",
       proof: "fee-in-burn",
       tagged,
+      ...(feeRule ? { feeRule } : {}),
       sourceTx: signature,
       sourceTxUrl: `https://solscan.io/tx/${signature}`,
       at: new Date(tx.blockTime * 1000).toISOString(),
@@ -769,7 +778,7 @@ const topicOf = (address) => `0x${address.slice(2).toLowerCase().padStart(64, "0
  * tag can sit inside the calldata rather than at its end.
  */
 const carriesTag = (input, isXebraTagged) =>
-  isXebraTagged(input) || input.toLowerCase().includes(attributionSuffix());
+  isXebraTagged(input) || (findAttribution(input)?.includes(XEBRA_TAG) ?? false);
 /**
  * Whether a payment is Xebra's fee on a burn: 0.01 USDC plus 0.01% of the amount, either of what
  * was typed (burn plus fee) or of the burn alone where the fee is paid on top. In USDC units.
@@ -871,6 +880,7 @@ async function feeRows(chain, call, logs, span, isXebraTagged) {
     if (`0x${log.topics[1].slice(-40)}`.toLowerCase() === ARC_WRAPPER.toLowerCase()) continue;
     const tx = await call("eth_getTransactionByHash", [log.transactionHash]);
     const tagged = carriesTag(tx?.input ?? "0x", isXebraTagged);
+    const feeRule = tagged ? feeRuleIn(findAttribution(tx?.input ?? "0x")) : null;
     const burn = await burnBehind(chain, call, log, span, isXebraTagged);
     const at = burn
       ? burn.at
@@ -881,6 +891,7 @@ async function feeRows(chain, call, logs, span, isXebraTagged) {
       source: chain.id,
       proof: "fee-payment",
       tagged,
+      ...(feeRule ? { feeRule } : {}),
       sourceTx,
       sourceTxUrl: `${chain.explorerUrl}/tx/${sourceTx}`,
       feeTx: log.transactionHash,
