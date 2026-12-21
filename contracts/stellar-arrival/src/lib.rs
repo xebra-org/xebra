@@ -11,18 +11,26 @@
 //!    beneficiary, inside a `try` that rolls back on any failure;
 //! 4. sends the beneficiary whatever USDC is still here.
 //!
-//! **CCTP has no refund.** A burn that names this contract can only ever be completed here, so a
-//! revert means "not delivered yet", never "money returned". The rule that follows: after the
-//! mint, the one reason to revert is that the beneficiary cannot receive USDC. That revert undoes
-//! the mint too, and the same message can be submitted again once they can.
+//! **CCTP has no refund.** A burn that names this contract as `destinationCaller` can only ever be
+//! completed here, so a revert means "not delivered yet", never "money returned". The rule that
+//! follows: after the mint, the one reason to revert is that the beneficiary cannot receive USDC.
+//! That revert undoes the mint too, and the same message can be submitted again once they can.
 //!
-//! What a `try` cannot catch is a transaction that runs out of budget or footprint. A submitter
-//! therefore cannot force the fallback by starving the call, but an adapter that is too expensive
-//! to ever run would block the transfer. [`XebraArrival::arrive_plain`] is the way out: the
-//! beneficiary, and only they, can skip the deposit.
+//! **Open: a stranger can force the fallback.** A `try` catches the call-depth limit. By calling
+//! `arrive` through a long chain of contracts, a submitter can make a deposit path deeper than the
+//! mint path fail inside the `try`: the beneficiary gets plain USDC and the message is used up. No
+//! money is lost or taken, but the deposit they signed for does not happen. Proven on testnet.
 //!
-//! No upgrade and no settings. The contract holds nothing between transactions; `rescue` returns
-//! what somebody sent here by mistake. No call by a user extends the contract's own TTL.
+//! A `try` does not catch a transaction that runs out of CPU budget or footprint, so starving those
+//! fails the whole call. That also means an adapter too expensive to ever run would block the
+//! transfer. [`XebraArrival::arrive_plain`] is the way out: the beneficiary, and only they, can
+//! skip the deposit.
+//!
+//! No upgrade and no settings. An arrival leaves nothing here. `rescue` moves whatever else is here,
+//! and that can be somebody's transfer: a burn that named no `destinationCaller` can be completed by
+//! anyone directly at the MessageTransmitter, which mints into this contract without running
+//! `arrive`. Only `admin` can send it on, so `admin` should be a multisig. No call by a user extends
+//! the contract's own TTL.
 #![no_std]
 
 mod parse;
@@ -102,6 +110,8 @@ pub enum Error {
     CannotReceive = 9,
     /// Refused at deploy: a negative cap, or a Circle or fee address that cannot work.
     BadConfig = 10,
+    /// The message completed but added no USDC here. Nothing was used up.
+    NothingMinted = 11,
 }
 
 #[contracttype]
@@ -205,8 +215,10 @@ impl XebraArrival {
         complete(&env, message, attestation, true)
     }
 
-    /// Returns a token that somebody sent to this contract by mistake. An arrival is atomic, so
-    /// nothing held here between transactions belongs to a transfer in flight. Admin only.
+    /// Moves a token held by this contract. An arrival is atomic and leaves nothing behind, so
+    /// what is here was sent by mistake, or minted here by a burn that named no `destinationCaller`
+    /// and was completed without `arrive`. The latter belongs to the hook's beneficiary and should
+    /// be returned to them. Admin only.
     pub fn rescue(env: Env, token: Address, to: Address, amount: i128) {
         Self::config(env.clone()).admin.require_auth();
         token::Client::new(&env, &token).transfer(&env.current_contract_address(), &to, &amount);
@@ -251,6 +263,10 @@ fn complete(env: &Env, message: Bytes, attestation: Bytes, plain: bool) -> Resul
         &attestation,
     );
     let amount = usdc.balance(&this) - before;
+    // Nothing came, so there is nothing to deliver: undo, and leave the message unused.
+    if amount <= 0 {
+        return Err(Error::NothingMinted);
+    }
 
     // ---- From here on, nothing may fail except the final delivery. ----
 

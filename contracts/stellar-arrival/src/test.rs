@@ -85,6 +85,20 @@ impl MockTransmitter {
 }
 
 // ---------------------------------------------------------------------------
+// Somebody else's contract standing between the submitter and `arrive`
+// ---------------------------------------------------------------------------
+
+#[contract]
+pub struct Forwarder;
+
+#[contractimpl]
+impl Forwarder {
+    pub fn forward(env: Env, arrival: Address, message: Bytes, attestation: Bytes) -> Receipt {
+        XebraArrivalClient::new(&env, &arrival).arrive(&message, &attestation)
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Adapters that misbehave
 // ---------------------------------------------------------------------------
 
@@ -784,8 +798,41 @@ fn a_bad_attestation_is_refused() {
     assert!(res.is_err());
 }
 
+#[test]
+fn a_message_that_mints_nothing_is_refused_and_not_used_up() {
+    for (burned, circle_fee) in [(0, 0), (1_000_000, 1_000_000)] {
+        let w = World::new();
+        let to = w.account(true);
+        let mut spec = w.spec();
+        spec.amount = burned;
+        spec.fee_executed = circle_fee;
+        let message = spec.build(&w.env, &w.deposit_hook(&to, &w.adapter, 0, FEE));
+
+        assert_eq!(w.arrive(&message), Err(Error::NothingMinted));
+        assert!(!w.nonce_used([7; 32]));
+    }
+}
+
+#[test]
+fn arrive_works_when_another_contract_makes_the_call() {
+    // One contract in between, needing nobody's signature. This says nothing about many of them:
+    // a long enough chain can push the deposit over the call-depth limit (see the README).
+    let w = World::new();
+    let to = w.account(true);
+    let message = w.message(&w.deposit_hook(&to, &w.adapter, 0, FEE));
+    let forwarder = w.env.register(Forwarder, ());
+
+    let got =
+        ForwarderClient::new(&w.env, &forwarder).forward(&w.arrival.address, &message, &w.ok());
+
+    assert_eq!(got, receipt(DEPOSITED, MINTED, FEE, MINTED - FEE));
+    assert_eq!(w.vault.balance(&to), MINTED - FEE);
+    assert_eq!(w.balance(&forwarder), 0);
+    w.assert_empty();
+}
+
 // ---------------------------------------------------------------------------
-// A submitter cannot choose the outcome, and the beneficiary has a way out
+// Submitters who try to choose the outcome, and the beneficiary's way out
 // ---------------------------------------------------------------------------
 
 /// Submits `arrive` and survives the SDK test harness, which panics rather than returning when the
@@ -799,7 +846,7 @@ fn arrive_on_a_budget(w: &World, message: &Bytes) {
 }
 
 #[test]
-fn starving_the_transaction_fails_it_whole_and_never_forces_the_fallback() {
+fn starving_the_budget_fails_the_whole_call_instead_of_falling_back() {
     let mut deposited = 0;
     let mut failed = 0;
     for step in 1..80u64 {
@@ -898,6 +945,32 @@ fn strays_are_never_part_of_an_arrival_and_only_the_admin_can_return_them() {
     w.env.set_auths(&[]);
     assert_eq!(auths[0].0, w.admin);
     assert_eq!(w.balance(&back), 12345);
+}
+
+#[test]
+fn a_burn_naming_no_caller_completed_directly_leaves_usdc_that_only_rescue_can_move() {
+    // Our builder never makes such a burn, but anyone can make one by hand.
+    let w = World::new();
+    let to = w.account(true);
+    let mut spec = w.spec();
+    spec.destination_caller = [0; 32];
+    let message = spec.build(&w.env, &w.deliver_hook(&to, FEE));
+    let stranger = Address::generate(&w.env);
+
+    w.env.mock_all_auths();
+    MockTransmitterClient::new(&w.env, &w.transmitter).receive_message(
+        &stranger,
+        &message,
+        &w.ok(),
+    );
+    w.env.set_auths(&[]);
+    assert_eq!(w.balance(&w.arrival.address), MINTED);
+    assert!(w.arrival.try_arrive(&message, &w.ok()).is_err());
+
+    w.env.mock_all_auths();
+    w.arrival.rescue(&w.usdc, &to, &MINTED);
+    w.env.set_auths(&[]);
+    assert_eq!(w.balance(&to), MINTED);
 }
 
 #[test]
