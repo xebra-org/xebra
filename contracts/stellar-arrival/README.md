@@ -2,7 +2,8 @@
 
 USDC burned on another chain arrives on Stellar **and does something**: in the same transaction that
 mints it, it is deposited into a vault for the person it was sent to. If that cannot happen, they get
-plain USDC instead. **Testnet only. Not deployed on mainnet, not audited.**
+plain USDC instead. **Testnet only. Not deployed on mainnet, not audited.** It has an
+[open hole](#open-a-stranger-can-force-the-fallback).
 
 ## How it works
 
@@ -14,9 +15,23 @@ plain USDC instead. **Testnet only. Not deployed on mainnet, not audited.**
 4. A deposit leaves vault shares in the beneficiary's account. Anything that goes wrong leaves them
    plain USDC.
 
-The contract holds nothing between transactions, has no upgrade, no pause and no list of allowed
-users. After the mint, the only reason it reverts is that the beneficiary cannot receive USDC, and
-then nothing is minted, so the same message can be submitted again.
+An arrival leaves nothing in the contract. It has no upgrade, no pause and no list of allowed users.
+After the mint, the only reason it reverts is that the beneficiary cannot receive USDC, and then
+nothing is minted, so the same message can be submitted again.
+
+## Open: a stranger can force the fallback
+
+**Not fixed.** `try_invoke` catches the host's call-depth limit (`Context`, `ExceededLimit`). Anyone
+who calls `arrive` through a chain of forwarding contracts can use up the depth so that the deposit
+fails inside the `try` while the mint still works. The beneficiary gets plain USDC, the message is
+used up, and `min_shares` does not protect them. No money is lost or taken; the deposit they signed
+for does not happen.
+
+It needs a deposit path deeper than the mint path (5 frames), such as a vault that goes on to a
+strategy and a pool. Proven on testnet, with a test vault built that deep:
+`eb73c0cd3c45c27499d276b76ef07868005e5e0ea1d5f592081e08790c9118e5` (outcome `fallback`). The fix is
+a design choice that is still to be made: deposit or revert, with plain delivery only when the
+beneficiary signs for it, is one option.
 
 ## Interface
 
@@ -45,7 +60,7 @@ Event `Arrived`: topics `("arrived", beneficiary: Address, nonce: BytesN<32>)`, 
 
 Errors: `BadMessage` 1, `WrongVersion` 2, `WrongRecipient` 3, `WrongMintRecipient` 4,
 `WrongDestinationCaller` 5, `WrongDestinationDomain` 6, `BadHook` 7, `BadBeneficiary` 8,
-`CannotReceive` 9, `BadConfig` 10.
+`CannotReceive` 9, `BadConfig` 10, `NothingMinted` 11 (the message added no USDC; it stays unused).
 
 `max_action` is fixed at deploy: a larger arrival is delivered as plain USDC (never refused). `0`
 turns the deposit off. The fee must be at most a tenth of the minted amount, otherwise none is taken.
@@ -64,7 +79,9 @@ It cannot reach anyone else's money.
 ## Hook
 
 Circle delivers these bytes untouched (`depositForBurnWithHook`). `scripts/arrival/hook.mjs` builds
-them.
+them (`buildArrivalHook`), and builds the whole burn (`buildArrivalBurn`). Use the latter: it always
+sets `destinationCaller`, and refuses the arrival and USDC contracts as beneficiary, which the
+contract could never pay.
 
 | Bytes | Field |
 |---|---|
@@ -80,22 +97,35 @@ them.
 An action block this contract cannot read (another version, another length, unknown code, a negative
 number) means plain delivery with no fee. It never strands the money.
 
+## `rescue`, and burns made by hand
+
+A burn that names this contract as `mintRecipient` but leaves `destinationCaller` zero can be
+completed by anyone, directly at the `MessageTransmitter`. That mints into this contract without
+running `arrive`, and only `rescue` can move the money. So `rescue` can move a user's transfer, and
+whoever holds `admin` is trusted with it: **`admin` should be a multisig.**
+
+To return such a transfer: find the transaction that minted it, read the beneficiary from the hook in
+its message, check the amount against the mint, and call `rescue(usdc, beneficiary, amount)`. The
+builder never produces such a burn.
+
 ## Submitting `arrive`: add write bytes
 
 **Stock simulate-then-send fails every fallback.** When the adapter fails inside `try_invoke`,
 simulation leaves the adapter's and vault's entries out of the write-byte count, but the network
 charges for them and rejects the transaction (`scecExceededLimit`, "operation byte-write resources
-exceeds amount specified"). Measured: 1,924 bytes needed, 1,108 simulated. The contract cannot fix
-this, so **every submitter** (relayer, web app, script) must add the current size of each read-write
-footprint entry to the simulated write bytes and raise the resource fee to match. See `withHeadroom`
-in `scripts/arrival/testnet.mjs`.
+exceeds amount specified"). Measured: 1,108 bytes declared; the error reports 1,116, which is where
+the host stopped counting, so at least that was needed. The same message sent again with enough
+budget wrote 1,924. So **every submitter** of this contract (relayer, web app, script) must add the
+current size of each read-write footprint entry to the simulated write bytes and raise the resource
+fee to match. See `withHeadroom` in `scripts/arrival/testnet.mjs`. A change of design might remove
+the need; none has been tried.
 
 Nothing is lost when a submitter gets this wrong: the message stays unused. A beneficiary with only
 stock tools can call `arrive_plain`, which never touches the adapter (proven below with the plain
 `stellar` CLI).
 
-The reverse cannot be abused: a submitter who leaves the vault out of the footprint, or caps the CPU
-budget, makes the whole transaction fail. Neither turns a deposit into a fallback.
+Under-declaring footprint or CPU does not turn a deposit into a fallback: the whole transaction
+fails. Call depth does, see [above](#open-a-stranger-can-force-the-fallback).
 
 ## Proof on testnet (21 December 2026)
 
@@ -110,7 +140,10 @@ hashes open at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 | Mock vault (`mock-vault/`) | `CAO7M4EOUEYC5YIEQLA5MZW7DPYEP2RU5AZGCOLUPPYPIMC6YT7BCNAU` |
 | Adapter for the mock vault | `CDITZZHLO5GPNBHR3ZFFJSYMLYGIXQH4QOXT3X34ERPARVQRC77P53RE` |
 
-Wasm sha256, equal to a build of this directory: arrival
+**The deployed arrival contract is older than this directory.** It was built from commit `648e3ab`;
+since then `NothingMinted` was added (and the doc comments changed). It has not been redeployed,
+because the design question above will change the contract again. The adapter and mock vault are
+unchanged. Wasm sha256 of what is deployed: arrival
 `7630a16e7670b8199c781d0546f1f770418c7159e2ec0111aebe7e837fa71ee9`, adapter
 `2837b7eb0f639ac5fa3619d876cb9b44cf0dff991db7cf183935994e9ed4084c`.
 
@@ -131,12 +164,14 @@ Wasm sha256, equal to a build of this directory: arrival
 | Vault left out of the footprint: whole transaction fails, no fallback | `0x6164698385adb6b048e14c733a8c8c038ac3a9e55c9815adf27c3f01412f65fb` | `9323997b1b0d22d2887a9496f9dc2ce49731831640b4147e8ba8bb8ccbb11dc7` |
 | CPU budget capped: whole transaction fails, no fallback | same | `e6922a27ba1c77de19f0dbc454a06da70b1eb2e12b6809409fbbe6aff155ab99` |
 | Then submitted honestly: deposited | same | `b508e50573d6e66a59845065f258f20f50144c1a2368fe60fea336b10171f1cd` |
+| **Open hole:** `arrive` through a chain of contracts, deep vault: forced fallback | | `eb73c0cd3c45c27499d276b76ef07868005e5e0ea1d5f592081e08790c9118e5` |
 
 | Unreadable action bytes (one byte too long): plain USDC, no fee | `0xe37739ca0cba123f9f1f09c3520f2a56d313ea62c9beaed7c3ee682c521cf230` | `7f34c1d4b74c29d58b7030b0e932e29f3bcf9f206ba592fa4a119cfb0634c62f` |
 | A 5 USDC fee signed on a 1 USDC burn: fee not taken, plain USDC | `0x5fe990b551b9b320a5d605bb08ffb0264ac7720b70a046ec58f0db34361a79e9` | `9cbd4de9565fd259ddc484b00c06e975e7c61596094094a5edc11f4bf0a3e251` |
 
 **Shown by tests only, not on chain:** an amount over `max_action` or with the deposit switched off, a
-fee transfer that fails, a muxed (`M`) beneficiary, `rescue`, and the hostile adapters.
+fee transfer that fails, a muxed (`M`) beneficiary, `rescue`, a message that mints nothing, and the
+hostile adapters.
 
 The arrival contract's USDC and share balances were read back as zero after the runs.
 
@@ -168,7 +203,7 @@ panics" and "never reverts after the mint".
 
 ## Not proven, and before mainnet
 
-- No mainnet deploy, no audit, no web app, SDK or relayer support.
+- No mainnet deploy, no audit, no web app, SDK or relayer support. The forced fallback above is open.
 - The DeFindex vault above has no strategy, so it earns nothing. A vault with a live strategy, its
   cost and its failure modes have not been tried. A deposit too expensive to fit in one transaction
   makes `arrive` fail; the beneficiary then uses `arrive_plain`.
@@ -178,6 +213,6 @@ panics" and "never reverts after the mint".
 - Measured testnet cost: upload arrival 18.9 XLM, upload adapter 8.4 XLM, deploys and vault creation
   under 0.4 XLM in total. A deposit cost from 0.015 to 1.06 XLM, the high end being the first into a
   new vault or account.
-- To deploy: choose `admin`, a `fee_recipient` that already has a USDC trustline, and `max_action`;
+- To deploy: choose `admin` (a multisig), a `fee_recipient` that already has a USDC trustline, and `max_action`;
   take the USDC, `MessageTransmitter` and `TokenMessengerMinter` ids from Circle's page and check
   them on chain.
