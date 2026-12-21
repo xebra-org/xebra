@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { chainName } from "../../../components/bridge/send-ui";
+import { CHAIN_NAMES, type Chain } from "../../../components/bridge/chain-glyph";
 import { SITE_URL } from "../../../lib/site";
 import type { ReceiptFigures } from "../receipt";
 
@@ -9,6 +9,9 @@ export interface ReceiptMetaInput {
   sourceTx: string;
   date?: string;
 }
+
+/** The chain's display name. Not `send-ui`'s: that is a client module, which the server cannot call. */
+export const chainName = (c: string): string => CHAIN_NAMES[c as Chain] ?? c;
 
 /** Shortens a receiver address to at most 4…4 characters for public OG previews. */
 export function shortReceiver(address: string | null | undefined): string | null {

@@ -1,9 +1,8 @@
 import { ImageResponse } from "next/og";
-import { chainName } from "../../../../components/bridge/send-ui";
 import { readRecordJson } from "../../../../lib/server/transfers-store";
 import { recordResultFrom } from "../../../../lib/transfers-record";
 import { lookupReceipt, receiptFigures } from "../../../transfers/receipt";
-import { shortReceiver } from "../../../transfers/[tx]/receipt-meta";
+import { chainName, shortReceiver } from "../../../transfers/[tx]/receipt-meta";
 
 export const runtime = "nodejs";
 
