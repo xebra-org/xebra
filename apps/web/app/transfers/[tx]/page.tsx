@@ -9,15 +9,21 @@ import { recordResultFrom } from "../../../lib/transfers-record";
 import { finishHref } from "../finish-link";
 import { lookupReceipt, receiptFigures, receiptHref, sourceDomainOf } from "../receipt";
 import { sourcesOff } from "../sources-off";
-import { ReceiptView } from "./receipt-view";
 import { receiptMetadataFrom } from "./receipt-meta";
+import { ReceiptView } from "./receipt-view";
 
 /**
  * One transfer's receipt: the boarding pass from the send screen, filled from the public record.
  * Anyone with the link can open it (the record is public), but it is kept out of search results.
  */
 
-export const revalidate = 600;
+export const revalidate = 1800;
+
+/** None at build time; each receipt is rendered on first request and kept (without this, every
+ * visit runs the function). */
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({
   params,
