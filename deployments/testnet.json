@@ -30,7 +30,7 @@
   "stellarArrival": {
     "network": "Stellar testnet (protocol 30 at deploy)",
     "deployedAt": "2026-12-21",
-    "sourceCommit": "de60812",
+    "sourceCommit": "b9e10a0",
     "contractId": "CDYMC2SRSPGUFITWC2GSQUG7YXYJDKX2NPCXRZPWUV7VJHTLUATKJMPS",
     "wasmHash": "e4d2a807f50cc36627a3f3beef80c69e3ac868a78b128d5c5fafd7cb9af831bf",
     "adapterWasmHash": "2837b7eb0f639ac5fa3619d876cb9b44cf0dff991db7cf183935994e9ed4084c",

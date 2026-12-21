@@ -138,7 +138,7 @@ hashes open at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 | Mock vault (`mock-vault/`, used by the tests) | `CAO7M4EOUEYC5YIEQLA5MZW7DPYEP2RU5AZGCOLUPPYPIMC6YT7BCNAU` |
 | Adapter for the mock vault | `CDITZZHLO5GPNBHR3ZFFJSYMLYGIXQH4QOXT3X34ERPARVQRC77P53RE` |
 
-The arrival contract was built from commit `de60812`. Wasm sha256: arrival
+The arrival contract was built from commit `b9e10a0`. Wasm sha256: arrival
 `e4d2a807f50cc36627a3f3beef80c69e3ac868a78b128d5c5fafd7cb9af831bf`, adapter
 `2837b7eb0f639ac5fa3619d876cb9b44cf0dff991db7cf183935994e9ed4084c`.
 
