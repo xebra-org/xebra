@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CHAIN_NAMES, type Chain } from "../../../components/bridge/chain-glyph";
 import { SITE_URL } from "../../../lib/site";
-import type { ReceiptFigures } from "../receipt";
+import type { receiptFigures } from "../receipt";
 
 export interface ReceiptMetaInput {
   source: string;
@@ -13,18 +13,10 @@ export interface ReceiptMetaInput {
 /** The chain's display name. Not `send-ui`'s: that is a client module, which the server cannot call. */
 export const chainName = (c: string): string => CHAIN_NAMES[c as Chain] ?? c;
 
-/** Shortens a receiver address to at most 4…4 characters for public OG previews. */
-export function shortReceiver(address: string | null | undefined): string | null {
-  const clean = address?.trim();
-  if (!clean) return null;
-  if (clean.length <= 10) return clean;
-  return `${clean.slice(0, 4)}…${clean.slice(-4)}`;
-}
-
 /** Builds per-transfer receipt metadata (title, OG image, and noindex robots). */
 export function receiptMetadataFrom(
   transfer: ReceiptMetaInput | null,
-  figures?: Pick<ReceiptFigures, "got" | "date"> | null,
+  figures?: Pick<ReturnType<typeof receiptFigures>, "sent" | "date"> | null,
 ): Metadata {
   if (!transfer) {
     return {
@@ -36,7 +28,7 @@ export function receiptMetadataFrom(
 
   const from = chainName(transfer.source);
   const to = transfer.to ? chainName(transfer.to) : "Unknown";
-  const amountPart = figures?.got ? `${figures.got.amount} ${figures.got.coin ?? "USDC"}, ` : "";
+  const amountPart = figures?.sent ? `${figures.sent}, ` : "";
   const title = `${amountPart}${from} to ${to}`;
   const description = `Xebra transfer receipt: ${title}${figures?.date ? ` (${figures.date})` : ""}.`;
   const ogImage = `${SITE_URL}/og/transfers/${encodeURIComponent(transfer.sourceTx)}`;

@@ -1,14 +1,14 @@
 import { ImageResponse } from "next/og";
 import { readRecordJson } from "../../../../lib/server/transfers-store";
 import { recordResultFrom } from "../../../../lib/transfers-record";
-import { chainName, shortReceiver } from "../../../transfers/[tx]/receipt-meta";
+import { chainName } from "../../../transfers/[tx]/receipt-meta";
 import { lookupReceipt, receiptFigures } from "../../../transfers/receipt";
 
 export const runtime = "nodejs";
 
 /**
- * Per-transfer receipt OG image: reads only the public record and shows amount, chains, date,
- * status, and at most a shortened receiver address.
+ * Per-transfer receipt OG image: reads only the public record and shows amount, chains, date
+ * and status. The record holds no receiver.
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ tx: string }> }) {
   const { tx } = await params;
@@ -41,9 +41,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ tx: str
   const figures = receiptFigures(t);
   const from = chainName(t.source);
   const to = t.to ? chainName(t.to) : "Not recorded";
-  const amount = figures.got ? `${figures.got.amount} ${figures.got.coin ?? "USDC"}` : "USDC";
+  const amount = figures.sent ?? "USDC";
   const status = t.deliveryTxUrl ? "Delivered" : "Recorded";
-  const receiver = shortReceiver(figures.address);
 
   return new ImageResponse(
     <div
@@ -81,7 +80,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ tx: str
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, opacity: 0.7 }}>
         <div>{figures.date}</div>
-        <div>{receiver ? `To ${receiver}` : ""}</div>
       </div>
     </div>,
     { width: 1200, height: 630 },
