@@ -31,7 +31,7 @@ describe("SDK address check properties", () => {
     expect(checkEvmAddress(valid, rules).ok).toBe(true);
 
     for (let i = 2; i < valid.length; i++) {
-      const ch = valid[i]!;
+      const ch = valid.charAt(i);
       const flipped =
         ch >= "a" && ch <= "f"
           ? ch.toUpperCase()
