@@ -1,5 +1,6 @@
 import type { DeliveryState } from "@xebra/cctp-client";
 import { EVM_CHAINS, isEvmChainId } from "@xebra/sdk/core";
+import { formatUsdcDisplay, formatUtcDate } from "../../lib/format-locale";
 import type { RecordResult, RecordedTransfer, TransfersRecord } from "../../lib/transfers-record";
 
 /**
@@ -23,53 +24,35 @@ export function findTransfer(record: TransfersRecord, tx: string): RecordedTrans
 }
 
 const usdc = (n: number, digits: number) =>
-  `${n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: 6 })} USDC`;
-
-export interface ArrivalEventRecord {
-  outcome: "deposited" | "deliver-usdc";
-  /** Shares minted when `outcome === "deposited"`, formatted for display (e.g. "24.91"). */
-  shares?: string | null;
-}
+  `${formatUsdcDisplay(n, { minDecimals: digits, maxDecimals: 6 })} USDC`;
 
 /**
- * Plain-word outcome line read strictly from the recorded arrival event — never inferred.
- * Returns `null` when no arrival event is recorded.
+ * What the arrival contract did, in plain words, from the recorded event and never inferred. Shares
+ * are the vault's own, which have 7 decimals as Stellar USDC does.
  */
-export function arrivalOutcomeLine(event: ArrivalEventRecord | null | undefined): string | null {
-  if (!event) return null;
-  if (event.outcome === "deposited") {
-    return event.shares
-      ? `Added to their savings (${event.shares} shares)`
-      : "Added to their savings";
-  }
-  if (event.outcome === "deliver-usdc") {
-    return "Arrived as USDC";
-  }
-  return null;
+export function arrivalOutcomeLine(arrival: RecordedTransfer["arrival"]): string | null {
+  if (!arrival) return null;
+  if (arrival.outcome !== "deposited") return "Arrived as USDC";
+  const shares = Number(arrival.shares) / 1e7;
+  return shares > 0
+    ? `Added to their savings (${formatUsdcDisplay(shares, { minDecimals: 2, maxDecimals: 7 })} shares)`
+    : "Added to their savings";
 }
 
 /** What the pass prints. `null` means the record does not have it, so the pass leaves it out. */
-export function receiptFigures(
-  t: RecordedTransfer & { arrivalEvent?: ArrivalEventRecord | null },
-): {
+export function receiptFigures(t: RecordedTransfer): {
   sent: string | null;
   fees: string | null;
   date: string;
-  arrivalOutcome?: string | null;
+  arrival: string | null;
 } {
   const known = [t.xebraFee, t.circleFee].filter((f): f is number => f !== null);
   const fees = known.length ? Math.round(known.reduce((a, b) => a + b, 0) * 1e6) / 1e6 : null;
-  const arrivalOutcome = arrivalOutcomeLine(t.arrivalEvent);
   return {
     sent: t.amount === null ? null : usdc(t.amount, 2),
     fees: fees === null ? null : usdc(fees, 2),
-    date: new Date(t.at).toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    }),
-    ...(arrivalOutcome ? { arrivalOutcome } : {}),
+    date: formatUtcDate(t.at),
+    arrival: arrivalOutcomeLine(t.arrival),
   };
 }
 
