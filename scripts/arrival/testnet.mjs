@@ -23,7 +23,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildArrivalHook, contractBytes32 } from "./hook.mjs";
+import { buildArrivalBurn } from "./hook.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(join(ROOT, "packages/sdk/package.json"));
@@ -55,7 +55,6 @@ const ARC = {
   tokenMessenger: "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
 };
 const ARC_WALLET = join(ROOT, ".secrets/arrival-testnet-arc.json");
-const STELLAR_DOMAIN = 27;
 
 // Messages for the contract's own error codes (contracts/stellar-arrival/src/lib.rs).
 const ERRORS = {
@@ -68,6 +67,7 @@ const ERRORS = {
   7: "The hook holds no beneficiary address.",
   8: "The beneficiary can never be paid.",
   9: "The beneficiary cannot receive USDC yet. Nothing was minted: create the account or add the USDC trustline, then run the same command again.",
+  11: "This message added no USDC to the contract. Nothing was used up.",
 };
 
 const [command, ...rest] = process.argv.slice(2);
@@ -170,21 +170,25 @@ async function burn(beneficiary, usdc) {
         minShares: BigInt(option("min-shares", "0")),
       }
     : undefined;
-  const hook = buildArrivalHook({ beneficiary, fee, deposit });
-  const contract = viem.toHex(contractBytes32(deployment.contractId));
+  const args = buildArrivalBurn({
+    arrival: deployment.contractId,
+    usdc: deployment.usdc,
+    beneficiary,
+    fee,
+    deposit,
+    amount,
+    burnToken: ARC.usdc,
+  });
   const account = arcAccount();
   await arcSend(account, ARC.usdc, usdcAbi, "approve", [ARC.tokenMessenger, amount]);
-  const hash = await arcSend(account, ARC.tokenMessenger, messengerAbi, "depositForBurnWithHook", [
-    amount,
-    STELLAR_DOMAIN,
-    contract, // mintRecipient and destinationCaller are both the arrival contract
-    ARC.usdc,
-    contract,
-    0n, // Standard transfer: no Circle fee
-    2000,
-    viem.toHex(hook),
-  ]);
-  console.log("hook:", hook.toString("hex"));
+  const hash = await arcSend(
+    account,
+    ARC.tokenMessenger,
+    messengerAbi,
+    "depositForBurnWithHook",
+    args,
+  );
+  console.log("hook:", args.at(-1));
   console.log("Arc burn:", hash);
 }
 
@@ -205,9 +209,10 @@ const bytes = (b) => sdk.xdr.ScVal.scvBytes(b);
 /**
  * The simulation with its write bytes corrected, and headroom. Every submitter of `arrive` needs
  * this. When the adapter fails and is rolled back, simulation leaves the adapter's and vault's
- * entries out of the write-byte count, but the network charges for them: on testnet a fallback
- * needed 1924 bytes where simulation said 1108, and the whole transaction was rejected. So allow
- * for every read-write entry as it stands, on top of what was simulated. It costs under a cent.
+ * entries out of the write-byte count, but the network charges for them: on testnet it declared
+ * 1108 bytes, the network stopped counting at 1116 and rejected the transaction, and the same
+ * message with enough budget wrote 1924. So allow for every read-write entry as it stands, on
+ * top of what was simulated. It costs under a cent.
  */
 async function withHeadroom(sim) {
   const data = sim.transactionData.build();
