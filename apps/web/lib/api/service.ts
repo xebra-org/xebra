@@ -180,29 +180,6 @@ export interface TransferStatus {
   burnTx?: string | null;
 }
 
-export interface ArrivalEvent {
-  delivered: boolean;
-  deliveryTx?: string | null;
-}
-
-/**
- * Applies an on-chain arrival contract event to a transfer status so burns that mint to the
- * arrival contract report `"delivered"` once the arrival event has been emitted.
- */
-export function applyArrivalEventStatus(
-  status: TransferStatus,
-  event: ArrivalEvent | null | undefined,
-): TransferStatus {
-  if (!event?.delivered) return status;
-  return {
-    ...status,
-    state: "delivered",
-    deliveryTx: event.deliveryTx ?? status.deliveryTx,
-    claimUrl: null,
-    reason: null,
-  };
-}
-
 const QUOTE_TTL_MS = 60_000;
 /** Stellar has Standard finality only. */
 const STANDARD_FINALITY = 2000;
@@ -1344,14 +1321,19 @@ export function createService(deps: Deps, now: () => number = Date.now) {
     }
     const circleState = String(answer.state ?? "unknown");
     if (circleState !== "complete" || typeof answer.refusal === "string") return null;
+    // Only `arrive` completes a burn for the arrival contract: /claim and the relayer cannot.
+    const arrival = answer.arrival === true;
     const status: TransferStatus = {
-      state: answer.delivered === true ? "delivered" : "needs_claim",
+      state: answer.delivered === true ? "delivered" : arrival ? "pending" : "needs_claim",
       chain,
       tx,
       deliveryTx: null,
-      reason: null,
+      reason:
+        arrival && answer.delivered !== true
+          ? "This transfer goes through Xebra's arrival contract and has not been completed there yet."
+          : null,
       claimUrl:
-        answer.delivered === true
+        answer.delivered === true || arrival
           ? null
           : `${deps.siteUrl}/claim?tx=${tx}&src=${EVM_CHAINS[chain].cctpDomainId}`,
       circleState,
@@ -1694,7 +1676,7 @@ export function createService(deps: Deps, now: () => number = Date.now) {
           to: r.to as "stellar" | EvmChainId,
           recipient,
           maxFee: priced.evm?.maxFee ?? 0n,
-          ...(flat ? { fee: { owner: flat.address, amount: flat.fee } } : {}),
+          ...(flat ? { fee: { owner: flat.address, amount: flat.fee, rule: flat.rule } } : {}),
         }),
       );
       // A Solana transaction names a recent block and stops being valid about a minute later.
@@ -1956,7 +1938,12 @@ export function createService(deps: Deps, now: () => number = Date.now) {
     );
     if (flat) {
       steps.push(
-        buildEvmFeeStep({ source, feeAddress: flat.address as `0x${string}`, fee: flat.fee }),
+        buildEvmFeeStep({
+          source,
+          feeAddress: flat.address as `0x${string}`,
+          fee: flat.fee,
+          rule: flat.rule,
+        }),
       );
     }
     return { quote: priced.quote, steps };
