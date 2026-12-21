@@ -46,7 +46,7 @@ The deployed production surface includes:
 - **Documentation site** (`apps/docs`)
 - **Published TypeScript SDK** (`packages/sdk`, `@xebra/sdk` on npm)
 - **On-chain fee wrappers** (`contracts/stellar-cctp-wrapper-v2` on Stellar and `contracts/arc-evm` on Arc)
-- **Convex backend** (`apps/web/convex/` — Iris rate counter and transfers record)
+- **Convex backend** (`apps/web/convex/` — Iris rate counter, API keys and rate limits)
 
 See the README's "Repo layout" for what is deployed versus what is in the repo but not deployed (such as the container stack). PRs against either are welcome; just say in the PR which side you're touching, since the deployed side has a materially higher bar (see `SECURITY.md`).
 
