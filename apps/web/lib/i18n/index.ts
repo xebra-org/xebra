@@ -11,7 +11,7 @@ export const DEFAULT_LOCALE = "en" as const;
 export const SUPPORTED_LOCALES = ["en", "es", "pt-BR"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
-const CATALOGS: Record<Locale, MessageCatalog> = {
+export const CATALOGS: Record<Locale, MessageCatalog> = {
   en,
   es: {},
   "pt-BR": {},
