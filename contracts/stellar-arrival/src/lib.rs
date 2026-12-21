@@ -26,11 +26,12 @@
 //! transfer. [`XebraArrival::arrive_plain`] is the way out: the beneficiary, and only they, can
 //! skip the deposit.
 //!
-//! No upgrade and no settings. An arrival leaves nothing here. `rescue` moves whatever else is here,
-//! and that can be somebody's transfer: a burn that named no `destinationCaller` can be completed by
-//! anyone directly at the MessageTransmitter, which mints into this contract without running
-//! `arrive`. Only `admin` can send it on, so `admin` should be a multisig. No call by a user extends
-//! the contract's own TTL.
+//! No admin, no upgrade and no settings: no address has any power over this contract. An arrival
+//! leaves nothing here, and nothing that is here any other way can ever be moved. **That includes a
+//! wrongly built transfer:** a burn that named no `destinationCaller` can be completed by anyone
+//! directly at the MessageTransmitter, which mints into this contract without running `arrive`, and
+//! that USDC is stuck for good. The only guard is whoever builds the burn naming this contract as
+//! `destinationCaller`. No call by a user extends the contract's own TTL.
 #![no_std]
 
 mod parse;
@@ -117,8 +118,6 @@ pub enum Error {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Config {
-    /// May call `rescue`, and nothing else.
-    pub admin: Address,
     pub fee_recipient: Address,
     pub usdc: Address,
     pub message_transmitter: Address,
@@ -160,16 +159,6 @@ pub struct Arrived {
     pub adapter: Option<Address>,
 }
 
-/// Topics: `rescued`, token.
-#[contractevent]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Rescued {
-    #[topic]
-    pub token: Address,
-    pub to: Address,
-    pub amount: i128,
-}
-
 #[contract]
 pub struct XebraArrival;
 
@@ -177,7 +166,6 @@ pub struct XebraArrival;
 impl XebraArrival {
     pub fn __constructor(
         env: Env,
-        admin: Address,
         fee_recipient: Address,
         usdc: Address,
         message_transmitter: Address,
@@ -191,7 +179,6 @@ impl XebraArrival {
         env.storage().instance().set(
             &DataKey::Config,
             &Config {
-                admin,
                 fee_recipient,
                 usdc,
                 message_transmitter,
@@ -213,16 +200,6 @@ impl XebraArrival {
     /// beneficiary's signature: nobody else can make that choice for them.
     pub fn arrive_plain(env: Env, message: Bytes, attestation: Bytes) -> Result<Receipt, Error> {
         complete(&env, message, attestation, true)
-    }
-
-    /// Moves a token held by this contract. An arrival is atomic and leaves nothing behind, so
-    /// what is here was sent by mistake, or minted here by a burn that named no `destinationCaller`
-    /// and was completed without `arrive`. The latter belongs to the hook's beneficiary and should
-    /// be returned to them. Admin only.
-    pub fn rescue(env: Env, token: Address, to: Address, amount: i128) {
-        Self::config(env.clone()).admin.require_auth();
-        token::Client::new(&env, &token).transfer(&env.current_contract_address(), &to, &amount);
-        Rescued { token, to, amount }.publish(&env);
     }
 
     pub fn config(env: Env) -> Config {

@@ -216,7 +216,6 @@ struct World {
     messenger: Address,
     vault: MockVaultClient<'static>,
     adapter: Address,
-    admin: Address,
     fee_recipient: Address,
     next_key: core::cell::Cell<u8>,
 }
@@ -235,7 +234,6 @@ impl World {
         let messenger = Address::generate(&env);
         let vault = env.register(MockVault, (usdc.clone(),));
         let adapter = env.register(DefindexAdapter, (vault.clone(), usdc.clone()));
-        let admin = Address::generate(&env);
 
         env.mock_all_auths();
         token::StellarAssetClient::new(&env, &usdc).set_admin(&transmitter);
@@ -246,7 +244,6 @@ impl World {
         let arrival = env.register(
             XebraArrival,
             (
-                admin.clone(),
                 fee_recipient.clone(),
                 usdc.clone(),
                 transmitter.clone(),
@@ -262,7 +259,6 @@ impl World {
             transmitter,
             messenger,
             adapter,
-            admin,
             fee_recipient,
             next_key,
         }
@@ -924,32 +920,39 @@ fn the_beneficiary_can_take_plain_usdc_instead_of_the_deposit() {
 }
 
 // ---------------------------------------------------------------------------
-// Strays, admin, rent
+// Money that did not come through `arrive`, and rent
 // ---------------------------------------------------------------------------
 
 #[test]
-fn strays_are_never_part_of_an_arrival_and_only_the_admin_can_return_them() {
+fn strays_are_never_part_of_an_arrival() {
     let w = World::new();
     w.mint(&w.arrival.address, 12345);
     let to = w.account(true);
     w.arrive(&w.message(&w.deliver_hook(&to, FEE))).unwrap();
     assert_eq!(w.balance(&w.arrival.address), 12345);
     assert_eq!(w.balance(&to), MINTED - FEE);
+}
 
+/// Every signature is granted here, so a refusal means there is no such function.
+#[test]
+fn nobody_can_move_what_the_contract_holds() {
+    let w = World::new();
+    w.mint(&w.arrival.address, 12345);
     let back = w.account(true);
-    assert!(w.arrival.try_rescue(&w.usdc, &back, &12345).is_err());
-
     w.env.mock_all_auths();
-    w.arrival.rescue(&w.usdc, &back, &12345);
-    let auths = w.env.auths();
+    let res = w.env.try_invoke_contract::<(), soroban_sdk::Error>(
+        &w.arrival.address,
+        &Symbol::new(&w.env, "rescue"),
+        (w.usdc.clone(), back.clone(), 12345i128).into_val(&w.env),
+    );
     w.env.set_auths(&[]);
-    assert_eq!(auths[0].0, w.admin);
-    assert_eq!(w.balance(&back), 12345);
+    assert!(res.is_err());
+    assert_eq!(w.balance(&w.arrival.address), 12345);
 }
 
 #[test]
-fn a_burn_naming_no_caller_completed_directly_leaves_usdc_that_only_rescue_can_move() {
-    // Our builder never makes such a burn, but anyone can make one by hand.
+fn a_burn_naming_no_caller_completed_directly_is_stuck_for_good() {
+    // Our builder never makes such a burn, but anyone can make one by hand. It is the only guard.
     let w = World::new();
     let to = w.account(true);
     let mut spec = w.spec();
@@ -964,13 +967,10 @@ fn a_burn_naming_no_caller_completed_directly_leaves_usdc_that_only_rescue_can_m
         &w.ok(),
     );
     w.env.set_auths(&[]);
-    assert_eq!(w.balance(&w.arrival.address), MINTED);
-    assert!(w.arrival.try_arrive(&message, &w.ok()).is_err());
 
-    w.env.mock_all_auths();
-    w.arrival.rescue(&w.usdc, &to, &MINTED);
-    w.env.set_auths(&[]);
-    assert_eq!(w.balance(&to), MINTED);
+    assert!(w.arrival.try_arrive(&message, &w.ok()).is_err());
+    assert_eq!(w.balance(&w.arrival.address), MINTED);
+    assert_eq!(w.balance(&to), 0);
 }
 
 #[test]
@@ -993,7 +993,6 @@ fn arrive_never_pays_rent_for_the_contract() {
 fn the_configuration_is_fixed_and_readable() {
     let w = World::new();
     let c = w.arrival.config();
-    assert_eq!(c.admin, w.admin);
     assert_eq!(c.fee_recipient, w.fee_recipient);
     assert_eq!(c.usdc, w.usdc);
     assert_eq!(c.message_transmitter, w.transmitter);

@@ -31,7 +31,7 @@
     "network": "Stellar testnet (protocol 30 at deploy)",
     "deployedAt": "2026-12-21",
     "sourceCommit": "648e3ab",
-    "note": "Built from sourceCommit. The contract source has changed since: not the head of the branch.",
+    "note": "Built from sourceCommit, not the head of the branch: this deployment still has rescue and the admin below, which the source no longer has.",
     "contractId": "CDFOFE36XO4MM6KFTPO45M5TFLYG7ISPZ5TG5XOFI4WQGYOYAMKBLHV3",
     "wasmHash": "7630a16e7670b8199c781d0546f1f770418c7159e2ec0111aebe7e837fa71ee9",
     "adapterWasmHash": "2837b7eb0f639ac5fa3619d876cb9b44cf0dff991db7cf183935994e9ed4084c",

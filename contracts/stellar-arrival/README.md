@@ -36,12 +36,11 @@ beneficiary signs for it, is one option.
 ## Interface
 
 ```rust
-__constructor(env, admin: Address, fee_recipient: Address, usdc: Address,
+__constructor(env, fee_recipient: Address, usdc: Address,
               message_transmitter: Address, token_messenger_minter: Address, max_action: i128)
 
 arrive(env, message: Bytes, attestation: Bytes) -> Result<Receipt, Error>
 arrive_plain(env, message: Bytes, attestation: Bytes) -> Result<Receipt, Error>  // beneficiary signs
-rescue(env, token: Address, to: Address, amount: i128)                           // admin only
 config(env) -> Config
 ```
 
@@ -55,8 +54,7 @@ config(env) -> Config
 
 Event `Arrived`: topics `("arrived", beneficiary: Address, nonce: BytesN<32>)`, data
 `{ adapter: Option<Address>, amount: i128, fee: i128, outcome: Symbol, shares: i128, source_domain: u32 }`.
-`amount` is what was minted, before the fee. Event `Rescued`: topics `("rescued", token)`, data
-`{ to, amount }`.
+`amount` is what was minted, before the fee.
 
 Errors: `BadMessage` 1, `WrongVersion` 2, `WrongRecipient` 3, `WrongMintRecipient` 4,
 `WrongDestinationCaller` 5, `WrongDestinationDomain` 6, `BadHook` 7, `BadBeneficiary` 8,
@@ -97,16 +95,15 @@ contract could never pay.
 An action block this contract cannot read (another version, another length, unknown code, a negative
 number) means plain delivery with no fee. It never strands the money.
 
-## `rescue`, and burns made by hand
+## No admin, and burns made by hand
+
+No address has any power over the contract. There is no function to move what it holds.
 
 A burn that names this contract as `mintRecipient` but leaves `destinationCaller` zero can be
 completed by anyone, directly at the `MessageTransmitter`. That mints into this contract without
-running `arrive`, and only `rescue` can move the money. So `rescue` can move a user's transfer, and
-whoever holds `admin` is trusted with it: **`admin` should be a multisig.**
-
-To return such a transfer: find the transaction that minted it, read the beneficiary from the hook in
-its message, check the amount against the mint, and call `rescue(usdc, beneficiary, amount)`. The
-builder never produces such a burn.
+running `arrive`, and **the USDC is stuck for good**. The same goes for anything sent here by
+mistake. The only guard is the burn builder: `buildArrivalBurn` always names the arrival contract as
+`destinationCaller`. A burn built any other way has no such protection.
 
 ## Submitting `arrive`: add write bytes
 
@@ -141,7 +138,8 @@ hashes open at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 | Adapter for the mock vault | `CDITZZHLO5GPNBHR3ZFFJSYMLYGIXQH4QOXT3X34ERPARVQRC77P53RE` |
 
 **The deployed arrival contract is older than this directory.** It was built from commit `648e3ab`;
-since then `NothingMinted` was added (and the doc comments changed). It has not been redeployed,
+since then `rescue` and the `admin` constructor argument were removed, and `NothingMinted` was added.
+The deployed one therefore **still has `rescue` and an admin**. It has not been redeployed,
 because the design question above will change the contract again. The adapter and mock vault are
 unchanged. Wasm sha256 of what is deployed: arrival
 `7630a16e7670b8199c781d0546f1f770418c7159e2ec0111aebe7e837fa71ee9`, adapter
@@ -170,7 +168,7 @@ unchanged. Wasm sha256 of what is deployed: arrival
 | A 5 USDC fee signed on a 1 USDC burn: fee not taken, plain USDC | `0x5fe990b551b9b320a5d605bb08ffb0264ac7720b70a046ec58f0db34361a79e9` | `9cbd4de9565fd259ddc484b00c06e975e7c61596094094a5edc11f4bf0a3e251` |
 
 **Shown by tests only, not on chain:** an amount over `max_action` or with the deposit switched off, a
-fee transfer that fails, a muxed (`M`) beneficiary, `rescue`, a message that mints nothing, and the
+fee transfer that fails, a muxed (`M`) beneficiary, a burn completed without `arrive`, a message that mints nothing, and the
 hostile adapters.
 
 The arrival contract's USDC and share balances were read back as zero after the runs.
@@ -213,6 +211,6 @@ panics" and "never reverts after the mint".
 - Measured testnet cost: upload arrival 18.9 XLM, upload adapter 8.4 XLM, deploys and vault creation
   under 0.4 XLM in total. A deposit cost from 0.015 to 1.06 XLM, the high end being the first into a
   new vault or account.
-- To deploy: choose `admin` (a multisig), a `fee_recipient` that already has a USDC trustline, and `max_action`;
+- To deploy: choose a `fee_recipient` that already has a USDC trustline, and `max_action`;
   take the USDC, `MessageTransmitter` and `TokenMessengerMinter` ids from Circle's page and check
   them on chain.

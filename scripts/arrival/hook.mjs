@@ -79,7 +79,7 @@ export function buildArrivalHook({ arrival, usdc, beneficiary, fee, deposit }) {
 /**
  * The arguments for Circle's `depositForBurnWithHook`, in order. `mintRecipient` and
  * `destinationCaller` are both the arrival contract and cannot be set: with no `destinationCaller`
- * anyone could mint into the contract directly, and only its admin could get the money out.
+ * anyone could mint into the contract directly, and that USDC could never be moved again.
  *
  * @param {object} p Everything `buildArrivalHook` takes, and:
  * @param {bigint} p.amount USDC to burn, in the source chain's units.

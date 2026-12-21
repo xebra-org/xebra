@@ -91,7 +91,7 @@ test("a burn always names the arrival contract to mint to and to complete it", (
 
 test("a burn that someone else could complete cannot be built", () => {
   const zero = `0x${"00".repeat(32)}`;
-  // With no destinationCaller anyone can mint into the contract, and only rescue gets it out.
+  // With no destinationCaller anyone can mint into the contract, and it is stuck for good.
   assert.throws(() => buildArrivalBurn({ ...burn, destinationCaller: zero }), /destinationCaller/);
   assert.throws(() => buildArrivalBurn({ ...burn, mintRecipient: zero }), /mintRecipient/);
   // The all-zero contract id is a well-formed address that would mean the same thing.
