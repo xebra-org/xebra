@@ -276,6 +276,15 @@ Both are open source: [github.com/xebra-org/xebra](https://github.com/xebra-org/
 - The fee can never exceed 1%, and Circle's delivery fee can never exceed a set limit per chain or a tenth of the transfer. These ceilings are written into the contracts.
 - A pauser can stop new transfers instantly. Every change that loosens anything (fees, limits, chains, keys) is announced on chain and takes effect only after 48 hours, during which the pauser can cancel it.
 
+## What the coin issuers can do
+
+Xebra does not issue any token. Each bridged coin keeps the controls its own issuer holds on chain:
+
+| Coin | Chain | Issuer / contract | Controls observed on chain | Where it was read |
+|---|---|---|---|---|
+| USDC (Circle) | Stellar | \`GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\` | Can freeze a trustline (\`auth_revocable: true\`); clawback is off (\`auth_clawback_enabled: false\`); flags are not locked (\`auth_immutable: false\`). | [Horizon account record](https://horizon.stellar.org/accounts/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN) / [Stellar Expert](https://stellar.expert/explorer/public/account/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN) |
+| USDT0 (LayerZero OFT, not yet live on Xebra) | Stellar | \`GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q\` | Can freeze a trustline (\`auth_revocable: true\`); clawback is enabled (\`auth_clawback_enabled: true\`); flags are not locked (\`auth_immutable: false\`). | [Horizon account record](https://horizon.stellar.org/accounts/GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q) / [Stellar Expert](https://stellar.expert/explorer/public/account/GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q) |
+
 ## Audits
 
 The contracts have **not had an external audit**. They are tested (unit, property and fork tests, and real transfers on testnet and mainnet).
