@@ -36,7 +36,8 @@ export function normalizeLocaleAmount(raw: string, locale: string): NormalizedAm
   if (hasDot && hasComma) {
     return {
       ok: false,
-      error: "Did you mean thousands or decimals? Use only one decimal mark and no thousands separator.",
+      error:
+        "Did you mean thousands or decimals? Use only one decimal mark and no thousands separator.",
     };
   }
 
@@ -64,6 +65,15 @@ export function normalizeLocaleAmount(raw: string, locale: string): NormalizedAm
     }
     const canonical = `${whole}.${frac}`;
     return { ok: true, canonical, formatted: formatInLocale(canonical, locale) };
+  }
+
+  // In these locales a dot before exactly three digits ("1.000") usually separates thousands.
+  if (usesDecimalComma(locale) && /^\d+\.\d{3}$/.test(trimmed)) {
+    const [whole = "", frac = ""] = trimmed.split(".");
+    return {
+      ok: false,
+      error: `Did you mean ${whole}${frac} or ${whole},${frac}? Remove the dot for thousands, or add a digit if you meant decimals.`,
+    };
   }
 
   return { ok: true, canonical: trimmed, formatted: formatInLocale(trimmed, locale) };

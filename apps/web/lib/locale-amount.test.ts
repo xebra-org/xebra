@@ -29,6 +29,12 @@ describe("normalizeLocaleAmount", () => {
     if (!threeDigits.ok) expect(threeDigits.error).toContain("Did you mean");
   });
 
+  it("refuses a dot before exactly three digits where the comma is the decimal mark", () => {
+    expect(normalizeLocaleAmount("1.000", "es").ok).toBe(false);
+    expect(normalizeLocaleAmount("1.000", "en").ok).toBe(true);
+    expect(normalizeLocaleAmount("12.50", "es").ok).toBe(true);
+  });
+
   it("formats canonical amounts back in the locale's decimal mark", () => {
     expect(formatInLocale("12.50", "es")).toBe("12,50");
     expect(formatInLocale("12.50", "en")).toBe("12.50");
