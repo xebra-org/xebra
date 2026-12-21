@@ -744,7 +744,7 @@ function PathCard({
         {loading && !price ? (
           <Skeleton className="h-8 w-40" />
         ) : !price ? (
-          <p className="text-sm text-bone/35">Enter an amount and a recipient to price it.</p>
+          <p className="text-sm text-ink2">Enter an amount and a recipient to price it.</p>
         ) : price.available ? (
           <div className="flex items-baseline justify-between gap-4">
             <p className="tabular text-2xl font-semibold tracking-tight text-bone">
@@ -926,7 +926,7 @@ function Tracker({ tracked, onReset }: { tracked: Tracked; onReset: () => void }
             .
           </Notice>
         )}
-        <p className="text-xs text-bone/35">
+        <p className="text-xs text-ink2">
           Deposit address <span className="font-mono text-bone/55">{tracked.depositAddress}</span>
         </p>
         {finished && (
