@@ -7,14 +7,12 @@ export const ERROR_MESSAGES = {
   askForHelp: "If it keeps happening, copy the technical details below and message us.",
   wallet: {
     declined: "You cancelled in your wallet. Nothing was sent.",
-    pending:
-      "Your wallet already has a request open. Finish or dismiss it there, then try again.",
+    pending: "Your wallet already has a request open. Finish or dismiss it there, then try again.",
     wrongNetwork:
       "Your wallet is on the wrong network. Switch networks in your wallet and try again.",
     disconnected:
       "Your wallet disconnected from the network. Check your wallet's activity before retrying.",
-    unauthorized:
-      "Your wallet has not authorized this account. Check permissions in your wallet.",
+    unauthorized: "Your wallet has not authorized this account. Check permissions in your wallet.",
     timeout: "The request timed out. Check your wallet's activity before retrying.",
     network:
       "A network error occurred while communicating with the network. Check your wallet's activity before retrying.",
