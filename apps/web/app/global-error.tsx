@@ -3,7 +3,20 @@
 import { useEffect } from "react";
 import { Button } from "../components/ui/button";
 import { Notice } from "../components/ui/notice";
+import { type MessageKey, t } from "../lib/i18n";
 import "./globals.css";
+
+/**
+ * This page is what is left when everything else failed, so it must not depend on the messages
+ * loading: if the lookup throws or comes back empty, the English written here is shown.
+ */
+function say(key: MessageKey, fallback: string): string {
+  try {
+    return t(key) || fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 /**
  * Last-resort error boundary — catches errors thrown by the root layout itself. Because the root
@@ -28,20 +41,25 @@ export default function GlobalError({
     <html lang="en">
       <body className="grain min-h-[100dvh] bg-obsidian font-sans text-bone antialiased">
         <main id="content" className="mx-auto w-full max-w-2xl px-4 pt-20 sm:px-5 sm:pt-28">
-          <Notice tone="alarm" title="Something went wrong">
-            <p>Something on this page broke. Any USDC you already burned is safe on chain.</p>
+          <Notice tone="alarm" title={say("error.title", "Something went wrong")}>
+            <p>
+              {say(
+                "error.body",
+                "Something on this page broke. Any USDC you already burned is safe on chain.",
+              )}
+            </p>
           </Notice>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Button variant="primary" size="md" onClick={reset}>
-              Try again
+              {say("error.retry", "Try again")}
             </Button>
 
             <a
               href="/claim"
               className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium text-bone/60 transition-colors duration-400 ease-haptic hover:text-bone"
             >
-              Find my transfer
+              {say("error.findTransfer", "Find my transfer")}
             </a>
           </div>
         </main>
