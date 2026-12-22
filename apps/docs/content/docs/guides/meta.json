@@ -5,6 +5,7 @@
     "api-keys",
     "send-from-stellar",
     "send-from-evm",
+    "send-other-stablecoins",
     "fund-arc-from-eurc",
     "send-from-solana",
     "send-from-aptos",

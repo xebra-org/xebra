@@ -1,0 +1,247 @@
+---
+title: Send other stablecoins
+description: Send USDT0, PYUSD or USDe between Stellar and EVM chains over LayerZero, or deliver another stablecoin with USDC and NEAR Intents.
+---
+
+Xebra moves Circle's native USDC one for one over CCTP. There are two ways to move another
+stablecoin:
+
+- **Send the coin itself**, between Stellar and an EVM chain, over LayerZero. USDT0, PYUSD and USDe
+  are issued by their own companies, who run the contracts that move them. Xebra builds the
+  transactions; your wallet signs them; Xebra holds nothing.
+- **Deliver another stablecoin** (such as USDT on Tron or TON) by sending USDC into a NEAR Intents
+  deposit address. See [Deliver another stablecoin with NEAR Intents](#deliver-another-stablecoin-with-near-intents).
+
+## Send USDT0, PYUSD or USDe
+
+A coin is offered on a route only while [`GET /v1/routes`](/docs/api/routes/list-routes) lists it in
+that route's `coins`. Ask there; do not assume. When it is on, these go over LayerZero:
+
+| Coin | Between Stellar and |
+|---|---|
+| USDT0 | Ethereum, Arbitrum, OP Mainnet, Polygon, Sei, HyperEVM, Ink, Monad, Plasma, X Layer, Morph |
+| PYUSD | Ethereum |
+| USDe | Ethereum |
+
+It uses the same calls as a USDC transfer, with one more field, `coin`.
+
+1. **Quote** with `coin`. Xebra's fee is the same as for USDC (0.01% plus 0.01 of the coin) and comes
+   out of the amount, so the receiver gets `recipientGets`. LayerZero's own delivery fee is separate:
+   it is in `fees.network`, paid in the source chain's gas coin (XLM from Stellar, ETH on Ethereum),
+   on top of the amount and not part of `fees.total`.
+2. **Build** with `coin`, the `sender` and the `recipient`. The `steps`, in the order to sign them:
+   - `approve`, only where the coin needs it (USDT0 and USDe on Ethereum). It approves what is sent,
+     not the fee.
+   - `send`, which calls the issuer's contract. On an EVM chain it carries LayerZero's fee as its
+     `value`.
+   - `fee`, Xebra's fee as a transfer of the same coin, after the send.
+3. **Sign and submit in order.** From Stellar, the `send` and `fee` transactions are numbered one
+   after the other: sign both, then submit `send` first and `fee` once it is in a ledger.
+4. **Track** with the `send` transaction's hash and the coin.
+
+```ts twoslash
+import { createXebraClient } from "@xebra/sdk";
+
+declare const sender: string; // a Stellar G... account
+declare const recipient: string; // a 0x... address on Arbitrum
+declare const sendTxHash: string; // the hash of the `send` step, once submitted
+
+const xebra = createXebraClient();
+
+const quote = await xebra.quote({ from: "stellar", to: "arbitrum", amount: "25", coin: "USDT0" });
+console.log(quote.recipientGets, quote.fees.network); // what arrives, and LayerZero's fee in XLM
+
+const { steps } = await xebra.createTransfer({
+  from: "stellar",
+  to: "arbitrum",
+  amount: "25",
+  coin: "USDT0",
+  sender,
+  recipient,
+  maxTotalFee: quote.fees.total,
+});
+console.log(steps.map((s) => s.id)); // ["send", "fee"]
+
+// ...sign and submit each step with the sender's wallet, `send` first...
+
+const done = await xebra.waitForDelivery("stellar", sendTxHash, {
+  coin: "USDT0",
+  timeoutMs: 45 * 60_000,
+});
+console.log(done.state, done.deliveryTx);
+```
+
+### How long it takes
+
+LayerZero checks the message on the way, so it is slower than USDC. Measured on 21 December 2026:
+out of Stellar, about half an hour whatever the destination. Into Stellar it depends on the chain it
+starts on: about 2 minutes from Polygon, about 20 from Ethereum and Arbitrum, about 30 from Plasma,
+about 50 from Ink. `waitForDelivery` defaults to 30 minutes, so pass a longer `timeoutMs` as above.
+
+### The receiver has to be able to hold it
+
+A Stellar receiver must be a `G...` account with a trustline for the coin, or a `C...` contract that
+exists. Xebra checks this when it builds and refuses with
+[`invalid_recipient`](/docs/errors/invalid_recipient) before anything is signed: a coin sent to an
+account that cannot hold it would not arrive. The coin's issuer cannot be the receiver either.
+
+### Tracking
+
+`GET /v1/transfers/{chain}/{tx}?coin=USDT0` (or `getTransfer(chain, tx, { coin })`) reads
+LayerZero Scan:
+
+| `state` | Meaning |
+|---|---|
+| `pending` | LayerZero has not seen the transaction yet. It can take a minute after it confirms. |
+| `delivering` | It is on the way. |
+| `delivered` | It arrived; `deliveryTx` is the transaction on the destination. |
+| `failed` | LayerZero could not deliver it yet. The coins are not lost: `reason` says so, and the receiver or anyone else can retry the delivery on LayerZero Scan. |
+
+If LayerZero Scan cannot be read, the answer is a 503
+([`upstream_unavailable`](/docs/errors/upstream_unavailable)), never "not delivered".
+
+### Errors specific to coins
+
+- [`route_unavailable`](/docs/errors/route_unavailable): the coin is not offered on that route, or
+  its issuer has paused sends.
+- [`invalid_recipient`](/docs/errors/invalid_recipient): the receiver cannot hold the coin yet.
+- [`invalid_amount`](/docs/errors/invalid_amount): the coin's contract does not take that amount
+  right now. The amount must also cover Xebra's fee.
+- [`insufficient_balance`](/docs/errors/insufficient_balance): the sender holds less of the coin than
+  the amount, or too little of the gas coin for LayerZero's fee.
+
+## Deliver another stablecoin with NEAR Intents
+
+To deliver another stablecoin on the destination chain (such as USDT on Tron, TON, or BNB Chain),
+send USDC through Xebra into a NEAR Intents 1Click deposit address using `@xebra/sdk/intents`. The
+examples below use the shipped `@xebra/sdk` and `@xebra/sdk/intents` surface (`createXebraClient`,
+`createIntentsRouter`, `pickHub`, `buildDeposit`, and `usdcChainOf`).
+
+## What you need
+
+- The sender's address on the source chain, holding enough native USDC and enough of the chain's
+  gas token.
+- The recipient's address on the destination chain.
+- A wallet for the source chain (EIP-1193 on EVM, Freighter on Stellar, etc.). See
+  [Wallet integration](/docs/guides/wallet-integration).
+- A real (non-dry) 1Click quote from NEAR Intents for the destination stablecoin. See
+  [NEAR Intents](/docs/guides/near-intents).
+
+## The two-transaction rule
+
+When an EVM source transfer requires an ERC-20 allowance, or when a transfer spans a hub leg and a
+destination settlement, each step is executed in order and confirmed before the next:
+
+1. **Confirm each step before signing the next.** On EVM chains, if the sender's USDC allowance is
+   below `amount`, `buildDeposit` (via `createTransfer`) returns an `approve` step followed by
+   `burn`. Wait for `approve` to confirm on-chain before sending `burn`.
+2. **Never build a second burn while the first is unaccounted for.** Once `burn` confirms on the
+   source chain, Circle mints native USDC at the 1Click `depositAddress` and NEAR Intents settles
+   the destination stablecoin.
+
+## Request shape
+
+`createIntentsRouter({ client }).buildDeposit` validates the route and calls `createTransfer` with
+the 1Click `depositAddress` as `recipient`:
+
+| Field | Required | Notes |
+|---|---|---|
+| `from` | Required | Source chain id (Xebra or NEAR Intents name) |
+| `depositChain` | Required | Hub chain returned by `pickHub(from)` |
+| `amount` | Required | USDC amount as a decimal string with at most 6 places (e.g. `"25"`) |
+| `sender` | Required | Sender address on `from` |
+| `depositAddress` | Required | 1Click deposit address on `depositChain` |
+| `maxTotalFee` | Optional | Pass `quote.fees.total` to refuse if fees rose |
+| `product` | Optional | `"transfer"` (default) or `"rebalance"` |
+
+## In code: deliver another stablecoin via NEAR Intents
+
+Pick a live hub chain with `pickHub`, quote the USDC leg with `xebra.quote`, and build the deposit
+transactions with `router.buildDeposit`:
+
+```ts twoslash
+import { createXebraClient } from "@xebra/sdk";
+import { createIntentsRouter, type IntentsToken, usdcChainOf } from "@xebra/sdk/intents";
+
+declare const sender: string; // e.g. Stellar G... address
+declare const depositAddress: string; // issued by 1Click for the destination stablecoin (e.g. USDT)
+
+const xebra = createXebraClient();
+const router = createIntentsRouter({ client: xebra });
+
+// 1. Pick a live hub chain Xebra reaches from the source chain.
+const hub = await router.pickHub("stellar");
+if (!hub) throw new Error("No hub route is live from Stellar right now.");
+
+// 2. Quote the USDC leg to the hub chain.
+const leg = await xebra.quote({ from: "stellar", to: hub, amount: "25" });
+
+// 3. Identify Circle's native USDC asset on the hub chain for your 1Click quote.
+const tokens = (await fetch("https://1click.chaindefuser.com/v0/tokens").then((r) =>
+  r.json(),
+)) as IntentsToken[];
+const hubUsdc = tokens.find((t) => usdcChainOf(t) === hub);
+if (!hubUsdc) throw new Error(`No Circle USDC asset listed on ${hub}.`);
+
+// 4. Build the Xebra transfer straight into the 1Click deposit address.
+const { steps } = await router.buildDeposit({
+  from: "stellar",
+  depositChain: hub,
+  amount: "25",
+  sender,
+  depositAddress,
+  maxTotalFee: leg.fees.total,
+});
+
+console.log(hubUsdc.assetId, steps.map((s) => s.id));
+```
+
+See [NEAR Intents](/docs/guides/near-intents) for the full 1Click quote and refund setup.
+
+## Errors you may see
+
+- [`insufficient_balance`](/docs/errors/insufficient_balance): the sender's USDC balance is below
+  `amount`.
+- [`amount_below_minimum`](/docs/errors/amount_below_minimum): `amount` is below the route's
+  minimum. The problem's `minimum` field says what is accepted.
+- [`fee_above_limit`](/docs/errors/fee_above_limit): fees rose above `maxTotalFee` between quoting
+  and building. Quote again and show the new total.
+- [`route_unavailable`](/docs/errors/route_unavailable): the route is not live right now. Read live
+  routes from [`GET /v1/routes`](/docs/api/routes/list-routes).
+
+## When it goes wrong
+
+| What happened | Has money moved? | What to do |
+|---|---|---|
+| `quote` or `buildDeposit` refused | No | Fix what the error [`code`](/docs/errors) names, then ask again |
+| The wallet declined the approval | No. Nothing is approved | Ask again, or build the transfer again |
+| The wallet declined the burn after the approval | No USDC moved. The approval stands; its gas is spent | Build again: the answer has only the burn |
+| The approval confirmed but the burn reverted | No USDC moved. The approval stands; gas for both is spent | Check allowance/balance and build again |
+| The network failed after signing the burn | Unknown until you read the receipt | Look up the hash on the source chain before building another burn |
+| The burn landed but delivery to the hub stopped | Burned and attested; not yet minted | [Claim it](/docs/guides/claim-a-stuck-transfer) |
+| Destination 1Click swap could not fill | USDC arrived at 1Click; refunded by 1Click | Check the 1Click status and refund address |
+
+### The network failed after signing
+
+Never build and sign a second burn while the first is unaccounted for — both could land and burn
+twice. Check the transaction receipt on the source chain first (`eth_getTransactionReceipt` on EVM,
+or the chain's explorer). Only call `buildDeposit` again once the first burn is confirmed not to
+have landed.
+
+### The burn landed but the money did not arrive
+
+Once the burn confirms on the source chain, the transfer is past the irreversible point. Tracking
+shows `needs_claim` or `failed` with a `claimUrl` where the recipient (or anyone) can finish the
+mint. See [Claim a stuck transfer](/docs/guides/claim-a-stuck-transfer) and
+[My transfer is stuck](/docs/guides/my-transfer-is-stuck).
+
+### The 1Click swap could not fill
+
+If Circle delivered USDC to the 1Click `depositAddress` but NEAR Intents could not fill the
+destination stablecoin swap, 1Click refunds the USDC to the `refundTo` address set in your 1Click
+quote.
+
+## Track
+
+Track the Xebra leg using the burn's transaction hash and source chain. See
+[Track a transfer](/docs/guides/track-a-transfer).
