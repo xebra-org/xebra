@@ -1,9 +1,9 @@
-import { EVM_CHAINS, isEvmChainId } from "@xebra/sdk/core";
+import { EVM_CHAINS, flatFeeFor, isEvmChainId } from "@xebra/sdk/core";
 import { API_URL, DOCS_URL, HOME_TITLE, NPM_URL, SITE_URL } from "../site";
 import { CONTRACTS, FEES, usdc } from "./facts";
 import { type Faq, faqFor } from "./faq";
 import { type Hub, hubsFor, hubsWith } from "./hub-list";
-import { hubDocs } from "./hubs";
+import { flatRule, hubDocs } from "./hubs";
 import { ENDPOINT_NAMES, type RouteInfo } from "./routes";
 import { list, md } from "./text";
 
@@ -35,7 +35,7 @@ const xebraFeeRule = `${FEES.bps / 100}% of the amount, at least ${FEES.minFeeUs
 /** A section linking the hub pages that exist, or nothing. */
 function hubSection(hubs: Hub[]): string {
   if (!hubs.length) return "";
-  return `## Stellar and Sui guides\n\n${hubs.map((h) => `- [${h.label}](${h.path})`).join("\n")}\n\n`;
+  return `## Guides by chain\n\n${hubs.map((h) => `- [${h.label}](${h.path})`).join("\n")}\n\n`;
 }
 
 function overview(routes: RouteInfo[], arcViaWrapper: boolean): Doc {
@@ -133,79 +133,33 @@ USDC on Solana is held in a token account that belongs to a wallet. You give the
   };
 }
 
-export interface OtherStablecoinQuoteExample {
-  /** Human-readable amount and coin sent, e.g. "100 PYUSD". */
-  send: string;
-  /** Source and destination chain names, e.g. "Ethereum" and "Stellar". */
-  from: string;
-  to: string;
-  /** Xebra's fee from the quote, e.g. "0.01 USDC". */
-  xebraFee: string;
-  /** LayerZero messaging/delivery fee from the quote, e.g. "0.18 USD (in ETH)". */
-  layerZeroFee: string;
-  /** Swap cost if the route converts between stablecoins, or null when no swap occurs. */
-  swapCost: string | null;
-  /** Net amount the recipient receives, e.g. "99.81 PYUSD". */
-  receive: string;
-  /** ISO date the example quote was taken. */
-  quotedAt: string;
+/** The coins other than USDC that `/v1/routes` lists on some route, in the order it lists them. */
+export function otherCoins(routeCoins?: readonly RouteCoinEntry[]): string[] {
+  return [...new Set((routeCoins ?? []).map((e) => e.coin).filter((c) => c !== "USDC"))];
 }
 
-export interface OtherStablecoinFees {
-  /** Supported non-USDC stablecoin symbols, e.g. ["PYUSD", "USDT"]. */
-  coins: readonly string[];
-  /** Live Xebra fee rule for these routes, e.g. "0.01% of the amount, at least 0.01 USD". */
-  xebraRule: string;
-  /** How LayerZero's messaging/delivery fee is charged. */
-  layerZeroRule: string;
-  /** How swap costs apply (or null if none). */
-  swapRule: string | null;
-  /** Worked example built from a real quote. */
-  example: OtherStablecoinQuoteExample;
-}
-
-function otherStablecoinsSection(spec?: OtherStablecoinFees): string {
-  if (!spec) {
-    return `## Other stablecoins
-
-Routes for stablecoins other than USDC do not use Circle's CCTP. Every cost is shown in the bridge quote before you sign:
-
-- **Xebra fee:** set per route from the live fee rule.
-- **LayerZero fee:** paid on the source chain to cover cross-chain messaging and destination execution gas.
-- **Swap cost:** applies only when a route converts between stablecoins; shown as part of the quote along with the minimum received.
-`;
-  }
-
-  const swapBullet = spec.swapRule
-    ? `- **Swap cost:** ${spec.swapRule}\n`
-    : "- **Swap cost:** none on direct 1:1 routes.\n";
-  const swapRow = spec.example.swapCost
-    ? `| Swap cost | ${spec.example.swapCost} |\n`
-    : "";
-
+/**
+ * The fees page's account of coins sent over LayerZero. Only written while the API lists such a
+ * coin on a route: a page that described them before they could be sent would be false. The rule
+ * is the one the API prices from, and the worked example is that rule's arithmetic, not a quote
+ * (LayerZero's own fee moves with gas, so it is not given as a number here).
+ */
+function otherCoinsSection(coins: readonly string[]): string {
+  if (coins.length === 0) return "";
   return `## Other stablecoins
 
-For ${list([...spec.coins])}, transfers move over LayerZero rather than Circle's CCTP. Every cost is shown in the quote before you sign:
+${list([...coins])} are sent over LayerZero, not Circle's CCTP. The coin's own contracts move it; no Xebra contract holds it. Every cost is in the quote before you sign:
 
-- **Xebra fee:** ${spec.xebraRule}.
-- **LayerZero fee:** ${spec.layerZeroRule}.
-${swapBullet}
-### Worked example (${spec.example.from} → ${spec.example.to}, quoted ${spec.example.quotedAt})
+- **Xebra's fee:** the same as for USDC: 0.01% of the amount plus 0.01 of the coin. It comes out of the amount you enter, and is paid as a second transaction in the same coin.
+- **LayerZero's fee:** for delivering the message. It is paid in the gas coin of the chain you send from (XLM from Stellar, ETH from Ethereum), on top of the amount, and it moves with gas. The quote shows it.
+- **No swap.** The coin you send is the coin that arrives.
 
-| Component | Amount |
-|---|---|
-| You send | ${spec.example.send} |
-| Xebra fee | ${spec.example.xebraFee} |
-| LayerZero fee | ${spec.example.layerZeroFee} |
-${swapRow}| Recipient gets | ${spec.example.receive} |
+For example, sending 100 USDT0: Xebra's fee is 0.02 (0.01 for the 0.01%, 0.01 fixed), so the receiver gets 99.98 USDT0, and you pay LayerZero's fee in XLM or ETH besides.
+
 `;
 }
 
-function fees(
-  routes: RouteInfo[],
-  arcViaWrapper: boolean,
-  otherStablecoins?: OtherStablecoinFees,
-): Doc {
+function fees(routes: RouteInfo[], arcViaWrapper: boolean, coins: readonly string[] = []): Doc {
   const stellarCaps = routes.filter((r) => r.from === "stellar");
   // A relayed route has no Circle delivery, so no cap to list.
   const arcCaps = routes.filter(
@@ -217,11 +171,14 @@ function fees(
         ? ` (${usdc(r.deliveryCapNewAccountUnits)} when Circle opens the account)`
         : ""
     } |`;
+  // A worked example of the flat rule, computed from the same function that prices a transfer.
+  const exampleAmount = 100_000_000n;
+  const exampleFee = flatFeeFor(EVM_CHAINS.base.cctpDomainId, exampleAmount);
   return {
     path: "/fees",
     markdownPath: md("/fees"),
     title: "Fees for bridging USDC",
-    description: `What a Xebra transfer costs: ${xebraFeeRule} from Stellar, Circle's delivery fee included${arcViaWrapper ? ", and the same from Arc" : "; from Arc, Circle's delivery fee only"}.`,
+    description: `Xebra transfer fees: ${xebraFeeRule} from Stellar${arcViaWrapper ? " and Arc" : "; from Arc, Circle's fee only"}; from other chains, 0.01 USDC plus 0.01%.`,
     section: "docs",
     breadcrumb: crumbs("Fees", "/fees"),
     markdown: `# Fees for bridging USDC with Xebra
@@ -251,6 +208,12 @@ ${
     : "Transfers out of Arc call Circle directly. Xebra takes **0.01 USDC plus 0.01% of the amount**, paid in its own step after the burn, and you pay Circle's delivery fee, usually a few cents, out of the amount."
 } Arc charges gas in USDC, a fraction of a cent per transaction; keep a few cents in the wallet.
 
+## From Sui, Solana, Aptos and EVM chains
+
+These transfers do not go through a Xebra contract. Xebra takes **${flatRule}**, on top of Circle's fees and the network fee. It comes **out of the amount** you send, paid to Xebra's fee address on the chain you send from, and the rest is burned. Circle's fees then come out of what is burned. On Solana and Sui the fee is paid in the same transaction as the burn; on EVM chains and Aptos you sign it right after. Arc has its own rule, above.
+
+For example, on ${usdc(Number(exampleAmount))} USDC sent from Base, Xebra's fee is ${usdc(Number(exampleFee))} USDC and ${usdc(Number(exampleAmount - exampleFee))} USDC is burned, from which Circle's fees are taken.
+
 ## Circle's delivery fee
 
 Circle's Forwarding Service charges for submitting the mint on the destination and paying the gas there. It differs by chain and moves with gas prices; the bridge reads Circle's live quote. Xebra refuses to sign a delivery fee above these limits, and never one above a tenth of the amount:
@@ -266,8 +229,7 @@ ${[...stellarCaps, ...arcCaps]
 
 Because Circle's fee may be at most a tenth of what is burned, the smallest transfer depends on the route and on Circle's fee that day. From Stellar it is about 1 USDC to Arc, about 2 USDC to an existing Solana account and more to a new one. The bridge tells you if an amount is too small before you sign.
 
-${otherStablecoinsSection(otherStablecoins)}
-## Related
+${otherCoinsSection(coins)}## Related
 
 - [How it works](/how-it-works)
 - [Routes](/routes)
@@ -275,7 +237,65 @@ ${otherStablecoinsSection(otherStablecoins)}
   };
 }
 
-function routesIndex(routes: RouteInfo[]): Doc {
+export interface RouteCoinEntry {
+  coin: string;
+  from: RouteInfo["from"];
+  to: RouteInfo["to"];
+}
+
+/**
+ * What `/v1/routes` answered, as one entry per route and coin. A route without `coins` (an older
+ * server) carries USDC; a row naming a chain this site has no page for is left out.
+ */
+export function coinEntriesFromApi(body: unknown): RouteCoinEntry[] {
+  const rows = Array.isArray(body) ? body : ((body as { routes?: unknown })?.routes ?? []);
+  const entries: RouteCoinEntry[] = [];
+  if (!Array.isArray(rows)) return entries;
+  const known = (v: unknown): v is RouteInfo["from"] =>
+    typeof v === "string" && Object.hasOwn(ENDPOINT_NAMES, v);
+  for (const row of rows as Array<{ from?: unknown; to?: unknown; coins?: unknown }>) {
+    if (!known(row?.from) || !known(row?.to)) continue;
+    const coins =
+      Array.isArray(row.coins) && row.coins.length > 0 ? (row.coins as unknown[]) : ["USDC"];
+    for (const coin of coins) {
+      if (typeof coin === "string" && coin.trim()) {
+        entries.push({ coin: coin.trim(), from: row.from, to: row.to });
+      }
+    }
+  }
+  return entries;
+}
+
+function coinsSection(routes: RouteInfo[], routeCoins?: readonly RouteCoinEntry[]): string {
+  const entries: readonly RouteCoinEntry[] =
+    routeCoins && routeCoins.length > 0
+      ? routeCoins
+      : routes.map((r) => ({ coin: "USDC", from: r.from, to: r.to }));
+
+  const byCoin = new Map<string, Map<RouteInfo["from"], RouteInfo["to"][]>>();
+  for (const entry of entries) {
+    let sources = byCoin.get(entry.coin);
+    if (!sources) {
+      sources = new Map();
+      byCoin.set(entry.coin, sources);
+    }
+    const dests = sources.get(entry.from) ?? [];
+    if (!dests.includes(entry.to)) dests.push(entry.to);
+    sources.set(entry.from, dests);
+  }
+
+  const blocks = [...byCoin.entries()].map(([coin, sources]) => {
+    const lines = [...sources.entries()].map(
+      ([from, dests]) =>
+        `- **From ${ENDPOINT_NAMES[from]}** to ${list(dests.map((to) => ENDPOINT_NAMES[to]))}.`,
+    );
+    return `### ${coin}\n\n${lines.join("\n")}`;
+  });
+
+  return `## Supported coins\n\n${blocks.join("\n\n")}\n\n`;
+}
+
+function routesIndex(routes: RouteInfo[], routeCoins?: readonly RouteCoinEntry[]): Doc {
   const bySource = new Map<string, RouteInfo[]>();
   for (const r of routes) bySource.set(r.from, [...(bySource.get(r.from) ?? []), r]);
   const sections = [...bySource.entries()]
@@ -297,7 +317,7 @@ function routesIndex(routes: RouteInfo[]): Doc {
 
 Xebra moves native USDC over Circle's CCTP on these ${routes.length} routes. Each page has the fees, timing and what to do if a transfer gets stuck.
 
-${hubSection(hubsWith(routes))}${sections}
+${hubSection(hubsWith(routes))}${coinsSection(routes, routeCoins)}${sections}
 
 More destinations from Stellar are added one at a time: each needs a 48-hour wait on the contract before it goes live, and appears here when it does.
 `,
@@ -425,6 +445,17 @@ function routeDoc(r: RouteInfo, all: RouteInfo[]): Doc {
   const viaXebra = stellarSui || r.via === "stellar-wrapper" || r.via === "evm-wrapper";
   const relayed = !stellarSui && (r.via === "stellar-relayer" || r.via === "sui-relayer");
   const claimed = r.via === "claimed";
+  // Every route into Stellar is relayed. When one waits, it is usually because the receiving account
+  // cannot hold USDC yet, which /claim checks before anyone signs.
+  const intoStellar = r.to === "stellar";
+  const stuckRow = intoStellar
+    ? "The receiver adds USDC to their Stellar account, then anyone finishes it at [claim](/claim)"
+    : claimed
+      ? "It never arrives by itself: claim it at [claim](/claim) once Circle attests"
+      : "Claim it yourself at [claim](/claim)";
+  const notArrived = intoStellar
+    ? "The transfer is not lost. Xebra's relayer usually finishes it before anyone has to. If it waits, the most common reason is that the receiving Stellar account has not added USDC (a USDC trustline), so it cannot hold USDC yet. Once it has, anyone can finish it: open [claim](/claim), paste the transaction hash, and sign with any Stellar wallet. That wallet pays Stellar's small network fee in XLM and nothing else; the USDC still goes to the account the transfer named."
+    : `The transfer is not lost. Once Circle has attested the burn, anyone can mint it on ${to}: open [claim](/claim), paste the transaction hash, and submit the mint from your own wallet, paying ${to}'s gas.`;
   const title = `Bridge USDC from ${from} to ${to}`;
   const feeRow = viaXebra
     ? `${xebraFeeRule}, with Circle's delivery fee paid out of it`
@@ -487,7 +518,7 @@ Send USDC from ${from} to ${to} with Xebra. Circle burns it on ${from} and mints
 | Circle's delivery fee | ${circleRow} |
 | Amount | ${limits} |
 | Speed | ${relayed ? `Circle attests once ${from} has finalised the burn${eta}, then Xebra completes the mint` : `Usually a few minutes${evmSource?.fast ? "; Fast transfers are offered for a small extra fee" : ""}`} |
-| If it gets stuck | ${claimed ? "It never arrives by itself: claim it at [claim](/claim) once Circle attests" : "Claim it yourself at [claim](/claim)"} |
+| If it gets stuck | ${stuckRow} |
 
 ## How to send
 
@@ -499,7 +530,7 @@ Send USDC from ${from} to ${to} with Xebra. Circle burns it on ${from} and mints
 
 ## If it does not arrive
 
-The transfer is not lost. Once Circle has attested the burn, anyone can mint it on ${to}: open [claim](/claim), paste the transaction hash, and submit the mint from your own wallet, paying ${to}'s gas.
+${notArrived}
 
 ${hubSection(hubsFor(r))}${siblings.length ? `## Other routes from ${from}\n\n${siblings.map((o) => `- [${from} to ${ENDPOINT_NAMES[o.to]}](/bridge/${o.slug})`).join("\n")}\n` : ""}`,
   };
@@ -530,13 +561,13 @@ function crumbs(name: string, path: string) {
 export function buildDocs(
   routes: RouteInfo[],
   arcViaWrapper: boolean,
-  otherStablecoins?: OtherStablecoinFees,
+  routeCoins?: readonly RouteCoinEntry[],
 ): Doc[] {
   return [
     overview(routes, arcViaWrapper),
     howItWorks(),
-    fees(routes, arcViaWrapper, otherStablecoins),
-    routesIndex(routes),
+    fees(routes, arcViaWrapper, otherCoins(routeCoins)),
+    routesIndex(routes, routeCoins),
     security(arcViaWrapper),
     faqDoc(faqFor(arcViaWrapper)),
     claimDoc(),
