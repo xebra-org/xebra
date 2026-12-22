@@ -251,6 +251,41 @@ export function AmountField({
   );
 }
 
+/**
+ * The coin to send, above the form, for a route that carries more than USDC. A native select, so it
+ * works with a keyboard and a screen reader; only the coins the API lists for the route are in it.
+ */
+export function CoinChooser({
+  coin,
+  coins,
+  onChange,
+  disabled,
+}: {
+  coin: string;
+  coins: readonly string[];
+  onChange: (coin: string) => void;
+  disabled?: boolean;
+}) {
+  if (coins.length < 2) return null;
+  return (
+    <label className="cpick mb-4 inline-flex">
+      <CoinLogo coin={coin} />
+      <select
+        aria-label="Coin you send"
+        value={coin}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {coins.map((c) => (
+          <option key={c} value={c}>
+            {c}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** Groups an address in fours for reading. Spacing only: no character is added. */
 export function Grouped({ value }: { value: string }) {
   return (

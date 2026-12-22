@@ -1,6 +1,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AddressField, AmountField, DonePass, ReviewScreen, SendBody } from "./send-ui";
+import {
+  AddressField,
+  AmountField,
+  CoinChooser,
+  DonePass,
+  ReviewScreen,
+  SendBody,
+} from "./send-ui";
 
 afterEach(() => {
   cleanup();
@@ -214,5 +221,17 @@ describe("DonePass", () => {
       </SendBody>,
     );
     expect(screen.queryByRole("button", { name: "Send again" })).toBeNull();
+  });
+});
+
+describe("CoinChooser", () => {
+  it("offers the coins the route carries, and nothing when it carries only one", () => {
+    const { container, rerender } = render(
+      <CoinChooser coin="USDC" coins={["USDC", "USDT0", "PYUSD"]} onChange={() => undefined} />,
+    );
+    const select = screen.getByLabelText("Coin you send") as HTMLSelectElement;
+    expect([...select.options].map((o) => o.value)).toEqual(["USDC", "USDT0", "PYUSD"]);
+    rerender(<CoinChooser coin="USDC" coins={["USDC"]} onChange={() => undefined} />);
+    expect(container.querySelector("select")).toBeNull();
   });
 });
