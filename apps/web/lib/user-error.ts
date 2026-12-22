@@ -1,22 +1,30 @@
+import type { OftErrorCode } from "@xebra/sdk/core";
+import { ERROR_MESSAGES } from "./error-messages";
 import { formatError } from "./format-error";
 import { type ClassifiedError, classifyWalletError } from "./wallet-error";
 
 /**
  * What a person sees when something they started does not finish.
  *
+ * Tone and wording rules (shared with UI copy and translations in `docs/i18n/glossary.md`).
  * Every failure on the site is written the same way, following NN/g's error-message guidelines and
  * the GOV.UK design system:
  *
  * 1. `title`: what happened, in a few plain words. Never "Error" or "Something went wrong" alone.
  * 2. `body`: one or two sentences on why, in the person's terms. No codes, no JSON, no stack.
- * 3. `steps`: what to do now, as instructions ("Open Freighter and unlock it."), in order.
+ * 3. `steps`: what to do now, as direct imperative instructions ("Open Freighter and unlock it."),
+ *    in order.
  * 4. `funds`: where their money is. This is the question everyone has after a failed transfer,
  *    so it is always answered, and never more confidently than we know.
  * 5. `detail`: the raw text, kept out of sight behind "Technical details" with a copy button, so
  *    support can read it without anyone opening a browser console.
  *
- * Words we do not use: "invalid", "illegal", "oops", "sorry", "please", "console", "error code".
- * A cancel in the wallet is the person's choice, not a failure, so it is shown calmly (`info`).
+ * Tone rules:
+ * - Use the canonical terms from `docs/i18n/glossary.md` (`USDC`, `send`, `receiver`, `wallet`,
+ *   `network`, `fee`, `claim`); never drift to "digital dollar".
+ * - Words we do not use: "invalid", "illegal", "oops", "sorry", "please", "console", "error code"
+ *   (or their equivalents in any target language — see `docs/i18n/glossary.md`).
+ * - A cancel in the wallet is the person's choice, not a failure, so it is shown calmly (`info`).
  */
 export interface UserError {
   tone: "info" | "alarm";
@@ -47,9 +55,9 @@ export interface ErrorContext {
 
 /** Where to ask for help. Shown with the copyable details on failures we cannot explain. */
 export const SUPPORT_URL = "https://x.com/xebra_exchange";
-export const SUPPORT_LABEL = "message us on X";
+export const SUPPORT_LABEL = ERROR_MESSAGES.supportLabel;
 
-const ASK_FOR_HELP = "If it keeps happening, copy the technical details below and message us.";
+const ASK_FOR_HELP = ERROR_MESSAGES.askForHelp;
 
 /** The wallet could not be reached at all: missing, locked, or not allowed on this site. */
 const NOT_CONNECTED = [
@@ -314,80 +322,83 @@ export function messageError(
   };
 }
 
-export type LayerZeroFailureCode =
-  | "contract_paused"
-  | "send_limit_reached"
-  | "insufficient_fee_gas"
-  | "receiver_cannot_hold"
-  | "route_unavailable"
-  | "swap_minimum_not_met";
-
 /**
- * Plain-word errors for LayerZero sends that stop before leaving the wallet.
- * Every case confirms nothing left the wallet and avoids banned wording.
+ * A LayerZero send that stops before it leaves the wallet, from the SDK's `OftError` codes. Every
+ * one is raised before anything is signed, so each says nothing left the wallet.
  */
-export function layerZeroUserError(
-  code: LayerZeroFailureCode,
-  ctx: { coin?: string; chain?: string; feeToken?: string } = {},
+export function oftUserError(
+  code: OftErrorCode,
+  ctx: { coin?: string; from?: string; to?: string; feeToken?: string } = {},
 ): UserError {
-  const coin = ctx.coin ?? "this token";
-  const chain = ctx.chain ?? "that network";
-  const feeToken = ctx.feeToken ?? "XLM or gas";
+  const coin = ctx.coin ?? "this coin";
+  const to = ctx.to ?? "that network";
+  const feeToken = ctx.feeToken ?? "the network's coin";
+  const stopped = (title: string, body: string, steps: string[], detail = ""): UserError => ({
+    tone: "alarm",
+    title,
+    body,
+    steps,
+    funds: "unmoved",
+    detail,
+  });
 
   switch (code) {
-    case "contract_paused":
-      return {
-        tone: "alarm",
-        title: `${coin} transfers are paused`,
-        body: `The ${coin} bridge contract is paused right now. Nothing left your wallet.`,
-        steps: ["Try again later once transfers resume."],
-        funds: "unmoved",
-        detail: "",
-      };
-    case "send_limit_reached":
-      return {
-        tone: "alarm",
-        title: "Amount is above the send limit",
-        body: `This amount is above the current send limit for ${coin}. Nothing left your wallet.`,
-        steps: ["Enter a smaller amount and try again."],
-        funds: "unmoved",
-        detail: "",
-      };
-    case "insufficient_fee_gas":
-      return {
-        tone: "alarm",
-        title: `Not enough ${feeToken} for the delivery fee`,
-        body: `Your wallet needs more ${feeToken} to pay the LayerZero delivery fee. Nothing left your wallet.`,
-        steps: [`Add a little ${feeToken} to your wallet, then try again.`],
-        funds: "unmoved",
-        detail: "",
-      };
-    case "receiver_cannot_hold":
-      return {
-        tone: "alarm",
-        title: `The recipient can't receive ${coin} yet`,
-        body: `The destination address is not set up to hold ${coin}. Nothing left your wallet.`,
-        steps: [`Ask the recipient to add ${coin} in their wallet first, then try again.`],
-        funds: "unmoved",
-        detail: "",
-      };
-    case "route_unavailable":
-      return {
-        tone: "alarm",
-        title: `No ${coin} route to ${chain}`,
-        body: `Sending ${coin} to ${chain} is not available right now. Nothing left your wallet.`,
-        steps: ["Pick another destination network or coin."],
-        funds: "unmoved",
-        detail: "",
-      };
-    case "swap_minimum_not_met":
-      return {
-        tone: "alarm",
-        title: "Price moved past your minimum",
-        body: `The swap would deliver less than your minimum for ${coin}. Nothing left your wallet.`,
-        steps: ["Refresh the quote and try again."],
-        funds: "unmoved",
-        detail: "",
-      };
+    case "paused":
+      return stopped(
+        `${coin} sends are paused`,
+        `The company behind ${coin} has paused sending it between networks. Nothing left your wallet.`,
+        ["Try again later, or send USDC instead."],
+      );
+    case "send_limit":
+      return stopped(
+        "That amount is outside what can be sent now",
+        `${coin} has a limit on how much it takes in one send, and this amount is outside it. Nothing left your wallet.`,
+        ["Enter a different amount and try again."],
+      );
+    case "insufficient_fee":
+      return stopped(
+        `Not enough ${feeToken} for the delivery fee`,
+        `This send has a delivery fee, paid in ${feeToken}, on top of the amount. Nothing left your wallet.`,
+        [`Add some ${feeToken} to your wallet.`, "Send again."],
+      );
+    case "recipient_cannot_receive":
+      return stopped(
+        `The receiver can't hold ${coin} yet`,
+        `The address you entered is not set up to receive ${coin}, so it would not arrive. Nothing left your wallet.`,
+        [
+          `Ask the receiver to add ${coin} to their wallet, or to create the account.`,
+          "Send again.",
+        ],
+      );
+    case "bad_recipient":
+      return stopped(
+        "That address won't work here",
+        `The address is not one ${to} can pay. Nothing left your wallet.`,
+        ["Check the address, or ask the receiver to copy it again."],
+      );
+    case "no_route":
+      return stopped(
+        `${coin} can't go to ${to}`,
+        `Sending ${coin} to ${to} is not offered. Nothing left your wallet.`,
+        ["Pick another network, or another coin."],
+      );
+    case "insufficient_balance":
+      return stopped(
+        `Your wallet holds less ${coin} than that`,
+        `You asked to send more ${coin} than the wallet has. Nothing left your wallet.`,
+        ["Enter a smaller amount, or add more."],
+      );
+    case "bad_amount":
+      return stopped(
+        "Check the amount",
+        "The amount has to be above zero, with at most 6 decimal places. Nothing left your wallet.",
+        ["Change the amount and try again."],
+      );
+    case "quote_failed":
+      return stopped(
+        `${coin} could not be priced`,
+        `The contract that sends ${coin} would not give a price right now. Nothing left your wallet.`,
+        ["Wait a moment and send again."],
+      );
   }
 }
