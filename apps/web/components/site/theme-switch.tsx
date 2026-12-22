@@ -59,6 +59,13 @@ function useTheme() {
   return { choice, dark, pick };
 }
 
+/** The three choices and their messages, written whole so the unused-keys test can see them. */
+const CHOICES = [
+  ["system", "theme.system"],
+  ["light", "theme.light"],
+  ["dark", "theme.dark"],
+] as const;
+
 /** System, Light or Dark, as one quiet pill. */
 export function ThemeSwitch({ className }: { className?: string }) {
   const { choice, pick } = useTheme();
@@ -70,7 +77,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
       )}
     >
       <legend className="sr-only">{t("theme.label")}</legend>
-      {(["system", "light", "dark"] as const).map((c) => (
+      {CHOICES.map(([c, message]) => (
         <button
           key={c}
           type="button"
@@ -83,7 +90,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
               : "border-transparent text-ink2 hover:text-ink",
           )}
         >
-          {t(`theme.${c}`)}
+          {t(message)}
         </button>
       ))}
     </fieldset>
