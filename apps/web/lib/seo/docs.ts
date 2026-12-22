@@ -85,7 +85,17 @@ Xebra's contracts are open source and cap each transfer through them: ${FEES.min
   };
 }
 
-function howItWorks(): Doc {
+/** How it works, in plain words, for a coin other than USDC. Only while a route carries one. */
+function otherCoinsHow(coins: readonly string[]): string {
+  if (coins.length === 0) return "";
+  return `## Other stablecoins
+
+${list([...coins])} do not go through Circle. The company that issues the coin runs its own contracts, and they move it over LayerZero: the coin is taken out on the chain you send from and given out on the chain you send to. The coin you send is the coin that arrives, and no Xebra contract holds it on the way. It is slower than USDC, because LayerZero checks the message on the way: the bridge says how long before you sign. If it stops, the coins are not lost and the receiver can finish it.
+
+`;
+}
+
+function howItWorks(coins: readonly string[] = []): Doc {
   return {
     path: "/how-it-works",
     markdownPath: md("/how-it-works"),
@@ -123,7 +133,7 @@ Nothing is lost. Each transfer names no particular party to complete it, so once
 
 USDC on Solana is held in a token account that belongs to a wallet. You give the bridge the wallet address; it works out the token account. If the wallet has none yet, Circle opens it during delivery, for a higher delivery fee that the bridge shows before you sign.
 
-## Related
+${otherCoinsHow(coins)}## Related
 
 - [Fees](/fees)
 - [Routes](/routes)
@@ -133,7 +143,33 @@ USDC on Solana is held in a token account that belongs to a wallet. You give the
   };
 }
 
-function fees(routes: RouteInfo[], arcViaWrapper: boolean): Doc {
+/** The coins other than USDC that `/v1/routes` lists on some route, in the order it lists them. */
+export function otherCoins(routeCoins?: readonly RouteCoinEntry[]): string[] {
+  return [...new Set((routeCoins ?? []).map((e) => e.coin).filter((c) => c !== "USDC"))];
+}
+
+/**
+ * The fees page's account of coins sent over LayerZero. Only written while the API lists such a
+ * coin on a route: a page that described them before they could be sent would be false. The rule
+ * is the one the API prices from, and the worked example is that rule's arithmetic, not a quote
+ * (LayerZero's own fee moves with gas, so it is not given as a number here).
+ */
+function otherCoinsSection(coins: readonly string[]): string {
+  if (coins.length === 0) return "";
+  return `## Other stablecoins
+
+${list([...coins])} are sent over LayerZero, not Circle's CCTP. The coin's own contracts move it; no Xebra contract holds it. Every cost is in the quote before you sign:
+
+- **Xebra's fee:** the same as for USDC: 0.01% of the amount plus 0.01 of the coin. It comes out of the amount you enter, and is paid as a second transaction in the same coin.
+- **LayerZero's fee:** for delivering the message. It is paid in the gas coin of the chain you send from (XLM from Stellar, ETH from Ethereum), on top of the amount, and it moves with gas. The quote shows it.
+- **No swap.** The coin you send is the coin that arrives.
+
+For example, sending 100 USDT0: Xebra's fee is 0.02 (0.01 for the 0.01%, 0.01 fixed), so the receiver gets 99.98 USDT0, and you pay LayerZero's fee in XLM or ETH besides.
+
+`;
+}
+
+function fees(routes: RouteInfo[], arcViaWrapper: boolean, coins: readonly string[] = []): Doc {
   const stellarCaps = routes.filter((r) => r.from === "stellar");
   // A relayed route has no Circle delivery, so no cap to list.
   const arcCaps = routes.filter(
@@ -203,7 +239,7 @@ ${[...stellarCaps, ...arcCaps]
 
 Because Circle's fee may be at most a tenth of what is burned, the smallest transfer depends on the route and on Circle's fee that day. From Stellar it is about 1 USDC to Arc, about 2 USDC to an existing Solana account and more to a new one. The bridge tells you if an amount is too small before you sign.
 
-## Related
+${otherCoinsSection(coins)}## Related
 
 - [How it works](/how-it-works)
 - [Routes](/routes)
@@ -211,7 +247,65 @@ Because Circle's fee may be at most a tenth of what is burned, the smallest tran
   };
 }
 
-function routesIndex(routes: RouteInfo[]): Doc {
+export interface RouteCoinEntry {
+  coin: string;
+  from: RouteInfo["from"];
+  to: RouteInfo["to"];
+}
+
+/**
+ * What `/v1/routes` answered, as one entry per route and coin. A route without `coins` (an older
+ * server) carries USDC; a row naming a chain this site has no page for is left out.
+ */
+export function coinEntriesFromApi(body: unknown): RouteCoinEntry[] {
+  const rows = Array.isArray(body) ? body : ((body as { routes?: unknown })?.routes ?? []);
+  const entries: RouteCoinEntry[] = [];
+  if (!Array.isArray(rows)) return entries;
+  const known = (v: unknown): v is RouteInfo["from"] =>
+    typeof v === "string" && Object.hasOwn(ENDPOINT_NAMES, v);
+  for (const row of rows as Array<{ from?: unknown; to?: unknown; coins?: unknown }>) {
+    if (!known(row?.from) || !known(row?.to)) continue;
+    const coins =
+      Array.isArray(row.coins) && row.coins.length > 0 ? (row.coins as unknown[]) : ["USDC"];
+    for (const coin of coins) {
+      if (typeof coin === "string" && coin.trim()) {
+        entries.push({ coin: coin.trim(), from: row.from, to: row.to });
+      }
+    }
+  }
+  return entries;
+}
+
+function coinsSection(routes: RouteInfo[], routeCoins?: readonly RouteCoinEntry[]): string {
+  const entries: readonly RouteCoinEntry[] =
+    routeCoins && routeCoins.length > 0
+      ? routeCoins
+      : routes.map((r) => ({ coin: "USDC", from: r.from, to: r.to }));
+
+  const byCoin = new Map<string, Map<RouteInfo["from"], RouteInfo["to"][]>>();
+  for (const entry of entries) {
+    let sources = byCoin.get(entry.coin);
+    if (!sources) {
+      sources = new Map();
+      byCoin.set(entry.coin, sources);
+    }
+    const dests = sources.get(entry.from) ?? [];
+    if (!dests.includes(entry.to)) dests.push(entry.to);
+    sources.set(entry.from, dests);
+  }
+
+  const blocks = [...byCoin.entries()].map(([coin, sources]) => {
+    const lines = [...sources.entries()].map(
+      ([from, dests]) =>
+        `- **From ${ENDPOINT_NAMES[from]}** to ${list(dests.map((to) => ENDPOINT_NAMES[to]))}.`,
+    );
+    return `### ${coin}\n\n${lines.join("\n")}`;
+  });
+
+  return `## Supported coins\n\n${blocks.join("\n\n")}\n\n`;
+}
+
+function routesIndex(routes: RouteInfo[], routeCoins?: readonly RouteCoinEntry[]): Doc {
   const bySource = new Map<string, RouteInfo[]>();
   for (const r of routes) bySource.set(r.from, [...(bySource.get(r.from) ?? []), r]);
   const sections = [...bySource.entries()]
@@ -233,7 +327,7 @@ function routesIndex(routes: RouteInfo[]): Doc {
 
 Xebra moves native USDC over Circle's CCTP on these ${routes.length} routes. Each page has the fees, timing and what to do if a transfer gets stuck.
 
-${hubSection(hubsWith(routes))}${sections}
+${hubSection(hubsWith(routes))}${coinsSection(routes, routeCoins)}${sections}
 
 More destinations from Stellar are added one at a time: each needs a 48-hour wait on the contract before it goes live, and appears here when it does.
 `,
@@ -278,12 +372,28 @@ Both are open source: [github.com/xebra-org/xebra](https://github.com/xebra-org/
 
 ## What the coin issuers can do
 
-Xebra does not issue any token. Each bridged coin keeps the controls its own issuer holds on chain:
+Xebra does not issue any token and holds none: each coin keeps the controls its own issuer holds. This is what we read from the chains on 22 December 2026, so you can judge each coin for yourself. The tables say what the contract or account allows. They do not say what an issuer has done or will do.
 
-| Coin | Chain | Issuer / contract | Controls observed on chain | Where it was read |
-|---|---|---|---|---|
-| USDC (Circle) | Stellar | \`GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\` | Can freeze a trustline (\`auth_revocable: true\`); clawback is off (\`auth_clawback_enabled: false\`); flags are not locked (\`auth_immutable: false\`). | [Horizon account record](https://horizon.stellar.org/accounts/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN) / [Stellar Expert](https://stellar.expert/explorer/public/account/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN) |
-| USDT0 (LayerZero OFT, not yet live on Xebra) | Stellar | \`GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q\` | Can freeze a trustline (\`auth_revocable: true\`); clawback is enabled (\`auth_clawback_enabled: true\`); flags are not locked (\`auth_immutable: false\`). | [Horizon account record](https://horizon.stellar.org/accounts/GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q) / [Stellar Expert](https://stellar.expert/explorer/public/account/GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q) |
+On Stellar, where the coin is a classic asset:
+
+| Coin | Issuer account | Can freeze a holder | Can claw back | Flags can change | Keys on the issuer |
+|---|---|---|---|---|---|
+| USDC (Circle) | [\`GA5ZSE…4KZVN\`](https://stellar.expert/explorer/public/account/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN) | Yes | No | Yes | Not read |
+| USDT0 | [\`GATISX…HN6Q\`](https://stellar.expert/explorer/public/account/GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q) | Yes | Yes | Yes | None can sign: the one key has no weight |
+| PYUSD | [\`GDQE7I…U2V5\`](https://stellar.expert/explorer/public/account/GDQE7IXJ4HUHV6RQHIUPRJSEZE4DRS5WY577O2FY6YQ5LVWZ7JZTU2V5) | Yes | Yes | Yes | One key |
+| USDe | [\`GDJ5BN…ICH47\`](https://stellar.expert/explorer/public/account/GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47) | Yes | Yes | Yes | Seven keys, four needed |
+
+These are the flags and keys on each account, read from [Horizon](https://horizon.stellar.org). Xebra also reads whether the issuer has paused a coin\'s contract, and refuses to build a transfer while it is.
+
+On Ethereum, where the coin is a contract:
+
+| Coin | Token contract | What it can do, as read from the contract |
+|---|---|---|
+| USDT0 (Tether's USDT) | [\`0xdAC1…1ec7\`](https://etherscan.io/address/0xdAC17F958D2ee523a2206206994597C13D831ec7) | Has a pause switch and a blocklist: a blocked address cannot move its coins. Not an upgradeable proxy. |
+| PYUSD (Paxos) | [\`0x6c3e…23A0e8\`](https://etherscan.io/address/0x6c3ea9036406852006290770BEdFcAbA0e23A0e8) | An upgradeable proxy (its code can be replaced by its admin). Has a pause switch and can freeze an address. |
+| USDe (Ethena) | [\`0x4c9E…E68B3\`](https://etherscan.io/address/0x4c9EDD5852cd905f086C759E8383e09bff1E68B3) | Has an owner and a minter set by the owner. We found no pause switch or blocklist in the standard places. Not an upgradeable proxy. |
+
+The contract that sends the coin across LayerZero is a separate contract with its own controls. On Ethereum the USDT0 one is an upgradeable proxy; the PYUSD and USDe ones are not. A coin that is paused, frozen or blocked can not be sent or received until its issuer lifts it, and Xebra can not lift it.
 
 ## Audits
 
@@ -483,12 +593,16 @@ function crumbs(name: string, path: string) {
  * Every document, for the routes on offer. Pure: `live.ts` supplies the routes and flags from the
  * build and the contract; tests supply their own.
  */
-export function buildDocs(routes: RouteInfo[], arcViaWrapper: boolean): Doc[] {
+export function buildDocs(
+  routes: RouteInfo[],
+  arcViaWrapper: boolean,
+  routeCoins?: readonly RouteCoinEntry[],
+): Doc[] {
   return [
     overview(routes, arcViaWrapper),
-    howItWorks(),
-    fees(routes, arcViaWrapper),
-    routesIndex(routes),
+    howItWorks(otherCoins(routeCoins)),
+    fees(routes, arcViaWrapper, otherCoins(routeCoins)),
+    routesIndex(routes, routeCoins),
     security(arcViaWrapper),
     faqDoc(faqFor(arcViaWrapper)),
     claimDoc(),

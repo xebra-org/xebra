@@ -1,3 +1,5 @@
+Not deployed. Part of the intent-layer design.
+
 # @xebra/api
 
 tRPC + thin REST facade over Postgres (docs/architecture.md §8). Part of the intent rail, which is

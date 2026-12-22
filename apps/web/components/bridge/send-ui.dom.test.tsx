@@ -53,6 +53,38 @@ describe("AmountField", () => {
   });
 });
 
+describe("AmountField coin picker", () => {
+  const field = (props: Record<string, unknown> = {}) => (
+    <SendBody>
+      <AmountField id="send-amount" value="5" onChange={() => {}} {...props} />
+    </SendBody>
+  );
+
+  it("is a plain label, not a control, while a route carries one coin", () => {
+    render(field({ coins: ["USDC"], onCoinChange: () => {} }));
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("is a native select of the route's coins when it carries more, and tells the page the choice", () => {
+    const onCoinChange = vi.fn();
+    render(field({ coin: "USDC", coins: ["USDC", "USDT0"], onCoinChange }));
+    const select = screen.getByRole("combobox", { name: "Coin you send" });
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["USDC", "USDT0"]);
+    fireEvent.change(select, { target: { value: "USDT0" } });
+    expect(onCoinChange).toHaveBeenCalledWith("USDT0");
+  });
+
+  it("stays a label when the page does not listen for a change", () => {
+    render(field({ coins: ["USDC", "USDT0"] }));
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("can be switched off with the rest of the field", () => {
+    render(field({ coins: ["USDC", "USDT0"], onCoinChange: () => {}, disabled: true }));
+    expect((screen.getByRole("combobox") as HTMLSelectElement).disabled).toBe(true);
+  });
+});
+
 describe("AddressField", () => {
   it("renders address errors with role='alert' and wires aria-invalid / aria-describedby", () => {
     render(
