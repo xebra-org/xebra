@@ -3,13 +3,13 @@ import { cache } from "react";
 import { aptosDestinations } from "../aptos/config";
 import { getWrapperDomains } from "../cctp-bridge";
 import { env } from "../env";
+import { API_URL } from "../site";
 import { solanaSends } from "../solana-source/config";
 import { suiEvmDestinations, suiSendsToSolana, suiStellarEnabled } from "../sui-stellar/config";
-import { API_URL } from "../site";
-import { type Doc, type RouteCoinEntry, buildDocs } from "./docs";
+import { type Doc, type RouteCoinEntry, buildDocs, coinEntriesFromApi } from "./docs";
 import { type Faq, faqFor } from "./faq";
 import { type DocList, docOrFail } from "./lookup";
-import { ENDPOINT_NAMES, type Endpoint, type SiteFlags, offeredRoutes } from "./routes";
+import { type SiteFlags, offeredRoutes } from "./routes";
 import { sharedRead } from "./shared-read";
 
 /**
@@ -57,35 +57,14 @@ export async function readStellarDomains(): Promise<Map<number, DomainForwardCon
   return readWrapper();
 }
 
-interface ApiRouteRow {
-  from?: string;
-  to?: string;
-  coins?: readonly string[];
-}
-
-function isEndpoint(value: unknown): value is Endpoint {
-  return typeof value === "string" && Object.hasOwn(ENDPOINT_NAMES, value);
-}
-
 const readApiRouteCoins = sharedRead(async (): Promise<RouteCoinEntry[]> => {
-  const res = await fetch(`${API_URL}/v1/routes`, {
+  // `API_URL` already ends in /v1.
+  const res = await fetch(`${API_URL}/routes`, {
     headers: { accept: "application/json" },
     signal: AbortSignal.timeout(4_000),
   });
   if (!res.ok) throw new Error(`/v1/routes returned ${res.status}`);
-  const data = (await res.json()) as { routes?: ApiRouteRow[] } | ApiRouteRow[];
-  const rows = Array.isArray(data) ? data : (data.routes ?? []);
-  const entries: RouteCoinEntry[] = [];
-  for (const row of rows) {
-    if (!isEndpoint(row.from) || !isEndpoint(row.to)) continue;
-    const coins = Array.isArray(row.coins) && row.coins.length > 0 ? row.coins : ["USDC"];
-    for (const coin of coins) {
-      if (typeof coin === "string" && coin.trim()) {
-        entries.push({ coin: coin.trim(), from: row.from, to: row.to });
-      }
-    }
-  }
-  return entries;
+  return coinEntriesFromApi(await res.json());
 });
 
 /** Cached per render pass so a page, its metadata and its JSON-LD read the contract once. */

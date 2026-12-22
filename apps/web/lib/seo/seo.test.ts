@@ -9,7 +9,8 @@ import {
 } from "@xebra/sdk/core";
 import { describe, expect, it } from "vitest";
 import robots from "../../app/robots";
-import { buildDocs } from "./docs";
+import { buildDocs, coinEntriesFromApi } from "./docs";
+import { faqFor } from "./faq";
 import { articleLd, breadcrumbLd, faqLd, ogImagePath } from "./json-ld";
 import { llmsFullTxt, llmsTxt } from "./llms";
 import { absoluteMarkdown, renderMarkdown } from "./markdown";
@@ -202,6 +203,41 @@ describe("the written pages", () => {
     expect(page?.markdown).toContain("USDC trustline");
   });
 
+  describe("say how a stuck transfer is finished (#358)", () => {
+    const routes = offeredRoutes(new Map(LIVE).set(EVM_CHAINS.base.cctpDomainId, cfg(2_500_000n)), {
+      ...PRODUCTION,
+      evmRoutes: { ...PRODUCTION.evmRoutes, evmToStellar: ["base"] },
+    });
+    const page = (slug: string) => {
+      const markdown =
+        buildDocs(routes, false).find((d) => d.path === `/bridge/${slug}`)?.markdown ?? "";
+      // Read the section and the table row on their own: "trustline" is already in the "You receive" row.
+      return {
+        section: markdown.split("## If it does not arrive\n\n")[1]?.split("\n## ")[0] ?? "",
+        stuck: markdown.match(/^\| If it gets stuck \| (.*) \|$/m)?.[1] ?? "",
+      };
+    };
+
+    it("into Stellar: the receiver adds USDC, /claim finishes it for an XLM fee, Xebra usually first", () => {
+      const { section, stuck } = page("base-to-stellar");
+      expect(stuck).toContain("adds USDC to their Stellar account");
+      expect(section).toContain("USDC trustline");
+      expect(section).toContain("open [claim](/claim)");
+      expect(section).toContain("any Stellar wallet");
+      expect(section).toContain("network fee in XLM");
+      expect(section).toContain("Xebra's relayer usually finishes it");
+      expect(section).not.toContain("paying Stellar's gas");
+    });
+
+    it("out of Stellar: keeps today's text", () => {
+      const { section, stuck } = page("stellar-to-base");
+      expect(stuck).toBe("Claim it yourself at [claim](/claim)");
+      expect(section).toBe(
+        "The transfer is not lost. Once Circle has attested the burn, anyone can mint it on Base: open [claim](/claim), paste the transaction hash, and submit the mint from your own wallet, paying Base's gas.\n",
+      );
+    });
+  });
+
   it("give every EVM chain a page to Stellar and to Sui, within search limits", () => {
     const all = offeredRoutes(LIVE, {
       ...PRODUCTION,
@@ -323,6 +359,26 @@ describe("routes from chains other than Stellar and the EVM ones", () => {
     expect(docs.find((d) => d.path === "/fees")?.markdown).not.toContain("| 0 USDC");
   });
 
+  it("gives the fee for transfers from the chains with no Xebra contract on /fees", () => {
+    const fees = docs.find((d) => d.path === "/fees");
+    expect(fees?.markdown).toContain("## From Sui, Solana, Aptos and EVM chains");
+    expect(fees?.markdown).toContain("0.01 USDC plus 0.01% of the amount");
+    expect(fees?.markdown).toContain("Xebra's fee is 0.02 USDC and 99.98 USDC is burned");
+    expect(fees?.description).toContain("from other chains, 0.01 USDC plus 0.01%");
+    expect(fees?.description.length).toBeLessThanOrEqual(160);
+  });
+
+  it("says who delivers into Stellar and Sui in the FAQ's answers about waiting", () => {
+    const answer = (q: RegExp) => faqFor(false).find((f) => q.test(f.q))?.a ?? "";
+    for (const a of [answer(/How long/), answer(/does not arrive/)]) {
+      expect(a).toContain("On most chains Circle");
+      expect(a).toMatch(/into Stellar and Sui/i);
+      expect(a).toContain("Xebra's relayer");
+      expect(a).toContain("/claim");
+    }
+    expect(answer(/does not arrive/)).toContain("needs USDC added to their wallet");
+  });
+
   it("lists every page in llms.txt, one line per source", () => {
     const index = llmsTxt(docs);
     expect(index).toContain("https://xebra.exchange/bridge/sui-to-stellar.md");
@@ -374,5 +430,53 @@ describe("coins section on /routes", () => {
     expect(routesDoc?.markdown).toContain("**From Ethereum** to Stellar.");
     expect(routesDoc?.markdown).toContain("**From Solana** to Stellar.");
     expect(docs.find((d) => d.path === "/coins")).toBeUndefined();
+  });
+});
+
+describe("reading the coins off /v1/routes", () => {
+  it("gives one entry per route and coin", () => {
+    expect(
+      coinEntriesFromApi({
+        routes: [
+          { from: "stellar", to: "ethereum", speeds: ["standard"], coins: ["USDC", "USDT0"] },
+          { from: "stellar", to: "ink", speeds: ["standard"], coins: ["USDT0"] },
+        ],
+        complete: true,
+      }),
+    ).toEqual([
+      { coin: "USDC", from: "stellar", to: "ethereum" },
+      { coin: "USDT0", from: "stellar", to: "ethereum" },
+      { coin: "USDT0", from: "stellar", to: "ink" },
+    ]);
+  });
+
+  it("takes a route from an older server, with no coins, as USDC", () => {
+    expect(
+      coinEntriesFromApi({ routes: [{ from: "stellar", to: "solana", speeds: ["standard"] }] }),
+    ).toEqual([{ coin: "USDC", from: "stellar", to: "solana" }]);
+  });
+
+  it("leaves out a chain this site has no page for, and survives an answer that is not a list", () => {
+    expect(
+      coinEntriesFromApi({ routes: [{ from: "stellar", to: "narnia", coins: ["USDC"] }] }),
+    ).toEqual([]);
+    expect(coinEntriesFromApi(null)).toEqual([]);
+    expect(coinEntriesFromApi({ routes: "nope" })).toEqual([]);
+  });
+
+  it("puts a LayerZero coin on /routes beside USDC, with only the pairs it reaches", () => {
+    const docs = buildDocs(
+      offeredRoutes(LIVE, PRODUCTION),
+      false,
+      coinEntriesFromApi({
+        routes: [
+          { from: "stellar", to: "solana", coins: ["USDC"] },
+          { from: "stellar", to: "ink", coins: ["USDT0"] },
+        ],
+      }),
+    );
+    const md = docs.find((d) => d.path === "/routes")?.markdown ?? "";
+    expect(md).toContain("### USDT0");
+    expect(md).toContain("**From Stellar** to Ink.");
   });
 });
