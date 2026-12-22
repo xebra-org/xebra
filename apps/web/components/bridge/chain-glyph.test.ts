@@ -1,25 +1,22 @@
-import { existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { LZ_EIDS } from "@xebra/sdk/core";
 import { describe, expect, it } from "vitest";
-import { CHAIN_NAMES, type Chain } from "./chain-glyph";
+import { CHAIN_NAMES } from "./chain-glyph";
 
-const LZ_CHAINS: readonly Chain[] = [
-  "mantle",
-  "berachain",
-  "flare",
-  "rootstock",
-  "megaeth",
-  "conflux",
-  "stable",
-  "tempo",
-];
+const png = (id: string) => readFileSync(join(process.cwd(), "public", "chains", `${id}.png`));
 
-describe("LayerZero network logos", () => {
-  it("registers display names and 96px logo files for every LayerZero-only network", () => {
-    for (const id of LZ_CHAINS) {
-      expect(CHAIN_NAMES[id]).toBeTruthy();
-      const file = join(process.cwd(), "public", "chains", `${id}.svg`);
-      expect(existsSync(file), `missing logo for ${id}`).toBe(true);
-    }
+describe("a logo for every network LayerZero reaches", () => {
+  // The chains the SDK's coin registry lists, so none is added there without its logo.
+  const chains = Object.keys(LZ_EIDS);
+
+  it.each(chains)("%s has a name, and a 96 px logo in both formats", (id) => {
+    expect(CHAIN_NAMES[id as keyof typeof CHAIN_NAMES]).toBeTruthy();
+    const file = png(id);
+    // A PNG header holds its width and height at bytes 16 and 20.
+    expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([96, 96]);
+    expect(
+      readFileSync(join(process.cwd(), "public", "chains", `${id}.webp`)).length,
+    ).toBeGreaterThan(0);
   });
 });
