@@ -4,18 +4,19 @@ import { SiteFooter } from "../components/site/site-footer";
 import { ContentHeader } from "../components/site/site-nav";
 import { cn } from "../components/ui/cn";
 import { env } from "../lib/env";
+import { t } from "../lib/i18n";
 
 export const metadata: Metadata = {
-  title: "Page not found",
+  title: t("notFound.metaTitle"),
   robots: { index: false, follow: true },
 };
 
 /** Where someone who followed a dead link most likely meant to go. */
 const PLACES = [
-  { href: "/routes", label: "Routes", note: "Every chain pair we move USDC between." },
-  { href: "/claim", label: "Claim a transfer", note: "Finish a transfer that has not arrived." },
-  { href: "/near-intents", label: "NEAR Intents", note: "Send USDC into any NEAR Intents asset." },
-  { href: "https://docs.xebra.exchange", label: "Docs", note: "API, SDK and mainnet proof." },
+  { href: "/routes", label: t("notFound.routes"), note: t("notFound.routesNote") },
+  { href: "/claim", label: t("notFound.claim"), note: t("notFound.claimNote") },
+  { href: "/near-intents", label: t("notFound.nearIntents"), note: t("notFound.nearIntentsNote") },
+  { href: "https://docs.xebra.exchange", label: t("notFound.docs"), note: t("notFound.docsNote") },
 ] as const;
 
 /**
@@ -27,13 +28,14 @@ export default function NotFound() {
     <>
       <ContentHeader />
       <main id="content" className="mx-auto w-full max-w-2xl px-4 pt-20 sm:px-5 sm:pt-28">
-        <p className="tabular font-mono text-xs tracking-[0.2em] text-bone/40">ERROR 404</p>
+        <p className="tabular font-mono text-xs tracking-[0.2em] text-bone/40">
+          {t("notFound.code")}
+        </p>
         <h1 className="mt-4 text-balance text-4xl font-semibold tracking-tight text-bone sm:text-5xl">
-          Nothing lives at this address.
+          {t("notFound.title")}
         </h1>
         <p className="mt-5 max-w-[52ch] text-pretty text-[0.9375rem] leading-relaxed text-bone/55">
-          The link may be old or mistyped. Your funds are not affected by a missing page: a transfer
-          you started is still on chain, and you can follow it from the claim page with its hash.
+          {t("notFound.body")}
         </p>
 
         <Link
@@ -45,7 +47,7 @@ export default function NotFound() {
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bone/60 focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian",
           )}
         >
-          Open the bridge
+          {t("notFound.openBridge")}
         </Link>
 
         <ul className="mt-16 divide-y divide-bone/[0.07] border-y border-bone/[0.07]">
@@ -71,7 +73,7 @@ export default function NotFound() {
       </main>
       <SiteFooter
         wrapperContractId={env.cctpWrapperContractId}
-        contractLabel="Stellar contract"
+        contractLabel={t("notFound.contract")}
         wide
       />
     </>

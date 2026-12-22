@@ -194,7 +194,7 @@ export default function RecoverPage() {
         </button>
       )}
 
-      <p className="text-xs leading-relaxed text-bone/35">
+      <p className="text-xs leading-relaxed text-ink2">
         The recovery script has already signed for the fee and rent. Your wallet only adds the
         signature for the stranded address. If anything fails, no funds move — the rent is refunded
         when the temporary account is closed in the final step.

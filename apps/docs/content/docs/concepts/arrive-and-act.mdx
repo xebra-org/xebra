@@ -1,44 +1,69 @@
 ---
 title: Arrive and act
-description: How CCTP V2 burns into Stellar can mint to an arrival contract, run a post-mint action, and fall back safely to plain USDC.
+description: A USDC transfer into Stellar that also deposits into a vault in the same transaction, or does nothing. Testnet only; not on mainnet yet.
 ---
 
-An arrive-and-act transfer burns USDC on a source chain with Circle's CCTP V2 and names a Stellar
-arrival contract as both `mintRecipient` and `destinationCaller`. Once Circle attests the burn,
-submitting the attestation to the arrival contract mints the USDC and executes the requested
-destination action (such as swapping into XLM on Stellar) in one atomic transaction.
+> **Testnet only.** The arrival contract is deployed on Stellar testnet and tested there. It is
+> **not deployed on mainnet and not audited**, and no Xebra transfer on mainnet uses it. This page
+> says how it works so integrators can judge it; it is not a promise that it will ship.
 
-## Hook format and burn shape
+An arrive-and-act transfer burns USDC on another chain with Circle's CCTP V2 and, in the same
+Stellar transaction that mints it, deposits it into a vault for the person it was sent to. **The
+deposit happens or nothing does.** The source is its README,
+[`contracts/stellar-arrival`](https://github.com/xebra-org/xebra/tree/main/contracts/stellar-arrival).
 
-The burn carries its destination instructions in CCTP V2 `hookData`:
+## How a transfer goes
 
-- Standard forwarding hooks use a 32-byte header (version `0` at bytes `24..27`, big-endian `u32`
-  payload length at bytes `28..31`) followed by the UTF-8 Stellar StrKey (`G...`, `C...`, or muxed
-  `M...`), as implemented in
-  [`stellarForwardHook`](https://github.com/xebra-org/xebra/blob/main/packages/sdk/src/core/cctp/sui-stellar.ts).
-- Setting `destinationCaller` to the target contract ensures only that contract can complete the
-  mint, preventing anyone from calling `receive_message` directly and stranding funds inside the
-  contract ([`burnDestinationCaller`](https://github.com/xebra-org/xebra/blob/main/packages/sdk/src/core/cctp/sui-stellar.ts)).
+1. The sender burns USDC and names the arrival contract as **both** `mintRecipient` and
+   `destinationCaller`, with a hook saying who it is for and what to do with it. Always build the
+   burn with `buildArrivalBurn` (`scripts/arrival/hook.mjs`): it sets `destinationCaller`, and
+   refuses the arrival and USDC contracts as beneficiary.
+2. Once Circle signs, anyone calls `arrive(message, attestation)` on Stellar. Nobody else can mint
+   the message.
+3. The contract calls Circle's `MessageTransmitter`, pays the fee named in the hook, and has the
+   adapter named in the hook deposit the rest. A hook asking for no deposit gets plain USDC.
 
-## What happens when the action fails
+An arrival leaves nothing in the contract. It has no upgrade, no pause and no list of allowed users,
+and no address has any power over it.
 
-The arrival settlement logic is specified in
-[`settleArrival`](https://github.com/xebra-org/xebra/blob/main/apps/web/lib/stellar-delivery-plan.ts):
+## When the deposit fails
 
-1. **Action meets minimum (`deliver-swapped`):** The swap or action fills at or above `minOut`, and
-   the recipient receives the resulting asset in the same transaction.
-2. **Action cannot fill, recipient holds USDC (`deliver-usdc`):** If the pool is thin or the price
-   moved below `minOut`, the arrival falls back to delivering plain native USDC directly to the
-   recipient.
-3. **Action cannot fill, recipient has no USDC trustline (`revert-retry`):** The entire arrival
-   transaction reverts. Circle's attested message stays unminted and anyone can submit it again once
-   liquidity returns or the recipient adds a USDC trustline — nobody holds the funds in between.
+There is no fallback inside the transaction. If the adapter or vault fails, gives fewer than
+`min_shares`, or takes less than the whole amount, the transaction is cancelled, the mint with it,
+and the CCTP message stays unused. Then either:
+
+- someone submits `arrive` again later, or
+- **the beneficiary** signs `arrive_plain` and takes plain USDC.
+
+Nobody else can choose plain USDC. A beneficiary that is a contract and cannot sign has no plain
+exit, so if its deposit keeps failing the transfer is stuck. The same is true of an account whose key
+is lost.
+
+Plain USDC is delivered without a signature only where the signed message or the contract's fixed
+settings say so: no deposit in the hook, an amount over `max_action`, deposits switched off, or a
+muxed (`M`) beneficiary. Whoever submits decides none of these.
+
+**`min_shares` can go stale.** It is fixed when the burn is signed, and a yield vault's share price
+rises, so a transfer submitted late can ask for more shares than the vault will ever give again.
+Whoever builds the burn must set it with a margin below today's quote.
 
 ## What is never possible
 
-- **A wrong `mintRecipient` cannot be undone.** Circle's contracts enforce `mintRecipient` on the
-  attested message verbatim
-  ([`verifyMessage`](https://github.com/xebra-org/xebra/blob/main/packages/sdk/src/core/cctp/sui-stellar.ts)).
-  Always verify the destination address and contract ID before signing the source burn.
-- **No custody in between.** If a destination action reverts, the burn remains unminted on Circle's
-  MessageTransmitter rather than sitting in an intermediary balance.
+- **A wrong `mintRecipient` cannot be undone.** Circle enforces it on the attested message as
+  written. Check the destination address and contract before signing the burn.
+- **A burn that leaves `destinationCaller` empty strands the USDC.** Anyone can then complete it at
+  the `MessageTransmitter`, which mints into the arrival contract without running `arrive`, and the
+  USDC stays there for good. The only guard is the burn builder.
+- **The adapter is chosen by whoever signs the burn, with no allowlist.** A hostile adapter named in
+  your own hook can keep your own transfer. An app that builds the burn must fix the adapter address
+  and show it. It cannot reach anyone else's money.
+
+## What has been shown
+
+On 21 December 2026, real burns on Arc testnet were completed on Stellar testnet, including the
+refusals (a stranger calling Circle's contracts directly, a replay), a cancelled transfer on an
+impossible `min_shares`, and a 100-contract depth attack that fails the whole transaction. The
+addresses, transaction hashes and what each one shows are in the
+[README's proof table](https://github.com/xebra-org/xebra/tree/main/contracts/stellar-arrival#proof-on-testnet-21-december-2026).
+An amount over `max_action`, a muxed beneficiary and a contract beneficiary that cannot sign are
+covered by tests only, not on chain.

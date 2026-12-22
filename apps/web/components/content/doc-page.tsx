@@ -57,7 +57,7 @@ export async function DocPage({
           dangerouslySetInnerHTML={{ __html: renderMarkdown(doc.markdown) }}
         />
         {children}
-        <p className="mt-16 text-xs leading-relaxed text-bone/35">
+        <p className="mt-16 text-xs leading-relaxed text-ink2">
           This page is also published as{" "}
           <a href={doc.markdownPath} className="underline underline-offset-2 hover:text-bone">
             Markdown

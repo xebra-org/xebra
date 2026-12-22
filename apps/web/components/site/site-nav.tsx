@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { t } from "../../lib/i18n";
 import { XebraWordmark } from "../brand/xebra-mark";
 import { cn } from "../ui/cn";
 import { NAV_SM } from "./nav-classes";
@@ -15,28 +16,28 @@ export const NAV_PILL =
 
 /** The pages in the pill on wide screens, in the order a newcomer would read them. */
 export const SITE_NAV = [
-  { href: "/how-it-works", label: "How it works" },
-  { href: "/fees", label: "Fees" },
-  { href: "/security", label: "Security" },
-  { href: "/transfers", label: "Transfers" },
-  { href: "/claim", label: "Claim" },
-  { href: "https://docs.xebra.exchange", label: "Docs" },
+  { href: "/how-it-works", label: t("nav.howItWorks") },
+  { href: "/fees", label: t("nav.fees") },
+  { href: "/security", label: t("nav.security") },
+  { href: "/transfers", label: t("nav.transfers") },
+  { href: "/claim", label: t("nav.claim") },
+  { href: "https://docs.xebra.exchange", label: t("nav.docs") },
 ] as const;
 
 /** The same pages in the phone menu, with the way out of trouble first. */
 export const SITE_MENU: readonly MenuItem[] = [
-  { href: "/claim", label: "Claim a transfer", note: "Stuck?" },
-  { href: "/transfers", label: "Transfers" },
-  { href: "/how-it-works", label: "How it works" },
-  { href: "/fees", label: "Fees" },
-  { href: "/security", label: "Security" },
-  { href: "https://docs.xebra.exchange", label: "Docs" },
+  { href: "/claim", label: t("nav.claimTransfer"), note: t("nav.stuck") },
+  { href: "/transfers", label: t("nav.transfers") },
+  { href: "/how-it-works", label: t("nav.howItWorks") },
+  { href: "/fees", label: t("nav.fees") },
+  { href: "/security", label: t("nav.security") },
+  { href: "https://docs.xebra.exchange", label: t("nav.docs") },
 ];
 
 /** Mark and word, home link. The word drops under 380px so the pill keeps its buttons. */
 export function NavBrand() {
   return (
-    <Link href="/" aria-label="Xebra home" className="flex min-h-11 items-center rounded-xl">
+    <Link href="/" aria-label={t("nav.home")} className="flex min-h-11 items-center rounded-xl">
       <XebraWordmark />
     </Link>
   );
@@ -77,14 +78,14 @@ export function NavLinks({
 export function ContentHeader({ current }: { current?: string }) {
   return (
     <header className={NAV_HEADER}>
-      <nav aria-label="Site" className={NAV_PILL}>
+      <nav aria-label={t("nav.site")} className={NAV_PILL}>
         <div className="mr-auto min-[860px]:mr-0">
           <NavBrand />
         </div>
         <NavLinks current={current} className="ml-3 mr-auto" />
         <ThemeFlip className={cn(NAV_SM, "hidden min-[860px]:inline-flex")} />
         <SiteMenu
-          items={[{ href: "/", label: "Send" }, ...SITE_MENU]}
+          items={[{ href: "/", label: t("nav.send") }, ...SITE_MENU]}
           current={current}
           themer
           className="min-[860px]:hidden"
@@ -93,7 +94,7 @@ export function ContentHeader({ current }: { current?: string }) {
           href="/#bridge"
           className={cn(NAV_SM, "border-ink bg-ink text-page hover:bg-[var(--chrome-hover)]")}
         >
-          Send
+          {t("nav.send")}
         </Link>
       </nav>
     </header>

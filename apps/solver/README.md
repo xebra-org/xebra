@@ -1,3 +1,5 @@
+Not deployed. Part of the intent-layer design.
+
 # @xebra/solver
 
 Multi-chain fill bot. v1 scope: Stellar→Solana only (this build's new corridor).

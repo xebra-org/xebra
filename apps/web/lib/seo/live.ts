@@ -3,9 +3,10 @@ import { cache } from "react";
 import { aptosDestinations } from "../aptos/config";
 import { getWrapperDomains } from "../cctp-bridge";
 import { env } from "../env";
+import { API_URL } from "../site";
 import { solanaSends } from "../solana-source/config";
 import { suiEvmDestinations, suiSendsToSolana, suiStellarEnabled } from "../sui-stellar/config";
-import { type Doc, buildDocs } from "./docs";
+import { type Doc, type RouteCoinEntry, buildDocs, coinEntriesFromApi } from "./docs";
 import { type Faq, faqFor } from "./faq";
 import { type DocList, docOrFail } from "./lookup";
 import { type SiteFlags, offeredRoutes } from "./routes";
@@ -56,11 +57,21 @@ export async function readStellarDomains(): Promise<Map<number, DomainForwardCon
   return readWrapper();
 }
 
+const readApiRouteCoins = sharedRead(async (): Promise<RouteCoinEntry[]> => {
+  // `API_URL` already ends in /v1.
+  const res = await fetch(`${API_URL}/routes`, {
+    headers: { accept: "application/json" },
+    signal: AbortSignal.timeout(4_000),
+  });
+  if (!res.ok) throw new Error(`/v1/routes returned ${res.status}`);
+  return coinEntriesFromApi(await res.json());
+});
+
 /** Cached per render pass so a page, its metadata and its JSON-LD read the contract once. */
 const listDocs = cache(async (): Promise<DocList> => {
-  const domains = await readStellarDomains();
+  const [domains, routeCoins] = await Promise.all([readStellarDomains(), readApiRouteCoins()]);
   return {
-    docs: buildDocs(offeredRoutes(domains, SITE_FLAGS), ARC_VIA_WRAPPER),
+    docs: buildDocs(offeredRoutes(domains, SITE_FLAGS), ARC_VIA_WRAPPER, routeCoins ?? undefined),
     complete: domains !== null || !env.cctpWrapperContractId,
   };
 });

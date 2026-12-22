@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CHECK_PENDING, CHECK_STEP } from "../../../components/bridge/progress-words";
 import { DonePass, MovingScreen, chainName } from "../../../components/bridge/send-ui";
 import { getDelivery } from "../../../lib/circle-status";
+import { t as msg } from "../../../lib/i18n";
 import { type Stamp, receiptActions, stampFor } from "../receipt";
 
 type Props = {
@@ -14,7 +16,7 @@ type Props = {
     sourceTxUrl: string;
     deliveryTxUrl: string | null;
   };
-  figures: { sent: string | null; fees: string | null; date: string };
+  figures: { sent: string | null; fees: string | null; date: string; arrival: string | null };
   /** The CCTP domain to ask Circle with, `"stellar"` for a Stellar burn, `null` when it cannot be asked. */
   domain: number | "stellar" | null;
   /** The claim page link, when it can finish this transfer. */
@@ -62,24 +64,27 @@ export function ReceiptView({ transfer: t, figures, domain, finish, shareUrl }: 
 
   const back = (
     <Link href="/transfers" className="back">
-      All transfers
+      {msg("receipt.all")}
     </Link>
   );
   const details = [
     <a key="src" href={t.sourceTxUrl} target="_blank" rel="noopener noreferrer">
-      Source transaction {t.sourceTx.slice(0, 6)}…{t.sourceTx.slice(-4)}
+      {msg("receipt.sourceTx", undefined, {
+        tx: `${t.sourceTx.slice(0, 6)}…${t.sourceTx.slice(-4)}`,
+      })}
     </a>,
     ...(t.deliveryTxUrl
       ? [
           <a key="mint" href={t.deliveryTxUrl} target="_blank" rel="noopener noreferrer">
-            Delivery transaction
+            {msg("receipt.deliveryTx")}
           </a>,
         ]
       : []),
   ];
   const strip = [
-    ...(figures.fees ? [{ label: "Fees", value: figures.fees }] : []),
-    { label: "Date", value: figures.date },
+    ...(figures.fees ? [{ label: msg("receipt.fees"), value: figures.fees }] : []),
+    ...(figures.arrival ? [{ label: msg("receipt.arrival"), value: figures.arrival }] : []),
+    { label: msg("receipt.date"), value: figures.date },
   ];
 
   if (stamp === "arrived") {
@@ -87,20 +92,24 @@ export function ReceiptView({ transfer: t, figures, domain, finish, shareUrl }: 
       <div className="xs">
         {back}
         <DonePass
-          title="Transfer receipt"
+          title={msg("receipt.title")}
           from={t.source}
           to={t.to ?? ""}
           address=""
-          got={figures.sent ? { label: "Sent", amount: figures.sent.replace(/ USDC$/, "") } : null}
+          got={
+            figures.sent
+              ? { label: msg("receipt.sent"), amount: figures.sent.replace(/ USDC$/, "") }
+              : null
+          }
           date={figures.date}
           strip={strip}
-          stamp="Arrived"
+          stamp={msg("receipt.arrived")}
           actions={
             <Link href="/#bridge" className="primary">
-              Send USDC
+              {msg("receipt.sendUsdc")}
             </Link>
           }
-          share={{ text: "A USDC transfer made with Xebra.", url: shareUrl }}
+          share={{ text: msg("receipt.shareText"), url: shareUrl }}
           details={details}
         />
       </div>
@@ -109,35 +118,48 @@ export function ReceiptView({ transfer: t, figures, domain, finish, shareUrl }: 
 
   const from = chainName(t.source);
   const to = t.to ? chainName(t.to) : null;
-  const title =
-    stamp === "finish" ? "Needs finishing" : stamp === "moving" ? "On the way" : "Transfer receipt";
+  const title = msg(
+    stamp === "finish"
+      ? "receipt.needsFinishing"
+      : stamp === "moving"
+        ? "receipt.onTheWay"
+        : "receipt.title",
+  );
   const nowLine =
     stamp === "checking"
-      ? "Checking with Circle…"
+      ? msg("receipt.checking")
       : stamp === "moving"
-        ? "Waiting for Circle"
+        ? CHECK_PENDING
         : stamp === "finish"
-          ? "Circle could not deliver it. Anyone can finish it from their own wallet."
+          ? msg("receipt.failed")
           : stamp === "signed"
-            ? "Circle has signed it. If it has not arrived, anyone can finish it."
-            : domain === null
-              ? "Circle cannot be asked about transfers from this chain here."
-              : "We couldn't check delivery just now.";
+            ? msg("receipt.signed")
+            : msg(domain === null ? "receipt.cannotAsk" : "receipt.checkFailed");
+  const sent = figures.sent ? `${figures.sent} ` : "";
   const actions = receiptActions(stamp, finish, domain !== null);
   return (
     <div className="xs">
       {back}
       <MovingScreen
         title={title}
-        lede={`${figures.sent ? `${figures.sent} ` : ""}from ${from}${to ? ` to ${to}` : ""}, sent ${figures.date}.`}
-        steps={["You approve", `Leaves ${from}`, "Circle confirms", "They get it"]}
+        lede={
+          to
+            ? msg("receipt.ledeTo", undefined, { sent, from, to, date: figures.date })
+            : msg("receipt.lede", undefined, { sent, from, date: figures.date })
+        }
+        steps={[
+          msg("receipt.step.approve"),
+          msg("receipt.step.leaves", undefined, { chain: from }),
+          CHECK_STEP,
+          msg("receipt.step.receive"),
+        ]}
         done={stamp === "finish" || stamp === "signed" ? 3 : 2}
         nowLine={nowLine}
-        stuck="Your USDC is not lost. Once Circle signs a transfer, anyone can finish it from their own wallet; the claim page checks first and says so if it already arrived."
+        stuck={msg("receipt.stuck")}
       >
         {actions.finish && finish && (
           <Link href={finish} className="primary mt-4">
-            Finish it yourself
+            {msg("receipt.finish")}
           </Link>
         )}
         {actions.retry && (
@@ -149,11 +171,11 @@ export function ReceiptView({ transfer: t, figures, domain, finish, shareUrl }: 
               setAttempt((n) => n + 1);
             }}
           >
-            Try again
+            {msg("receipt.retry")}
           </button>
         )}
         <details className="more">
-          <summary>Details</summary>
+          <summary>{msg("receipt.details")}</summary>
           <ul className="num">
             {details.map((d) => (
               <li key={d.key}>{d}</li>
