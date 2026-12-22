@@ -230,8 +230,10 @@ export const en = {
   "transfers.proof.tagged": "Tagged fee payment",
   "transfers.proof.fee": "Fee payment",
   "transfers.count.transferOne": "{count} transfer",
+  "transfers.count.transferFew": "{count} transfers",
   "transfers.count.transferMany": "{count} transfers",
   "transfers.count.chainOne": "{count} chain",
+  "transfers.count.chainFew": "{count} chains",
   "transfers.count.chainMany": "{count} chains",
   "transfers.heading": "{transfers} across {chains}",
   "transfers.headingEmpty": "Xebra transfers, on chain",
@@ -253,10 +255,14 @@ export const en = {
     "No transfers recorded yet. A transfer shows up here at the next update, which can take some hours.",
   "transfers.counted.listedOne":
     "Xebra’s {chain} contracts have counted {transfers}; {listed} is listed here.",
+  "transfers.counted.listedFew":
+    "Xebra’s {chain} contracts have counted {transfers}; {listed} are listed here.",
   "transfers.counted.listedMany":
     "Xebra’s {chain} contracts have counted {transfers}; {listed} are listed here.",
   "transfers.counted.otherOne":
     "The other one was sent from a wallet this list cannot look up yet.",
+  "transfers.counted.otherFew":
+    "The other {count} were sent from wallets this list cannot look up yet.",
   "transfers.counted.otherMany":
     "The other {count} were sent from wallets this list cannot look up yet.",
   "transfers.coverage": "{chain} transfers before {date} UTC are not in this list yet.",

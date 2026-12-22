@@ -1,4 +1,8 @@
 import { type MessageCatalog, type MessageKey, en } from "./messages/en";
+import { es } from "./messages/es";
+import { fr } from "./messages/fr";
+import { ptBR } from "./messages/pt-BR";
+import { ru } from "./messages/ru";
 
 /**
  * Lightweight, zero-dependency i18n foundation for Next.js App Router.
@@ -8,13 +12,15 @@ import { type MessageCatalog, type MessageKey, en } from "./messages/en";
  * - Every key is typed against `en` and falls back to English automatically.
  */
 export const DEFAULT_LOCALE = "en" as const;
-export const SUPPORTED_LOCALES = ["en", "es", "pt-BR"] as const;
+export const SUPPORTED_LOCALES = ["en", "es", "pt-BR", "fr", "ru"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 export const CATALOGS: Record<Locale, MessageCatalog> = {
   en,
-  es: {},
-  "pt-BR": {},
+  es,
+  "pt-BR": ptBR,
+  fr,
+  ru,
 };
 
 /** Resolves an arbitrary locale string to a supported `Locale`, defaulting to `"en"`. */
@@ -27,6 +33,8 @@ export function resolveLocale(input: string | null | undefined): Locale {
   const lower = trimmed.toLowerCase();
   if (lower.startsWith("es")) return "es";
   if (lower.startsWith("pt")) return "pt-BR";
+  if (lower.startsWith("fr")) return "fr";
+  if (lower.startsWith("ru")) return "ru";
   return DEFAULT_LOCALE;
 }
 
@@ -48,6 +56,21 @@ export function t(
   const message: string = CATALOGS[locale]?.[key] ?? en[key];
   if (!vars) return message;
   return message.replace(/\{(\w+)\}/g, (whole, name: string) => vars[name] ?? whole);
+}
+
+/**
+ * Which of three forms of a counted message fits `n` in `locale`: the one for exactly-one-like
+ * numbers, the "few" form (Russian 2 to 4), or the rest. English never uses "few".
+ */
+export function pluralKey(
+  n: number,
+  one: MessageKey,
+  few: MessageKey,
+  many: MessageKey,
+  locale: Locale = DEFAULT_LOCALE,
+): MessageKey {
+  const category = new Intl.PluralRules(locale).select(n);
+  return category === "one" ? one : category === "few" ? few : many;
 }
 
 export type { MessageKey };

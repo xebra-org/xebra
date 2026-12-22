@@ -6,7 +6,7 @@ translators render "network", "fee", or "claim" differently across screens, a pe
 money cannot tell whether two screens mean the same thing.
 
 Use this glossary as the single source of truth for English UI copy and every future translation.
-**No translations ship in the repo yet**; this guide sets the rules before any locale is added.
+Full catalogs for Spanish, Brazilian Portuguese, French and Russian are in `apps/web/lib/i18n/messages/`. They are **not published** (`PUBLISHED_LOCALES` is English only) and have **not been reviewed by a native speaker**.
 
 ---
 
@@ -138,6 +138,7 @@ list.
 | **Spanish (`es`)** | *inválido / no válido* | *ilegal* | *¡ups! / ¡vaya!* | *lo sentimos / disculpa / perdón* | *por favor* | *consola / consola del navegador* | *código de error* |
 | **Portuguese (`pt`)** | *inválido* | *ilegal* | *ops! / eita!* | *desculpe / sentimos muito* | *por favor* | *console / console do navegador* | *código de erro* |
 | **French (`fr`)** | *invalide / non valide* | *illégal* | *oups !* | *désolé / nous sommes désolés* | *veuillez / s'il vous plaît* | *console / console du navigateur* | *code d'erreur* |
+| **Russian (`ru`)** | *неверный / недопустимый* | *незаконный* | *упс!* | *извините / к сожалению* | *пожалуйста* | *консоль* | *код ошибки* |
 | **Turkish (`tr`)** | *geçersiz* | *yasadışı* | *hay aksi! / tüh!* | *üzgünüz / özür dileriz* | *lütfen* | *konsol / tarayıcı konsolu* | *hata kodu* |
 | **Indonesian (`id`)** | *tidak valid* | *ilegal* | *ups! / waduh!* | *maaf / mohon maaf* | *mohon / tolong* | *konsol / konsol browser* | *kode galat / kode error* |
 | **Arabic (`ar`)** | *غير صالح / غير صحيح* | *غير قانوني / غير مشروع* | *عفوًا! / أوبس!* | *نأسف / عذرًا / آسفون* | *يرجى / من فضلك* | *وحدة التحكم / الكونسول* | *رمز الخطأ* |

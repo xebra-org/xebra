@@ -12,6 +12,8 @@ export const LOCALE_NAMES: Record<Locale, string> = {
   en: "English",
   es: "Español",
   "pt-BR": "Português",
+  fr: "Français",
+  ru: "Русский",
 };
 
 /** Where the choice is kept, in this browser only. */

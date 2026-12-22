@@ -5,7 +5,7 @@ import { SiteFooter } from "../../components/site/site-footer";
 import { ContentHeader } from "../../components/site/site-nav";
 import { env } from "../../lib/env";
 import { formatInteger, formatUsdcDisplay, formatUtcDateTime } from "../../lib/format-locale";
-import { type MessageKey, t as msg } from "../../lib/i18n";
+import { type MessageKey, t as msg, pluralKey } from "../../lib/i18n";
 import { rich } from "../../lib/i18n/rich";
 import { readRecordJson } from "../../lib/server/transfers-store";
 import { pageMetadata } from "../../lib/site";
@@ -52,11 +52,16 @@ function proofLabel(t: RecordedTransfer): string {
   return msg(t.tagged ? "transfers.proof.tagged" : "transfers.proof.fee");
 }
 
-const count = (n: number, one: MessageKey, many: MessageKey) =>
-  msg(n === 1 ? one : many, undefined, { count: formatInteger(n) });
+const count = (n: number, one: MessageKey, few: MessageKey, many: MessageKey) =>
+  msg(pluralKey(n, one, few, many), undefined, { count: formatInteger(n) });
 
 const transferCount = (n: number) =>
-  count(n, "transfers.count.transferOne", "transfers.count.transferMany");
+  count(
+    n,
+    "transfers.count.transferOne",
+    "transfers.count.transferFew",
+    "transfers.count.transferMany",
+  );
 
 const when = (iso: string) => formatUtcDateTime(iso);
 
@@ -83,6 +88,7 @@ export default async function Page({
                 chains: count(
                   totals.chains,
                   "transfers.count.chainOne",
+                  "transfers.count.chainFew",
                   "transfers.count.chainMany",
                 ),
               })
@@ -168,7 +174,12 @@ export default async function Page({
               .map(([chain, c]) => (
                 <p key={chain} className="mt-6 max-w-[65ch] text-xs leading-relaxed text-bone/50">
                   {msg(
-                    c.listed === 1 ? "transfers.counted.listedOne" : "transfers.counted.listedMany",
+                    pluralKey(
+                      c.listed,
+                      "transfers.counted.listedOne",
+                      "transfers.counted.listedFew",
+                      "transfers.counted.listedMany",
+                    ),
                     undefined,
                     {
                       chain: chainName(chain) ?? chain,
@@ -178,9 +189,16 @@ export default async function Page({
                   )}{" "}
                   {c.counted - c.listed === 1
                     ? msg("transfers.counted.otherOne")
-                    : msg("transfers.counted.otherMany", undefined, {
-                        count: String(c.counted - c.listed),
-                      })}
+                    : msg(
+                        pluralKey(
+                          c.counted - c.listed,
+                          "transfers.counted.otherOne",
+                          "transfers.counted.otherFew",
+                          "transfers.counted.otherMany",
+                        ),
+                        undefined,
+                        { count: String(c.counted - c.listed) },
+                      )}
                 </p>
               ))}
             {Object.keys(result.record.contracts).length === 0 &&

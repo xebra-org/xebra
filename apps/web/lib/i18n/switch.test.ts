@@ -8,6 +8,8 @@ describe("language switching", () => {
       "English",
       "Español",
       "Português",
+      "Français",
+      "Русский",
     ]);
   });
 
@@ -29,9 +31,10 @@ describe("language switching", () => {
   it("suggests the remembered choice, then the browser's language", () => {
     const all = SUPPORTED_LOCALES;
     expect(suggestLocale("es", ["pt-PT"], "en", all)).toBe("es");
-    expect(suggestLocale(null, ["fr-FR", "pt-PT"], "en", all)).toBe("pt-BR");
+    expect(suggestLocale(null, ["de-DE", "pt-PT"], "en", all)).toBe("pt-BR");
+    expect(suggestLocale(null, ["fr-FR", "pt-PT"], "en", all)).toBe("fr");
     expect(suggestLocale(null, ["es-MX"], "es", all)).toBeNull();
-    expect(suggestLocale(null, ["fr-FR"], "es", all)).toBeNull();
+    expect(suggestLocale(null, ["de-DE"], "es", all)).toBeNull();
     expect(suggestLocale("es", ["es"], "en", ["en"])).toBeNull();
   });
 });
