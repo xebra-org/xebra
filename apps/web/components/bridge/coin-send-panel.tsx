@@ -26,6 +26,7 @@ import {
   CoinLogo,
   MovingScreen,
   ReviewScreen,
+  SendBody,
   SendCta,
   layerZeroMovingCopy,
   layerZeroWindow,
@@ -51,7 +52,7 @@ interface Sent {
   feePaid: boolean;
 }
 
-export function CoinSendPanel({
+function CoinSendInner({
   from,
   to,
   coin,
@@ -398,7 +399,6 @@ export function CoinSendPanel({
   return (
     <>
       {header}
-
       <AmountField
         id="coin-send-amount"
         value={amount}
@@ -467,5 +467,13 @@ export function CoinSendPanel({
         {sender ? "Continue" : "Connect wallet to continue"}
       </SendCta>
     </>
+  );
+}
+
+export function CoinSendPanel(props: React.ComponentProps<typeof CoinSendInner>) {
+  return (
+    <SendBody>
+      <CoinSendInner {...props} />
+    </SendBody>
   );
 }

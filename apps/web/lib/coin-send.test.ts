@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coinsFor, isOftCoin, movingStep, scanUrl, weiToHex } from "./coin-send";
+import { coinsFor, isCoinPair, isOftCoin, movingStep, scanUrl, weiToHex } from "./coin-send";
 
 const routes = [
   { from: "stellar", to: "arbitrum", coins: ["USDC", "USDT0"] },
@@ -15,6 +15,18 @@ describe("coinsFor", () => {
   it("offers only USDC where the API lists no other coin, or no route", () => {
     expect(coinsFor(routes, "stellar", "base")).toEqual(["USDC"]);
     expect(coinsFor(routes, "stellar", "nowhere")).toEqual(["USDC"]);
+  });
+});
+
+describe("isCoinPair", () => {
+  it("is only Stellar with an EVM chain, either way round", () => {
+    expect(isCoinPair("stellar", "arbitrum")).toBe(true);
+    expect(isCoinPair("ethereum", "stellar")).toBe(true);
+    expect(isCoinPair("stellar", "solana")).toBe(false);
+    expect(isCoinPair("base", "arbitrum")).toBe(false);
+    expect(
+      coinsFor([{ from: "stellar", to: "solana", coins: ["USDT0"] }], "stellar", "solana"),
+    ).toEqual(["USDC"]);
   });
 });
 

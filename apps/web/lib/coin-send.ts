@@ -1,4 +1,5 @@
 import type { Coin } from "@xebra/sdk";
+import { EVM_CHAINS } from "@xebra/sdk/core";
 
 /** What `GET /v1/routes` says about one route, as far as coins go. */
 export interface CoinRoute {
@@ -7,11 +8,18 @@ export interface CoinRoute {
   coins?: readonly string[] | undefined;
 }
 
+/** LayerZero coins run between Stellar and an EVM chain, and nowhere else. */
+export function isCoinPair(from: string, to: string): boolean {
+  const evm = (id: string) => Object.hasOwn(EVM_CHAINS, id);
+  return (from === "stellar" && evm(to)) || (to === "stellar" && evm(from));
+}
+
 /**
  * The coins a route can carry, USDC first, then the others in the order the API lists them. Asked
  * of the API rather than assumed: a coin is on a route only while Xebra has it switched on there.
  */
 export function coinsFor(routes: readonly CoinRoute[], from: string, to: string): string[] {
+  if (!isCoinPair(from, to)) return ["USDC"];
   const route = routes.find((r) => r.from === from && r.to === to);
   const listed = route?.coins ?? [];
   return [...new Set(["USDC", ...listed])];
