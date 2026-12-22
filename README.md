@@ -290,7 +290,7 @@ costs are in [`docs/deploying.md`](./docs/deploying.md).
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | Setup, checks to run before a PR, what's on the deployment path |
 | [`contracts/stellar-cctp-wrapper/README.md`](./contracts/stellar-cctp-wrapper/README.md) | Fee model, decimals, the no-custody invariant, residual risks |
 | [`docs/architecture.md`](./docs/architecture.md) | The original two-rail v2 design. Written before the build; the Postgres/Kafka/ECS stack it describes is the self-host path, not what deploys |
-| [`xebra-spec_051150 (1).md`](<./xebra-spec_051150 (1).md>) | Corridor 1 (Arc → Stellar), spec frozen |
+| [`docs/archive/xebra-spec_051150.md`](./docs/archive/xebra-spec_051150.md) | Archived: the escrow-era Corridor 1 (Arc → Stellar) spec from the first commit, frozen. Not what deploys |
 
 ## Reach us
 

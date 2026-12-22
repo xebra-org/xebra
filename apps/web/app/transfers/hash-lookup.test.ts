@@ -8,10 +8,18 @@ const SAMPLE_RECORD: RecordResult = {
     updatedAt: "2026-12-17T00:00:00Z",
     coverage: {},
     contracts: {},
-    totals: { transfers: 1, usdcSent: 10, xebraFees: 0.01, chains: 2, routes: 1 },
+    totals: {
+      transfers: 1,
+      usdcSent: 10,
+      xebraFees: 0.01,
+      byCoin: { USDC: { transfers: 1, sent: 10, xebraFees: 0.01 } },
+      chains: 2,
+      routes: 1,
+    },
     transfers: [
       {
         id: "base:0xabc123",
+        coin: "USDC",
         source: "base",
         to: "stellar",
         proof: "contract",

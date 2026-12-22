@@ -36,7 +36,14 @@ const chainName = (id: string | null) =>
 const usdc = (n: number | null) =>
   n === null ? null : formatUsdcDisplay(n, { minDecimals: 2, maxDecimals: n < 1 ? 4 : 2 });
 
+/** An amount with its coin where the coin is not USDC (the page's own unit, so USDC stays bare). */
+const withCoin = (n: number | null, coin: string) => {
+  const text = usdc(n);
+  return text !== null && coin !== "USDC" ? `${text} ${coin}` : text;
+};
+
 function proofLabel(t: RecordedTransfer): string {
+  if (t.proof === "layerzero") return "Sent over LayerZero";
   if (t.proof === "contract") return "Xebra's contract";
   if (t.proof === "fee-in-burn") return "Fee in the same transaction";
   if (t.proof === "relayed") return "Delivered by Xebra";
@@ -259,8 +266,12 @@ function TransferList({
                   {route(t)}
                 </Link>
               </td>
-              <td className="py-3 text-right font-mono tabular-nums">{usdc(t.amount) ?? "-"}</td>
-              <td className="py-3 text-right font-mono tabular-nums">{usdc(t.xebraFee) ?? "-"}</td>
+              <td className="py-3 text-right font-mono tabular-nums">
+                {withCoin(t.amount, t.coin) ?? "-"}
+              </td>
+              <td className="py-3 text-right font-mono tabular-nums">
+                {withCoin(t.xebraFee, t.coin) ?? "-"}
+              </td>
               <td className="py-3 pl-6 text-bone/60">{proofLabel(t)}</td>
               <td className="py-3 whitespace-nowrap">
                 <TxLinks t={t} />
@@ -281,7 +292,7 @@ function TransferList({
               </Link>
             </p>
             <p className="mt-1 font-mono tabular-nums text-bone/80">
-              {usdc(t.amount) ? `${usdc(t.amount)} USDC` : "Amount not on chain"}
+              {usdc(t.amount) ? `${usdc(t.amount)} ${t.coin}` : "Amount not on chain"}
               {usdc(t.xebraFee) ? `, fee ${usdc(t.xebraFee)}` : ""}
             </p>
             <p className="mt-1 text-xs text-bone/50">

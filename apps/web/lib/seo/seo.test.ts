@@ -9,7 +9,7 @@ import {
 } from "@xebra/sdk/core";
 import { describe, expect, it } from "vitest";
 import robots from "../../app/robots";
-import { buildDocs } from "./docs";
+import { buildDocs, coinEntriesFromApi, otherCoins } from "./docs";
 import { faqFor } from "./faq";
 import { articleLd, breadcrumbLd, faqLd, ogImagePath } from "./json-ld";
 import { llmsFullTxt, llmsTxt } from "./llms";
@@ -406,5 +406,137 @@ describe("which route pages search engines are offered", () => {
     expect(isIndexedRoute({ from: "ethereum", to: "avalanche" })).toBe(true);
     expect(isIndexedRoute({ from: "base", to: "monad" })).toBe(false);
     expect(isIndexedRoute({ from: "monad", to: "xdc" })).toBe(false);
+  });
+});
+
+describe("coins section on /routes", () => {
+  it("lists USDC routes by default when /v1/routes coins are not supplied", () => {
+    const routesDoc = buildDocs(offeredRoutes(LIVE, PRODUCTION), false).find(
+      (d) => d.path === "/routes",
+    );
+    expect(routesDoc?.markdown).toContain("## Supported coins");
+    expect(routesDoc?.markdown).toContain("### USDC");
+    expect(routesDoc?.markdown).toContain("**From Stellar** to Solana and Arc.");
+  });
+
+  it("renders additional coins from /v1/routes on /routes without adding a new page", () => {
+    const docs = buildDocs(offeredRoutes(LIVE, PRODUCTION), false, [
+      { coin: "USDC", from: "stellar", to: "solana" },
+      { coin: "PYUSD", from: "ethereum", to: "stellar" },
+      { coin: "PYUSD", from: "solana", to: "stellar" },
+    ]);
+    const routesDoc = docs.find((d) => d.path === "/routes");
+    expect(routesDoc?.markdown).toContain("### PYUSD");
+    expect(routesDoc?.markdown).toContain("**From Ethereum** to Stellar.");
+    expect(routesDoc?.markdown).toContain("**From Solana** to Stellar.");
+    expect(docs.find((d) => d.path === "/coins")).toBeUndefined();
+  });
+});
+
+describe("reading the coins off /v1/routes", () => {
+  it("gives one entry per route and coin", () => {
+    expect(
+      coinEntriesFromApi({
+        routes: [
+          { from: "stellar", to: "ethereum", speeds: ["standard"], coins: ["USDC", "USDT0"] },
+          { from: "stellar", to: "ink", speeds: ["standard"], coins: ["USDT0"] },
+        ],
+        complete: true,
+      }),
+    ).toEqual([
+      { coin: "USDC", from: "stellar", to: "ethereum" },
+      { coin: "USDT0", from: "stellar", to: "ethereum" },
+      { coin: "USDT0", from: "stellar", to: "ink" },
+    ]);
+  });
+
+  it("takes a route from an older server, with no coins, as USDC", () => {
+    expect(
+      coinEntriesFromApi({ routes: [{ from: "stellar", to: "solana", speeds: ["standard"] }] }),
+    ).toEqual([{ coin: "USDC", from: "stellar", to: "solana" }]);
+  });
+
+  it("leaves out a chain this site has no page for, and survives an answer that is not a list", () => {
+    expect(
+      coinEntriesFromApi({ routes: [{ from: "stellar", to: "narnia", coins: ["USDC"] }] }),
+    ).toEqual([]);
+    expect(coinEntriesFromApi(null)).toEqual([]);
+    expect(coinEntriesFromApi({ routes: "nope" })).toEqual([]);
+  });
+
+  it("puts a LayerZero coin on /routes beside USDC, with only the pairs it reaches", () => {
+    const docs = buildDocs(
+      offeredRoutes(LIVE, PRODUCTION),
+      false,
+      coinEntriesFromApi({
+        routes: [
+          { from: "stellar", to: "solana", coins: ["USDC"] },
+          { from: "stellar", to: "ink", coins: ["USDT0"] },
+        ],
+      }),
+    );
+    const md = docs.find((d) => d.path === "/routes")?.markdown ?? "";
+    expect(md).toContain("### USDT0");
+    expect(md).toContain("**From Stellar** to Ink.");
+  });
+});
+
+describe("the fees page and other coins", () => {
+  const fees = (coins?: Parameters<typeof buildDocs>[2]) =>
+    buildDocs(offeredRoutes(LIVE, PRODUCTION), false, coins).find((d) => d.path === "/fees")
+      ?.markdown ?? "";
+
+  it("says nothing of other coins while no route carries one", () => {
+    expect(fees()).not.toContain("Other stablecoins");
+    expect(
+      fees(coinEntriesFromApi({ routes: [{ from: "stellar", to: "solana", coins: ["USDC"] }] })),
+    ).not.toContain("Other stablecoins");
+  });
+
+  it("names the coins the API lists, with the fee it really charges, and no swap", () => {
+    const md = fees(
+      coinEntriesFromApi({
+        routes: [
+          { from: "stellar", to: "ethereum", coins: ["USDC", "USDT0", "PYUSD"] },
+          { from: "stellar", to: "ink", coins: ["USDT0"] },
+        ],
+      }),
+    );
+    expect(md).toContain("## Other stablecoins");
+    expect(md).toContain("USDT0 and PYUSD are sent over LayerZero");
+    expect(md).toContain("0.01% of the amount plus 0.01 of the coin");
+    expect(md).toContain("receiver gets 99.98 USDT0");
+    expect(md).toContain("No swap");
+  });
+
+  it("lists each coin once, and never USDC", () => {
+    expect(
+      otherCoins([
+        { coin: "USDC", from: "stellar", to: "ethereum" },
+        { coin: "USDT0", from: "stellar", to: "ethereum" },
+        { coin: "USDT0", from: "stellar", to: "ink" },
+      ]),
+    ).toEqual(["USDT0"]);
+    expect(otherCoins(undefined)).toEqual([]);
+  });
+});
+
+describe("how it works and other coins", () => {
+  const how = (coins?: Parameters<typeof buildDocs>[2]) =>
+    buildDocs(offeredRoutes(LIVE, PRODUCTION), false, coins).find((d) => d.path === "/how-it-works")
+      ?.markdown ?? "";
+
+  it("says nothing of other coins while no route carries one", () => {
+    expect(how()).not.toContain("Other stablecoins");
+  });
+
+  it("explains them once the API lists one, and says there is no swap", () => {
+    const md = how(
+      coinEntriesFromApi({ routes: [{ from: "stellar", to: "ink", coins: ["USDT0"] }] }),
+    );
+    expect(md).toContain("## Other stablecoins");
+    expect(md).toContain("USDT0 do not go through Circle");
+    expect(md).toContain("over LayerZero");
+    expect(md).toContain("The coin you send is the coin that arrives");
   });
 });

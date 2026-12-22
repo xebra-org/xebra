@@ -5,6 +5,20 @@ description: What changed in the Xebra API and SDK, newest first.
 
 ## Unreleased
 
+**API** (not on until Xebra switches it on; `GET /v1/routes` lists a coin on a route only when it is):
+
+- `GET /v1/quote` and `POST /v1/transfers` take an optional `coin`: USDT0, PYUSD or USDe between
+  Stellar and an EVM chain, over LayerZero. Xebra's fee is the same as for USDC, in the coin; the
+  build returns an `approve` where needed, the `send`, then the `fee`. LayerZero's delivery fee is in
+  `fees.network`. Each route in `GET /v1/routes` lists its `coins`.
+- `GET /v1/transfers/{chain}/{tx}?coin=USDT0` reads a LayerZero send from LayerZero Scan.
+  ([#605](https://github.com/xebra-org/xebra/pull/605))
+
+**Docs**:
+
+- Added [Send other stablecoins](/docs/guides/send-other-stablecoins): the coins that go over
+  LayerZero, the steps and the fee, tracking, and delivering another stablecoin with NEAR Intents.
+
 **API** (live):
 
 - Every EVM chain that can send now also reaches Stellar and Sui: 706 routes on 2026-12-15, listed by
@@ -22,6 +36,10 @@ description: What changed in the Xebra API and SDK, newest first.
 
 **SDK**, `@xebra/sdk` (in the next release; 0.5.1 does not have these):
 
+- `quote` and `createTransfer` take `coin`, and `getTransfer` and `waitForDelivery` take `{ coin }`, for
+  a LayerZero send. `quote` also now sends `sender`, which the API reads for Hyperliquid.
+  `@xebra/sdk/build` has `buildStellarOftSend`, `buildEvmOftSend` and `quoteOftNativeFee`, and
+  `@xebra/sdk/core` has the coin registry and `readOftDelivery`.
 - `checkStellarRecipient(input)` in `@xebra/sdk/core` checks a recipient for a transfer into Stellar
   and returns an `AddressCheck` like `checkEvmAddress`, `checkSolanaAddress` and `checkSuiAddress`.
   It accepts a `G...` account or an `M...` exchange deposit address, refuses a `C...` contract, and
