@@ -2,13 +2,21 @@ import { describe, expect, it } from "vitest";
 import { visibleCoins } from "./send-ui";
 
 describe("visibleCoins", () => {
-  it("falls back to the current coin when no route coin list is supplied", () => {
+  it("is just the current coin when the route lists none", () => {
     expect(visibleCoins(undefined, "USDC")).toEqual(["USDC"]);
     expect(visibleCoins([], "USDC")).toEqual(["USDC"]);
   });
 
-  it("returns only the coins supported by the route, deduplicated", () => {
-    expect(visibleCoins(["USDC", "USDT0", "USDC"], "USDC")).toEqual(["USDC", "USDT0"]);
-    expect(visibleCoins(["USDT0"], "USDT0")).toEqual(["USDT0"]);
+  it("offers only the coins the route carries, once each, in the route's order", () => {
+    expect(visibleCoins(["USDC", "USDT0", "USDC", "PYUSD"], "USDC")).toEqual([
+      "USDC",
+      "USDT0",
+      "PYUSD",
+    ]);
+  });
+
+  it("never leaves the chosen coin without an option", () => {
+    // Switching to a route that no longer carries it: the field keeps its value until it is changed.
+    expect(visibleCoins(["USDT0"], "USDC")).toEqual(["USDC", "USDT0"]);
   });
 });
