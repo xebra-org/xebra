@@ -22,11 +22,16 @@ describe("normalizeLocaleAmount", () => {
   it("refuses ambiguous inputs with both marks or comma followed by exactly 3 digits", () => {
     const both = normalizeLocaleAmount("1.234,56", "es");
     expect(both.ok).toBe(false);
-    if (!both.ok) expect(both.error).toContain("?");
+    if (!both.ok) expect(both.error.key).toBe("amount.bothMarks");
 
     const threeDigits = normalizeLocaleAmount("1,000", "pt-BR");
     expect(threeDigits.ok).toBe(false);
-    if (!threeDigits.ok) expect(threeDigits.error).toContain("Did you mean");
+    if (!threeDigits.ok) {
+      expect(threeDigits.error).toEqual({
+        key: "amount.askComma",
+        vars: { thousands: "1000", decimals: "1,000" },
+      });
+    }
   });
 
   it("refuses a dot before exactly three digits where the comma is the decimal mark", () => {

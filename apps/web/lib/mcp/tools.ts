@@ -29,7 +29,13 @@ export type { Deps, StellarRoutes } from "../api/deps";
  * fakes and the real wiring (`lib/mcp/server.ts`) is one small file.
  */
 
-type SourceId = "stellar" | EvmChainId;
+/**
+ * The sources a link can open, which are the ones these tools offer: Stellar, Solana and the EVM
+ * chains. Sui and Aptos each have a page of their own that a link cannot preselect
+ * (`parseDeepLink` drops a link from either), so they are not offered as sources. A transfer sent
+ * from them can still be followed with get_transfer_status.
+ */
+type SourceId = "stellar" | "solana" | EvmChainId;
 
 const READ_ONLY = {
   readOnlyHint: true,
@@ -38,7 +44,8 @@ const READ_ONLY = {
   openWorldHint: true,
 } as const;
 
-const SOURCE_NAME = (id: SourceId): string => (id === "stellar" ? "Stellar" : EVM_CHAINS[id].name);
+const SOURCE_NAME = (id: SourceId): string =>
+  id === "stellar" ? "Stellar" : id === "solana" ? "Solana" : EVM_CHAINS[id].name;
 const DEST_NAME = (id: DestId): string =>
   id === "stellar"
     ? "Stellar"
@@ -54,7 +61,7 @@ function readChain(raw: unknown): string {
 
 const asSource = (raw: unknown): SourceId | null => {
   const v = readChain(raw);
-  return v === "stellar" || isEvmChainId(v) ? v : null;
+  return v === "stellar" || v === "solana" || isEvmChainId(v) ? v : null;
 };
 const asDest = (raw: unknown): DestId | null => {
   const v = readChain(raw);
@@ -65,7 +72,7 @@ const ROUTE_ARGS = {
   from: {
     type: "string",
     description:
-      "Source chain id: 'stellar', or an EVM chain id such as 'arc'. Call list_routes for the ids.",
+      "Source chain id: 'stellar', 'solana', or an EVM chain id such as 'arc'. Call list_routes for the ids.",
   },
   to: {
     type: "string",
@@ -124,11 +131,10 @@ export function buildTools(deps: Deps): Tool[] {
     annotations: READ_ONLY,
     async run() {
       const { routes: groups, stellarContractRead } = await service.routes();
-      // These tools hand out links to the bridge page for Stellar and the EVM chains only. Sui has a
-      // page of its own and a link cannot preselect Aptos. A link can preselect Solana, but these
-      // tools do not price or check a Solana send yet, so it is not offered here either.
+      // Only the sources a link can open are offered (see SourceId): Stellar, Solana and the EVM
+      // chains. Sui and Aptos each have a page of their own, and a link from them is dropped.
       const routes = groups
-        .filter((g) => g.from !== "sui" && g.from !== "solana" && g.from !== "aptos")
+        .filter((g) => asSource(g.from) !== null)
         .map((g) => ({ from: g.from, to: g.to.map((d) => ({ id: d.id, name: d.name })) }));
       const lines = routes
         .filter((r) => r.to.length > 0)
@@ -140,7 +146,7 @@ export function buildTools(deps: Deps): Tool[] {
         ? ""
         : "\nNote: the Stellar contract could not be read just now, so the Stellar list shows only Solana and Arc. More chains may be live; try again shortly.";
       return toolOk(
-        `Xebra routes (${assetWording()}, Circle CCTP):\n${lines.join("\n")}${note}\nTo send, use create_transfer_link and have the person open it and sign in their own wallet.`,
+        `Xebra routes (${assetWording()}, Circle CCTP):\n${lines.join("\n")}${note}\nTo send, use create_transfer_link and have the person open it and sign in their own wallet. Sui and Aptos are not offered as sources here, because a link cannot open them, but get_transfer_status follows a transfer sent from either.`,
         { routes: routes.filter((r) => r.to.length > 0) },
       );
     },
@@ -260,10 +266,8 @@ export function buildTools(deps: Deps): Tool[] {
     annotations: READ_ONLY,
     async run(args) {
       const rawFrom = args.from === undefined ? "stellar" : args.from;
-      const statusSource =
-        rawFrom === "solana" || rawFrom === "sui" || rawFrom === "aptos"
-          ? rawFrom
-          : asSource(rawFrom);
+      // Sui and Aptos are not sources of a link, but their transfers are followed all the same.
+      const statusSource = rawFrom === "sui" || rawFrom === "aptos" ? rawFrom : asSource(rawFrom);
       if (!statusSource) return toolError("from must be a chain id from list_routes.");
       const rawTx = typeof args.tx === "string" ? args.tx.trim() : "";
       const isBase58 = statusSource === "sui" || statusSource === "solana";
@@ -298,13 +302,11 @@ export function buildTools(deps: Deps): Tool[] {
       }
       const { circleState: state, deliveryTx: forwardTxHash, reason, claimUrl } = status;
       const fromName =
-        statusSource === "solana"
-          ? "Solana"
-          : statusSource === "sui"
-            ? "Sui"
-            : statusSource === "aptos"
-              ? "Aptos"
-              : SOURCE_NAME(statusSource);
+        statusSource === "sui"
+          ? "Sui"
+          : statusSource === "aptos"
+            ? "Aptos"
+            : SOURCE_NAME(statusSource);
       return toolOk(
         `Transfer ${tx} from ${fromName}: ${state}${forwardTxHash ? `, delivered in ${forwardTxHash}` : ""}.${claimUrl ? ` Delivery did not complete on its own; the recipient can claim it at ${claimUrl}.` : ""}`,
         { from: statusSource, tx, state, forwardTxHash, reason },
@@ -379,7 +381,7 @@ function stellarAnswer(to: DestId, option: QuoteOption | undefined, status: Stat
 }
 
 function evmAnswer(
-  from: EvmChainId,
+  from: Exclude<SourceId, "stellar">,
   to: DestId,
   units: bigint,
   options: QuoteOption[],
@@ -408,7 +410,7 @@ function evmAnswer(
     return toolError("Circle's delivery fee could not be read just now. Try again shortly.");
   }
   return toolOk(
-    `Sending ${formatUsdc6(units)} USDC from ${EVM_CHAINS[from].name} to ${DEST_NAME(to)}:\n${lines.join("\n")}\nCircle status: ${status.circle}.${to === "stellar" || to === "sui" ? ` Circle does not deliver into ${DEST_NAME(to)}: Xebra's relayer finishes the transfer, and the recipient can claim it at xebra.exchange/claim if it does not arrive.` : ""} Fees can move before signing; the page shows the final figure.`,
+    `Sending ${formatUsdc6(units)} USDC from ${SOURCE_NAME(from)} to ${DEST_NAME(to)}:\n${lines.join("\n")}\nCircle status: ${status.circle}.${to === "stellar" || to === "sui" ? ` Circle does not deliver into ${DEST_NAME(to)}: Xebra's relayer finishes the transfer, and the recipient can claim it at xebra.exchange/claim if it does not arrive.` : ""} Fees can move before signing; the page shows the final figure.`,
     { from, to, sent: formatUsdc6(units), options: out, ...status },
   );
 }

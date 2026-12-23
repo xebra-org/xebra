@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -233,5 +234,57 @@ describe("CoinChooser", () => {
     expect([...select.options].map((o) => o.value)).toEqual(["USDC", "USDT0", "PYUSD"]);
     rerender(<CoinChooser coin="USDC" coins={["USDC"]} onChange={() => undefined} />);
     expect(container.querySelector("select")).toBeNull();
+  });
+});
+
+describe("AmountField decimal comma", () => {
+  /** A parent that holds the dot form, as every send form does. */
+  function Harness({ locale, start = "" }: { locale: "en" | "es"; start?: string }) {
+    const [value, setValue] = useState(start);
+    return (
+      <SendBody>
+        <AmountField id="send-amount" value={value} onChange={setValue} locale={locale} />
+        <output data-testid="held">{value}</output>
+      </SendBody>
+    );
+  }
+  const type = (text: string) =>
+    fireEvent.change(screen.getByLabelText(/You send|Tú envías/), { target: { value: text } });
+
+  it("hands the form a dot amount while the field keeps what was typed", () => {
+    render(<Harness locale="es" />);
+    type("12,50");
+    expect(screen.getByTestId("held").textContent).toBe("12.50");
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("12,50");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("asks, in the page's language, about an amount that could be thousands", () => {
+    render(<Harness locale="es" />);
+    type("1,000");
+    expect(screen.getByRole("alert").textContent).toContain("¿Querías escribir 1000 o 1,000?");
+    expect(screen.getByTestId("held").textContent).toBe("1,000");
+  });
+
+  it("shows an amount set from outside (Max) in the page's decimal mark, with no question", () => {
+    render(<Harness locale="es" start="1000.5" />);
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("1000,5");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("rewrites a typed dot into the page's comma when the person leaves the field", () => {
+    render(<Harness locale="es" />);
+    type("7.25");
+    fireEvent.blur(screen.getByRole("textbox"));
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("7,25");
+    expect(screen.getByTestId("held").textContent).toBe("7.25");
+  });
+
+  it("tells an English page to use a dot", () => {
+    render(<Harness locale="en" />);
+    type("12,50");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Use a dot for decimals (for example 12.50) and no commas.",
+    );
   });
 });

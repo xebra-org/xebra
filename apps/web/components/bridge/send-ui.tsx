@@ -9,6 +9,7 @@
  * before") is left out, never filled with an example.
  */
 
+import { usePathname } from "next/navigation";
 import {
   type ReactNode,
   createContext,
@@ -23,8 +24,10 @@ import {
 import { friendlyAddressError, receiverRefusal } from "../../lib/address-family";
 import { coinDisplay } from "../../lib/coins";
 import { formatShortDate } from "../../lib/format-locale";
-import { t } from "../../lib/i18n";
+import { type Locale, t } from "../../lib/i18n";
 import { rich } from "../../lib/i18n/rich";
+import { splitLocale } from "../../lib/i18n/switch";
+import { formatInLocale, normalizeLocaleAmount } from "../../lib/locale-amount";
 import { canReadClipboard, readPastedAddress } from "../../lib/paste-address";
 import { looksLikePaymentLink, readPaymentLink } from "../../lib/payment-link";
 import { addressGroups, shortFigure, splitFigure } from "../../lib/send-format";
@@ -159,9 +162,11 @@ export function AmountField({
   hint,
   balance,
   disabled,
+  locale,
 }: {
   id: string;
   label?: string | undefined;
+  /** Always the amount with a dot ("12.50"), whatever the person typed. */
   value: string;
   onChange: (v: string) => void;
   onBlur?: (() => void) | undefined;
@@ -176,7 +181,20 @@ export function AmountField({
   /** A real balance read from the wallet, with Max. Omit when not read. */
   balance?: { text: string; onMax?: (() => void) | undefined } | undefined;
   disabled?: boolean | undefined;
+  /** The page's language, which says if a comma is the decimal mark. Read from the URL if omitted. */
+  locale?: Locale | undefined;
 }) {
+  const pathname = usePathname();
+  const lang = locale ?? splitLocale(pathname ?? "/").locale;
+  // What the person typed last. The parent holds the dot form; this keeps "12,5" showing as typed.
+  const [typed, setTyped] = useState<string | null>(null);
+  const read = typed === null ? null : normalizeLocaleAmount(typed, lang);
+  // The typed text stands while it still means `value`; any other change (Max, a reset) wins.
+  const fromTyping =
+    typed !== null && read !== null && (read.ok ? read.canonical : typed) === value;
+  const shown = fromTyping && typed !== null ? typed : formatInLocale(value, lang);
+  const refusal = fromTyping && read !== null && !read.ok ? read.error : null;
+  const problem = refusal ? t(refusal.key, lang, refusal.vars) : error;
   const errId = `${id}-err`;
   const options = visibleCoins(coins, coin);
   const canPick = Boolean(onCoinChange && options.length > 1);
@@ -202,7 +220,7 @@ export function AmountField({
           </p>
         )}
       </div>
-      <div className={`well amt${error ? " bad" : ""}`}>
+      <div className={`well amt${problem ? " bad" : ""}`}>
         <input
           id={id}
           name="amount"
@@ -210,12 +228,22 @@ export function AmountField({
           inputMode="decimal"
           autoComplete="off"
           placeholder="0.00"
-          value={value}
+          value={shown}
           disabled={disabled}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errId : undefined}
-          onChange={(e) => onChange(e.target.value)}
-          onBlur={onBlur}
+          aria-invalid={problem ? true : undefined}
+          aria-describedby={problem ? errId : undefined}
+          onChange={(e) => {
+            const text = e.target.value;
+            const next = normalizeLocaleAmount(text, lang);
+            setTyped(text);
+            // A refused amount goes on as typed, so the form never treats it as a number.
+            onChange(next.ok ? next.canonical : text);
+          }}
+          onBlur={() => {
+            // Show the amount back in the page's decimal mark before it is reviewed.
+            if (read?.ok) setTyped(read.formatted);
+            onBlur?.();
+          }}
         />
         {canPick ? (
           <label className="cpick">
@@ -240,9 +268,9 @@ export function AmountField({
           </span>
         )}
       </div>
-      {error ? (
+      {problem ? (
         <p className="err" id={errId} role="alert">
-          {error}
+          {problem}
         </p>
       ) : (
         hint && <p className="hint">{hint}</p>

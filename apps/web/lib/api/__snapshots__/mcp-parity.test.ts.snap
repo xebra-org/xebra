@@ -32,7 +32,7 @@ exports[`MCP answers are unchanged by the service refactor > list_routes {} 1`] 
   "text": "Xebra routes (native USDC, Circle CCTP):
 From Stellar (stellar) to: Solana (solana), Base (base)
 From Arc (arc) to: Base (base)
-To send, use create_transfer_link and have the person open it and sign in their own wallet.",
+To send, use create_transfer_link and have the person open it and sign in their own wallet. Sui and Aptos are not offered as sources here, because a link cannot open them, but get_transfer_status follows a transfer sent from either.",
 }
 `;
 
@@ -194,7 +194,7 @@ exports[`MCP answers into Stellar and Sui > list_routes {} 1`] = `
 From Stellar (stellar) to: Solana (solana), Base (base), Sui (sui)
 From Base (base) to: Stellar (stellar), Sui (sui)
 From Arc (arc) to: Base (base)
-To send, use create_transfer_link and have the person open it and sign in their own wallet.",
+To send, use create_transfer_link and have the person open it and sign in their own wallet. Sui and Aptos are not offered as sources here, because a link cannot open them, but get_transfer_status follows a transfer sent from either.",
 }
 `;
 

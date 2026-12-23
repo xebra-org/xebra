@@ -3,8 +3,11 @@
  * ru, de, etc.). The SDK parsers (`packages/sdk/src/core/amounts.ts`) stay dot-only and unchanged.
  *
  * Ambiguous inputs (both dot and comma, or a comma followed by exactly three digits like "1,000")
- * are refused with a plain question rather than guessed.
+ * are refused with a plain question rather than guessed. A refusal names a message key and its
+ * values, so the sentence is read in the page's language (`t(error.key, locale, error.vars)`).
  */
+
+import type { MessageKey } from "./i18n";
 
 const COMMA_DECIMAL_LANGS = new Set(["es", "pt", "fr", "ru", "de", "it", "nl", "pl", "tr", "vi"]);
 
@@ -13,9 +16,11 @@ export function usesDecimalComma(locale: string): boolean {
   return COMMA_DECIMAL_LANGS.has(base);
 }
 
+export type AmountRefusal = { key: MessageKey; vars?: Record<string, string> };
+
 export type NormalizedAmount =
   | { ok: true; canonical: string; formatted: string }
-  | { ok: false; error: string };
+  | { ok: false; error: AmountRefusal };
 
 /** Formats a canonical dot-decimal string back into the locale's decimal mark for display. */
 export function formatInLocale(canonical: string, locale: string): string {
@@ -33,34 +38,21 @@ export function normalizeLocaleAmount(raw: string, locale: string): NormalizedAm
   const hasDot = trimmed.includes(".");
   const hasComma = trimmed.includes(",");
 
-  if (hasDot && hasComma) {
-    return {
-      ok: false,
-      error:
-        "Did you mean thousands or decimals? Use only one decimal mark and no thousands separator.",
-    };
-  }
+  if (hasDot && hasComma) return { ok: false, error: { key: "amount.bothMarks" } };
 
   if (hasComma) {
-    if (!usesDecimalComma(locale)) {
-      return {
-        ok: false,
-        error: "Use a dot for decimals (for example 12.50) and no commas.",
-      };
-    }
+    if (!usesDecimalComma(locale)) return { ok: false, error: { key: "amount.useDot" } };
     const parts = trimmed.split(",");
-    if (parts.length > 2) {
-      return {
-        ok: false,
-        error: "Use only one comma for decimals and no thousands separator.",
-      };
-    }
+    if (parts.length > 2) return { ok: false, error: { key: "amount.oneComma" } };
     const [whole = "", frac = ""] = parts;
     // A comma followed by exactly 3 digits (e.g. "1,000") is ambiguous between thousands and decimals.
     if (whole.length > 0 && /^\d{3}$/.test(frac)) {
       return {
         ok: false,
-        error: `Did you mean ${whole}${frac} or ${whole},${frac}? Remove the comma for thousands, or add a digit if you meant decimals.`,
+        error: {
+          key: "amount.askComma",
+          vars: { thousands: `${whole}${frac}`, decimals: `${whole},${frac}` },
+        },
       };
     }
     const canonical = `${whole}.${frac}`;
@@ -72,7 +64,10 @@ export function normalizeLocaleAmount(raw: string, locale: string): NormalizedAm
     const [whole = "", frac = ""] = trimmed.split(".");
     return {
       ok: false,
-      error: `Did you mean ${whole}${frac} or ${whole},${frac}? Remove the dot for thousands, or add a digit if you meant decimals.`,
+      error: {
+        key: "amount.askDot",
+        vars: { thousands: `${whole}${frac}`, decimals: `${whole},${frac}` },
+      },
     };
   }
 

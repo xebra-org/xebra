@@ -261,11 +261,111 @@ describe("create_transfer_link", () => {
     expect(res.isError).toBe(true);
   });
 
-  it("builds no link from Solana, which the page can open but these tools do not price", async () => {
+  it("builds no link from Solana while the build does not send from it", async () => {
     for (const to of ["base", "stellar"]) {
       const res = await call(deps(), "create_transfer_link", { from: "solana", to, amount: "5" });
       expect(res.isError).toBe(true);
     }
+  });
+});
+
+describe("Solana as a source", () => {
+  const fromSolana = () => deps({ solanaSource: { evm: ["base"], stellar: true, maxUnits: null } });
+
+  it("is offered by list_routes, which still leaves out Sui and Aptos", async () => {
+    const d = deps({
+      solanaSource: { evm: ["base"], stellar: true, maxUnits: null },
+      suiStellar: { enabled: true, maxUnits: null },
+      aptos: { destinations: ["stellar"], maxUnits: null },
+    });
+    const res = await call(d, "list_routes");
+    const routes = (
+      res.structuredContent as { routes: Array<{ from: string; to: Array<{ id: string }> }> }
+    ).routes;
+    expect(routes.find((r) => r.from === "solana")?.to.map((x) => x.id)).toEqual([
+      "stellar",
+      "base",
+    ]);
+    expect(routes.map((r) => r.from)).not.toContain("sui");
+    expect(routes.map((r) => r.from)).not.toContain("aptos");
+    expect(text(res)).toContain("From Solana (solana) to: Stellar (stellar), Base (base)");
+    expect(text(res)).toContain("get_transfer_status follows a transfer sent from either");
+  });
+
+  it("is left out while the build does not send from it", async () => {
+    const res = await call(deps(), "list_routes");
+    const routes = (res.structuredContent as { routes: Array<{ from: string }> }).routes;
+    expect(routes.map((r) => r.from)).not.toContain("solana");
+  });
+
+  it("prices a send to an EVM chain, in any letter case", async () => {
+    const res = await call(fromSolana(), "quote_transfer", {
+      from: "SOLANA",
+      to: "base",
+      amount: "20",
+    });
+    expect(res.isError).toBeUndefined();
+    expect(text(res)).toContain("Sending 20.00 USDC from Solana to Base:");
+  });
+
+  it("builds a link from Solana that the page's own parser reads back", async () => {
+    for (const to of ["base", "stellar"]) {
+      const res = await call(fromSolana(), "create_transfer_link", {
+        from: "solana",
+        to,
+        amount: "5",
+      });
+      expect(res.isError).toBeUndefined();
+      const { url } = res.structuredContent as { url: string };
+      expect(parseDeepLink(new URL(url).search)).toMatchObject({
+        from: "solana",
+        to,
+        amount: "5.00",
+      });
+      expect(text(res)).toContain("from Solana to");
+    }
+  });
+
+  it("refuses Solana to Solana, which no route offers", async () => {
+    const res = await call(fromSolana(), "create_transfer_link", {
+      from: "solana",
+      to: "solana",
+      amount: "5",
+    });
+    expect(res.isError).toBe(true);
+  });
+});
+
+describe("get_transfer_status for sources a link cannot open", () => {
+  const SUI_DIGEST = "9".repeat(44).replace(/9/g, "A");
+  const SOLANA_SIG =
+    "3uY8BdRmijxsnuAqxx5sy12qLBf1QvdoxxJdJgDaveyiHHEMDAwbjBimteY49piuvBoTYhmXu3hELvcyp6AjCSX6";
+
+  it("keeps the case of a Sui digest and a Solana signature, and names the chain", async () => {
+    const d = deps({
+      solanaSource: { evm: ["base"], stellar: true, maxUnits: null },
+      suiStellar: { enabled: true, maxUnits: null },
+      suiStatus: async () => ({ state: "pending" }),
+      solanaStellarStatus: async () => ({ state: "pending" }),
+    });
+    for (const [from, tx, name] of [
+      ["sui", SUI_DIGEST, "Sui"],
+      ["solana", SOLANA_SIG, "Solana"],
+    ] as const) {
+      const res = await call(d, "get_transfer_status", { tx, from });
+      expect(res.isError, `${from}: ${text(res)}`).toBeUndefined();
+      expect(text(res)).toContain(`Transfer ${tx} from ${name}`);
+    }
+  });
+
+  it("checks an Aptos hash as 0x and 64 hex, and takes it in any case", async () => {
+    const hash = `0x${"AB".repeat(32)}`;
+    const d = deps({ aptos: { destinations: ["stellar"], maxUnits: null } });
+    const res = await call(d, "get_transfer_status", { tx: hash, from: "aptos" });
+    expect(text(res)).toContain(`Transfer ${hash.toLowerCase()} from Aptos`);
+    expect((await call(d, "get_transfer_status", { tx: "0x12", from: "aptos" })).isError).toBe(
+      true,
+    );
   });
 });
 

@@ -110,6 +110,16 @@ export const en = {
   "send.youSend": "You send",
   "send.balance": "Balance {amount}",
   "send.max": "Max",
+  "amount.bothMarks":
+    "Did you mean thousands or decimals? Use only one decimal mark and no thousands separator.",
+  "amount.useDot":
+    "Use a dot for decimals (for example 12.50) and no commas.",
+  "amount.oneComma":
+    "Use only one comma for decimals and no thousands separator.",
+  "amount.askComma":
+    "Did you mean {thousands} or {decimals}? Remove the comma for thousands, or add a digit if you meant decimals.",
+  "amount.askDot":
+    "Did you mean {thousands} or {decimals}? Remove the dot for thousands, or add a digit if you meant decimals.",
   "camera.blocked":
     "Camera access was blocked. Allow camera permission in your browser settings to scan a QR code.",
   "camera.none": "No camera was found on this device.",

@@ -120,6 +120,16 @@ export const fr = {
   "send.youSend": "Vous envoyez",
   "send.balance": "Solde {amount}",
   "send.max": "Max",
+  "amount.bothMarks":
+    "Voulez-vous dire des milliers ou des décimales\u00A0? Utilisez une seule marque décimale et aucun séparateur de milliers.",
+  "amount.useDot":
+    "Écrivez les décimales avec un point (par exemple 12.50) et sans virgule.",
+  "amount.oneComma":
+    "Utilisez une seule virgule pour les décimales et aucun séparateur de milliers.",
+  "amount.askComma":
+    "Voulez-vous écrire {thousands} ou {decimals}\u00A0? Retirez la virgule pour des milliers, ou ajoutez un chiffre pour des décimales.",
+  "amount.askDot":
+    "Voulez-vous écrire {thousands} ou {decimals}\u00A0? Retirez le point pour des milliers, ou ajoutez un chiffre pour des décimales.",
   "camera.blocked":
     "L’accès à la caméra a été bloqué. Autorisez la caméra dans les réglages du navigateur pour scanner un QR code.",
   "camera.none": "Aucune caméra n’a été trouvée sur cet appareil.",

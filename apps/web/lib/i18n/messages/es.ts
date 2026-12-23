@@ -117,6 +117,16 @@ export const es = {
   "send.youSend": "Tú envías",
   "send.balance": "Saldo {amount}",
   "send.max": "Máx.",
+  "amount.bothMarks":
+    "¿Querías indicar miles o decimales? Usa una sola marca decimal y ningún separador de miles.",
+  "amount.useDot":
+    "Escribe los decimales con punto (por ejemplo 12.50) y sin comas.",
+  "amount.oneComma":
+    "Usa una sola coma para los decimales y ningún separador de miles.",
+  "amount.askComma":
+    "¿Querías escribir {thousands} o {decimals}? Quita la coma si son miles, o añade un dígito si son decimales.",
+  "amount.askDot":
+    "¿Querías escribir {thousands} o {decimals}? Quita el punto si son miles, o añade un dígito si son decimales.",
   "camera.blocked":
     "Se bloqueó el acceso a la cámara. Permite la cámara en la configuración del navegador para escanear un código QR.",
   "camera.none": "No se encontró ninguna cámara en este dispositivo.",

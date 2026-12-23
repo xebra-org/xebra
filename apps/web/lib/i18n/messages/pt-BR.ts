@@ -118,6 +118,16 @@ export const ptBR = {
   "send.youSend": "Você envia",
   "send.balance": "Saldo {amount}",
   "send.max": "Máx.",
+  "amount.bothMarks":
+    "Você quis dizer milhares ou decimais? Use apenas uma marca decimal e nenhum separador de milhar.",
+  "amount.useDot":
+    "Escreva os decimais com ponto (por exemplo 12.50) e sem vírgulas.",
+  "amount.oneComma":
+    "Use apenas uma vírgula para os decimais e nenhum separador de milhar.",
+  "amount.askComma":
+    "Você quis escrever {thousands} ou {decimals}? Tire a vírgula se forem milhares, ou acrescente um dígito se forem decimais.",
+  "amount.askDot":
+    "Você quis escrever {thousands} ou {decimals}? Tire o ponto se forem milhares, ou acrescente um dígito se forem decimais.",
   "camera.blocked":
     "O acesso à câmera foi bloqueado. Permita a câmera nas configurações do navegador para ler um QR code.",
   "camera.none": "Nenhuma câmera foi encontrada neste dispositivo.",
