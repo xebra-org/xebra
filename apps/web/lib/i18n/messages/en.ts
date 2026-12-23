@@ -112,10 +112,8 @@ export const en = {
   "send.max": "Max",
   "amount.bothMarks":
     "Did you mean thousands or decimals? Use only one decimal mark and no thousands separator.",
-  "amount.useDot":
-    "Use a dot for decimals (for example 12.50) and no commas.",
-  "amount.oneComma":
-    "Use only one comma for decimals and no thousands separator.",
+  "amount.useDot": "Use a dot for decimals (for example 12.50) and no commas.",
+  "amount.oneComma": "Use only one comma for decimals and no thousands separator.",
   "amount.askComma":
     "Did you mean {thousands} or {decimals}? Remove the comma for thousands, or add a digit if you meant decimals.",
   "amount.askDot":

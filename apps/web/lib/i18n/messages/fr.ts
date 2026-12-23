@@ -122,8 +122,7 @@ export const fr = {
   "send.max": "Max",
   "amount.bothMarks":
     "Voulez-vous dire des milliers ou des décimales\u00A0? Utilisez une seule marque décimale et aucun séparateur de milliers.",
-  "amount.useDot":
-    "Écrivez les décimales avec un point (par exemple 12.50) et sans virgule.",
+  "amount.useDot": "Écrivez les décimales avec un point (par exemple 12.50) et sans virgule.",
   "amount.oneComma":
     "Utilisez une seule virgule pour les décimales et aucun séparateur de milliers.",
   "amount.askComma":

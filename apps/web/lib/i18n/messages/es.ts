@@ -119,10 +119,8 @@ export const es = {
   "send.max": "Máx.",
   "amount.bothMarks":
     "¿Querías indicar miles o decimales? Usa una sola marca decimal y ningún separador de miles.",
-  "amount.useDot":
-    "Escribe los decimales con punto (por ejemplo 12.50) y sin comas.",
-  "amount.oneComma":
-    "Usa una sola coma para los decimales y ningún separador de miles.",
+  "amount.useDot": "Escribe los decimales con punto (por ejemplo 12.50) y sin comas.",
+  "amount.oneComma": "Usa una sola coma para los decimales y ningún separador de miles.",
   "amount.askComma":
     "¿Querías escribir {thousands} o {decimals}? Quita la coma si son miles, o añade un dígito si son decimales.",
   "amount.askDot":
