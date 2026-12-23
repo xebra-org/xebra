@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
+import { localePath } from "../lib/seo/i18n";
 import { getDocs } from "../lib/seo/live";
+import { localizedParams, routeLocales } from "../lib/seo/localized";
 import { isIndexedRoute } from "../lib/seo/routes";
 import { CONTENT_UPDATED, absoluteUrl } from "../lib/site";
 
@@ -29,5 +31,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: d.section === "routes" ? "weekly" : "monthly",
     priority: d.path === "/" ? 1 : d.section === "routes" ? 0.7 : 0.8,
   }));
-  return [...written, ...screens, ...legal];
+  // Translated pages: none until a language is in `PUBLISHED_CONTENT_LOCALES`.
+  const translated: MetadataRoute.Sitemap = [
+    ...localizedParams().map(({ locale, page }) => `/${locale}/${page}`),
+    ...routeLocales().flatMap((locale) =>
+      indexed.flatMap((d) => (d.route ? [localePath(d.path, locale)] : [])),
+    ),
+  ].map((path) => ({
+    url: absoluteUrl(path),
+    lastModified: CONTENT_UPDATED,
+    changeFrequency: "monthly",
+    priority: 0.5,
+  }));
+  return [...written, ...screens, ...legal, ...translated];
 }

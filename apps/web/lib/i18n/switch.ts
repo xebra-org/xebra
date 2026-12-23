@@ -7,6 +7,13 @@ import { DEFAULT_LOCALE, type Locale, SUPPORTED_LOCALES, localeHref } from "./in
  */
 export const PUBLISHED_LOCALES: readonly Locale[] = [DEFAULT_LOCALE];
 
+/**
+ * The languages whose written pages (FAQ, fees, how it works, security, route pages) are served. Kept
+ * apart from `PUBLISHED_LOCALES`, which also needs every screen translated. Add a language once a
+ * native speaker has reviewed its text (docs/i18n/glossary.md).
+ */
+export const PUBLISHED_CONTENT_LOCALES: readonly Locale[] = [];
+
 /** Each language written in itself, so its readers can find it from any page. */
 export const LOCALE_NAMES: Record<Locale, string> = {
   en: "English",
