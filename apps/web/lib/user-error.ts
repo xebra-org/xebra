@@ -189,9 +189,10 @@ export function fromClassified(
       return {
         tone: "alarm",
         title: t("userError.funds.title"),
-        body: ctx.feeToken !== undefined
-          ? t("userError.funds.body", undefined, { token: ctx.feeToken })
-          : t("userError.funds.bodyNoToken"),
+        body:
+          ctx.feeToken !== undefined
+            ? t("userError.funds.body", undefined, { token: ctx.feeToken })
+            : t("userError.funds.bodyNoToken"),
         steps: [t("userError.funds.step"), t("userError.sendAgain")],
         funds: "unmoved",
         detail,
@@ -261,9 +262,7 @@ export function describeError(err: unknown, ctx: ErrorContext = {}): UserError {
       title: t("userError.unsure.title"),
       body: t("userError.unsure.body"),
       steps: [
-        txHash
-          ? t("userError.unsure.stepWithTx")
-          : t("userError.checkActivity", undefined, names),
+        txHash ? t("userError.unsure.stepWithTx") : t("userError.checkActivity", undefined, names),
         t("userError.unsure.stepNever"),
       ],
       funds: "uncertain",
@@ -380,11 +379,9 @@ export function oftUserError(
         [t("userError.oft.insufficientBalance.step")],
       );
     case "bad_amount":
-      return stopped(
-        t("userError.oft.badAmount.title"),
-        t("userError.oft.badAmount.body"),
-        [t("userError.oft.badAmount.step")],
-      );
+      return stopped(t("userError.oft.badAmount.title"), t("userError.oft.badAmount.body"), [
+        t("userError.oft.badAmount.step"),
+      ]);
     case "quote_failed":
       return stopped(
         t("userError.oft.quoteFailed.title", undefined, vars),
