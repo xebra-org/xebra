@@ -362,6 +362,140 @@ export const en = {
   "recover.submit": "Sign and submit",
   "recover.note":
     "The recovery script has already signed for the fee and rent. Your wallet only adds the signature for the stranded address. If anything fails, no funds move — the rent is refunded when the temporary account is closed in the final step.",
+  "claim.title": "Claim a transfer yourself",
+  "claim.intro":
+    "Circle’s attestation for a burn is public, so anyone holding it can complete the mint — including you, and including transfers that are not yours. Use this when Circle’s automatic delivery failed.",
+  "claim.how.heading": "How claiming works",
+  "claim.how.step1": "Choose the chain the burn was made on and paste its transaction hash.",
+  "claim.how.step2": "The page asks Circle for the burn’s attestation, which is public.",
+  "claim.how.step3":
+    "Connect a wallet on the destination chain and submit the mint. You pay that chain’s gas; the USDC goes to whoever the burn named.",
+  "claim.how.solanaNote":
+    "On Solana that is the transaction fee plus about 0.0007 SOL of permanent rent, and about 0.0015 SOL more if the recipient’s USDC account has to be opened first. If the page says “already minted”, Circle delivered it and there is nothing to claim.",
+  "claim.stellarContract": "Stellar contract",
+  "claim.circleUnavailable":
+    "Circle's service is not answering right now. Your transfer is not lost; try again in a few minutes.",
+  "claim.notUnderstood":
+    "That request was not understood. Check the transaction hash and try again.",
+  "claim.notFound": "Circle has no message for that transaction.",
+  "claim.badSuiDigest":
+    "That is not a Sui transaction digest. Copy it from your wallet or a Sui explorer.",
+  "claim.badSolanaSignature":
+    "That is not a Solana transaction signature. Copy it from your wallet or Solscan.",
+  "claim.looksEvm":
+    "That looks like a transaction on an EVM chain. Choose the chain it was burned on above.",
+  "claim.badStellarHash": "That is not a Stellar transaction hash — expected 64 hex characters.",
+  "claim.badEvmHash":
+    "That is not a {chain} transaction hash — expected 0x followed by 64 hex characters.",
+  "claim.asking": "Asking Circle for the attestation…",
+  "claim.burnedOn": "Burned on",
+  "claim.burnTx": "Burn transaction",
+  "claim.ph.stellar": "64 hex characters",
+  "claim.ph.sui": "Sui transaction digest",
+  "claim.ph.solana": "Solana transaction signature",
+  "claim.ph.evm": "0x and 64 hex characters",
+  "claim.lookUp": "Look up",
+  "claim.pending.title": "Circle has not signed this yet",
+  "claim.pending.body":
+    "Attestation usually lands within a few minutes of the burn, and can take about half an hour for a Standard transfer from some chains. Nothing is wrong and nothing is lost — try again shortly.",
+  "claim.unknown.title": "No CCTP transfer found",
+  "claim.unavailable.title": "Circle is not answering right now",
+  "claim.unsupported.title": "This page cannot claim on that chain",
+  "claim.unsupported.body":
+    "Circle attested this transfer for a destination (CCTP domain {domain}) that this page does not submit to. The attestation is still valid and can be submitted with any CCTP tool.",
+  "claim.alreadyMinted.title": "Already minted",
+  "claim.alreadyMinted.body":
+    "Circle has already delivered this transfer — most likely its forwarding service got there first. Nothing is owed and there is nothing to claim.",
+  "claim.minted": "Minted",
+  "claim.payingWallet": "Paying wallet",
+  "claim.claimIt": "Claim it",
+  "claim.cancelled.body":
+    "You cancelled. Your USDC is still waiting to be claimed; try again any time.",
+  "claim.maybeSent.title": "Could not confirm claim",
+  "claim.maybeSent.bodyStatus":
+    "Your claim may have gone out. Check your wallet or the transfer status before trying again.",
+  "claim.maybeSent.bodyExplorer":
+    "Your claim may have gone out. Check your wallet or explorer before trying again.",
+  "claim.building": "Building the transaction…",
+  "claim.buildingMint": "Building the mint…",
+  "claim.step.openAccount": "Opening the USDC account (1 of 2)",
+  "claim.step.mintTwo": "Minting (2 of 2)",
+  "claim.step.mint": "Minting",
+  "claim.step.confirm": "{step}: confirm in your wallet…",
+  "claim.step.submitting": "{step}: submitting…",
+  "claim.step.waitingSolana": "{step}: waiting for Solana…",
+  "claim.solana.ready.title": "Attested and claimable",
+  "claim.solana.ready.body":
+    "The funds are waiting. Submitting the mint costs you the Solana fee and about 0.0007 SOL of account rent, which nobody can reclaim — this is the cost Circle’s delivery fee normally covers. If the recipient has no USDC account yet, opening one is a separate wallet prompt first and about 0.0015 SOL more.",
+  "claim.solana.payerNote":
+    "This wallet pays the gas. The USDC goes to whoever the burn named, which may be someone else entirely — that is how a stuck transfer can be rescued by a third party.",
+  "claim.whoReceives.title": "Who receives this?",
+  "claim.whoReceives.body":
+    "{reason}. The address is checked against the burn before anything is signed.",
+  "claim.ph.destWallet": "Destination Solana wallet",
+  "claim.switching": "Switching to {chain}…",
+  "claim.checking": "Checking the transfer…",
+  "claim.wouldFail": "{chain} says this mint would fail: {reason}",
+  "claim.confirmWallet": "Confirm in your wallet…",
+  "claim.waitingFor": "Waiting for {chain}…",
+  "claim.reverted": "the transaction {hash} reverted on chain",
+  "claim.askingResign": "Asking Circle to sign again…",
+  "claim.reattestRefused": "Circle did not accept the request: {reason}.",
+  "claim.viewExplorer": "View on the {chain} explorer",
+  "claim.confirming.title": "Your claim was sent and is still confirming",
+  "claim.expired.title": "This attestation has run out",
+  "claim.expired.body":
+    "This was a Fast transfer, and Circle’s signature on one is good for about a day. Nothing is lost: the USDC is still burned and still owed. Circle signs it again on request, and the new signature can be claimed here in the usual way.",
+  "claim.expired.asked":
+    "Circle has been asked. A fresh attestation usually takes a minute or two; look the transaction up again when it has.",
+  "claim.askFresh": "Ask Circle for a fresh attestation",
+  "claim.cannotAsk.title": "Cannot ask from here",
+  "claim.cannotAsk.body":
+    "Circle did not report the identifier a fresh attestation is requested by. Look the transaction up again in a moment.",
+  "claim.evm.ready.title": "Attested and claimable on {chain}",
+  "claim.evm.ready.body":
+    "The funds are waiting. Submitting the mint costs you gas on {chain}: {cost}. This is the cost Circle’s delivery fee normally covers.",
+  "claim.connectWallet": "Connect wallet",
+  "claim.evm.payerNote":
+    "This wallet pays the gas and needs a little {symbol} on {chain} for it. The USDC goes to whoever the burn named, which may be someone else entirely — that is how a stuck transfer can be rescued by a third party.",
+  "claim.stellar.noRoute.title": "This page cannot finish this one on Stellar",
+  "claim.stellar.noRoute.body":
+    "Circle signed this transfer to Stellar, but it was sent from a network this page does not finish Stellar transfers for. The transfer is still waiting and nothing is lost.",
+  "claim.stellar.already.title": "Already finished",
+  "claim.stellar.already.body":
+    "This transfer is already in its Stellar account. Nothing is owed and there is nothing to finish.",
+  "claim.stellar.finished.title": "Finished on Stellar",
+  "claim.stellar.finished.body": "The USDC is in the recipient’s Stellar account.",
+  "claim.viewStellarExpert": "View on stellar.expert",
+  "claim.stellar.ready.title": "Ready to finish on Stellar",
+  "claim.stellar.ready.body":
+    "Circle has signed this transfer to Stellar. One Stellar transaction finishes it. You pay Stellar’s small network fee in XLM, usually a few hundredths of an XLM, and nothing else. The USDC goes to the Stellar account the transfer named, whoever signs.",
+  "claim.connectStellar": "Connect a Stellar wallet",
+  "claim.stellar.payerNote":
+    "This wallet pays the XLM fee. It needs a little XLM. Anyone can finish a transfer for someone else this way.",
+  "claim.stellar.busy": "Confirm in your wallet, then wait for Stellar…",
+  "claim.stellar.finish": "Finish on Stellar",
+  "claim.stellar.connectToFinish": "Connect a Stellar wallet to finish",
+  "claim.sui.relaying": "Xebra is finishing it on Sui…",
+  "claim.sui.relayFailedReason": "{reason} You can still finish it with your own Sui wallet below.",
+  "claim.sui.relayFailed":
+    "Xebra could not finish this one. You can still finish it with your own Sui wallet below.",
+  "claim.sui.unreachable": "Xebra could not reach Sui just now. Try again in a moment.",
+  "claim.serverAnswered": "the server answered {status}",
+  "claim.recipientMismatch": "the transfer's recipient does not match what this page showed",
+  "claim.sui.already":
+    "This transfer is already on Sui. Nothing is owed and there is nothing to claim.",
+  "claim.viewSuiscan": "View on Suiscan",
+  "claim.sui.ready.title": "Ready to claim on Sui",
+  "claim.sui.ready.body":
+    "{amount} USDC is waiting for {recipient}. Circle does not deliver to Sui by itself, so one Sui transaction finishes it. It costs a little SUI for gas, usually under 0.01 SUI.",
+  "claim.sui.relayButton": "Let Xebra finish it and pay the gas",
+  "claim.sui.relayNote": "Free, nothing to sign. Or claim it with your own Sui wallet:",
+  "claim.connectSui": "Connect Sui wallet",
+  "claim.sui.payerNote":
+    "This wallet pays the gas. The USDC goes to the address above, whichever wallet signs, so anyone can finish a transfer for someone else.",
+  "claim.sui.claimWithMine": "Claim with my Sui wallet",
+  "claim.sui.claim": "Claim on Sui",
 } as const;
 
 export type MessageKey = keyof typeof en;

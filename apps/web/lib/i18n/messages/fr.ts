@@ -377,4 +377,143 @@ export const fr = {
   "recover.submit": "Signer et envoyer",
   "recover.note":
     "Le script de récupération a déjà signé pour les frais et le loyer. Votre portefeuille ajoute seulement la signature de l’adresse bloquée. En cas d’échec, aucun fonds ne bouge ; le loyer est remboursé à la fermeture du compte temporaire à la dernière étape.",
+  "claim.title": "Réclamez vous-même un transfert",
+  "claim.intro":
+    "L’attestation de Circle pour une destruction est publique\u00A0: toute personne qui la détient peut terminer la création, vous compris, y compris pour des transferts qui ne sont pas les vôtres. Utilisez-la quand la livraison automatique de Circle a échoué.",
+  "claim.how.heading": "Comment fonctionne la réclamation",
+  "claim.how.step1":
+    "Choisissez le réseau sur lequel la destruction a eu lieu et collez le hash de sa transaction.",
+  "claim.how.step2": "La page demande à Circle l’attestation de la destruction, qui est publique.",
+  "claim.how.step3":
+    "Connectez un portefeuille sur le réseau de destination et soumettez la création. Vous payez le gas de ce réseau\u00A0; les USDC vont à la personne désignée par la destruction.",
+  "claim.how.solanaNote":
+    "Sur Solana, ce sont les frais de la transaction plus environ 0,0007 SOL de loyer permanent, et environ 0,0015 SOL de plus si le compte USDC du destinataire doit d’abord être ouvert. Si la page indique « déjà créé », Circle l’a livré et il n’y a rien à réclamer.",
+  "claim.stellarContract": "Contrat Stellar",
+  "claim.circleUnavailable":
+    "Le service de Circle ne répond pas pour le moment. Votre transfert n’est pas perdu\u00A0; réessayez dans quelques minutes.",
+  "claim.notUnderstood":
+    "Cette demande n’a pas été comprise. Vérifiez le hash de la transaction et réessayez.",
+  "claim.notFound": "Circle n’a aucun message pour cette transaction.",
+  "claim.badSuiDigest":
+    "Ce n’est pas un digest de transaction Sui. Copiez-le depuis votre portefeuille ou un explorateur Sui.",
+  "claim.badSolanaSignature":
+    "Ce n’est pas une signature de transaction Solana. Copiez-la depuis votre portefeuille ou Solscan.",
+  "claim.looksEvm":
+    "Cela ressemble à une transaction sur un réseau EVM. Choisissez ci-dessus le réseau sur lequel la destruction a eu lieu.",
+  "claim.badStellarHash":
+    "Ce n’est pas un hash de transaction Stellar\u00A0: 64 caractères hexadécimaux sont attendus.",
+  "claim.badEvmHash":
+    "Ce n’est pas un hash de transaction {chain}\u00A0: 0x suivi de 64 caractères hexadécimaux est attendu.",
+  "claim.asking": "Demande de l’attestation à Circle…",
+  "claim.burnedOn": "Détruit sur",
+  "claim.burnTx": "Transaction de destruction",
+  "claim.ph.stellar": "64 caractères hexadécimaux",
+  "claim.ph.sui": "Digest de la transaction Sui",
+  "claim.ph.solana": "Signature de la transaction Solana",
+  "claim.ph.evm": "0x et 64 caractères hexadécimaux",
+  "claim.lookUp": "Rechercher",
+  "claim.pending.title": "Circle ne l’a pas encore signé",
+  "claim.pending.body":
+    "L’attestation arrive en général quelques minutes après la destruction, et peut prendre environ une demi-heure pour un transfert Standard depuis certains réseaux. Il n’y a aucun problème et rien n’est perdu\u00A0: réessayez dans un instant.",
+  "claim.unknown.title": "Aucun transfert CCTP trouvé",
+  "claim.unavailable.title": "Circle ne répond pas pour le moment",
+  "claim.unsupported.title": "Cette page ne peut pas réclamer sur ce réseau",
+  "claim.unsupported.body":
+    "Circle a attesté ce transfert pour une destination (domaine CCTP {domain}) à laquelle cette page ne soumet pas. L’attestation reste valable et peut être soumise avec n’importe quel outil CCTP.",
+  "claim.alreadyMinted.title": "Déjà créé",
+  "claim.alreadyMinted.body":
+    "Circle a déjà livré ce transfert, très probablement grâce à son service de réacheminement. Rien n’est dû et il n’y a rien à réclamer.",
+  "claim.minted": "Créé",
+  "claim.payingWallet": "Portefeuille payeur",
+  "claim.claimIt": "Réclamer",
+  "claim.cancelled.body":
+    "Vous avez annulé. Vos USDC attendent toujours d’être réclamés\u00A0; réessayez quand vous voulez.",
+  "claim.maybeSent.title": "Impossible de confirmer la réclamation",
+  "claim.maybeSent.bodyStatus":
+    "Votre réclamation est peut-être déjà partie. Vérifiez votre portefeuille ou l’état du transfert avant de réessayer.",
+  "claim.maybeSent.bodyExplorer":
+    "Votre réclamation est peut-être déjà partie. Vérifiez votre portefeuille ou l’explorateur avant de réessayer.",
+  "claim.building": "Préparation de la transaction…",
+  "claim.buildingMint": "Préparation de la création…",
+  "claim.step.openAccount": "Ouverture du compte USDC (1 sur 2)",
+  "claim.step.mintTwo": "Création (2 sur 2)",
+  "claim.step.mint": "Création",
+  "claim.step.confirm": "{step}\u00A0: confirmez dans votre portefeuille…",
+  "claim.step.submitting": "{step}\u00A0: envoi…",
+  "claim.step.waitingSolana": "{step}\u00A0: attente de Solana…",
+  "claim.solana.ready.title": "Attesté et réclamable",
+  "claim.solana.ready.body":
+    "Les fonds attendent. Soumettre la création vous coûte les frais de Solana et environ 0,0007 SOL de loyer du compte, que personne ne peut récupérer\u00A0; c’est le coût que couvrent normalement les frais de livraison de Circle. Si le destinataire n’a pas encore de compte USDC, en ouvrir un est une demande distincte au portefeuille, d’abord, et environ 0,0015 SOL de plus.",
+  "claim.solana.payerNote":
+    "Ce portefeuille paie le gas. Les USDC vont à la personne désignée par la destruction, qui peut être quelqu’un d’autre\u00A0; c’est ainsi qu’un tiers peut débloquer un transfert bloqué.",
+  "claim.whoReceives.title": "Qui le reçoit\u00A0?",
+  "claim.whoReceives.body":
+    "{reason}. L’adresse est vérifiée par rapport à la destruction avant toute signature.",
+  "claim.ph.destWallet": "Portefeuille Solana de destination",
+  "claim.switching": "Passage à {chain}…",
+  "claim.checking": "Vérification du transfert…",
+  "claim.wouldFail": "{chain} indique que cette création échouerait\u00A0: {reason}",
+  "claim.confirmWallet": "Confirmez dans votre portefeuille…",
+  "claim.waitingFor": "Attente de {chain}…",
+  "claim.reverted": "la transaction {hash} a été annulée sur le réseau",
+  "claim.askingResign": "Demande à Circle de signer à nouveau…",
+  "claim.reattestRefused": "Circle n’a pas accepté la demande\u00A0: {reason}.",
+  "claim.viewExplorer": "Voir sur l’explorateur {chain}",
+  "claim.confirming.title":
+    "Votre réclamation a été envoyée et est encore en cours de confirmation",
+  "claim.expired.title": "Cette attestation a expiré",
+  "claim.expired.body":
+    "Il s’agissait d’un transfert Rapide, et la signature de Circle sur un tel transfert reste valable environ un jour. Rien n’est perdu\u00A0: les USDC sont toujours détruits et toujours dus. Circle signe à nouveau sur demande, et la nouvelle signature peut être utilisée ici comme d’habitude.",
+  "claim.expired.asked":
+    "Circle a été sollicitée. Une nouvelle attestation prend en général une ou deux minutes\u00A0; recherchez à nouveau la transaction quand elle sera prête.",
+  "claim.askFresh": "Demander une nouvelle attestation à Circle",
+  "claim.cannotAsk.title": "Impossible de la demander d’ici",
+  "claim.cannotAsk.body":
+    "Circle n’a pas indiqué l’identifiant qui permet de demander une nouvelle attestation. Recherchez à nouveau la transaction dans un instant.",
+  "claim.evm.ready.title": "Attesté et réclamable sur {chain}",
+  "claim.evm.ready.body":
+    "Les fonds attendent. Soumettre la création vous coûte du gas sur {chain}\u00A0: {cost}. C’est le coût que couvrent normalement les frais de livraison de Circle.",
+  "claim.connectWallet": "Connecter le portefeuille",
+  "claim.evm.payerNote":
+    "Ce portefeuille paie le gas et a besoin d’un peu de {symbol} sur {chain} pour cela. Les USDC vont à la personne désignée par la destruction, qui peut être quelqu’un d’autre\u00A0; c’est ainsi qu’un tiers peut débloquer un transfert bloqué.",
+  "claim.stellar.noRoute.title": "Cette page ne peut pas terminer ce transfert sur Stellar",
+  "claim.stellar.noRoute.body":
+    "Circle a signé ce transfert vers Stellar, mais il a été envoyé depuis un réseau pour lequel cette page ne termine pas les transferts vers Stellar. Le transfert attend toujours et rien n’est perdu.",
+  "claim.stellar.already.title": "Déjà terminé",
+  "claim.stellar.already.body":
+    "Ce transfert est déjà sur son compte Stellar. Rien n’est dû et il n’y a rien à terminer.",
+  "claim.stellar.finished.title": "Terminé sur Stellar",
+  "claim.stellar.finished.body": "Les USDC sont sur le compte Stellar du destinataire.",
+  "claim.viewStellarExpert": "Voir sur stellar.expert",
+  "claim.stellar.ready.title": "Prêt à terminer sur Stellar",
+  "claim.stellar.ready.body":
+    "Circle a signé ce transfert vers Stellar. Une transaction Stellar le termine. Vous payez les petits frais de réseau de Stellar en XLM, en général quelques centièmes de XLM, et rien d’autre. Les USDC vont sur le compte Stellar désigné par le transfert, quelle que soit la personne qui signe.",
+  "claim.connectStellar": "Connecter un portefeuille Stellar",
+  "claim.stellar.payerNote":
+    "Ce portefeuille paie les frais en XLM. Il a besoin d’un peu de XLM. De cette façon, n’importe qui peut terminer un transfert pour quelqu’un d’autre.",
+  "claim.stellar.busy": "Confirmez dans votre portefeuille, puis attendez Stellar…",
+  "claim.stellar.finish": "Terminer sur Stellar",
+  "claim.stellar.connectToFinish": "Connectez un portefeuille Stellar pour terminer",
+  "claim.sui.relaying": "Xebra le termine sur Sui…",
+  "claim.sui.relayFailedReason":
+    "{reason} Vous pouvez encore le terminer avec votre propre portefeuille Sui, ci-dessous.",
+  "claim.sui.relayFailed":
+    "Xebra n’a pas pu terminer ce transfert. Vous pouvez encore le terminer avec votre propre portefeuille Sui, ci-dessous.",
+  "claim.sui.unreachable": "Xebra n’a pas pu joindre Sui à l’instant. Réessayez dans un moment.",
+  "claim.serverAnswered": "le serveur a répondu {status}",
+  "claim.recipientMismatch":
+    "le destinataire du transfert ne correspond pas à ce que cette page a affiché",
+  "claim.sui.already": "Ce transfert est déjà sur Sui. Rien n’est dû et il n’y a rien à réclamer.",
+  "claim.viewSuiscan": "Voir sur Suiscan",
+  "claim.sui.ready.title": "Prêt à réclamer sur Sui",
+  "claim.sui.ready.body":
+    "{amount} USDC attendent {recipient}. Circle ne livre pas sur Sui par elle-même\u00A0; une transaction Sui le termine. Cela coûte un peu de SUI de gas, en général moins de 0,01 SUI.",
+  "claim.sui.relayButton": "Laisser Xebra le terminer et payer le gas",
+  "claim.sui.relayNote":
+    "Gratuit, rien à signer. Ou réclamez-le avec votre propre portefeuille Sui\u00A0:",
+  "claim.connectSui": "Connecter un portefeuille Sui",
+  "claim.sui.payerNote":
+    "Ce portefeuille paie le gas. Les USDC vont à l’adresse ci-dessus, quel que soit le portefeuille qui signe\u00A0; n’importe qui peut donc terminer un transfert pour quelqu’un d’autre.",
+  "claim.sui.claimWithMine": "Réclamer avec mon portefeuille Sui",
+  "claim.sui.claim": "Réclamer sur Sui",
 } as const satisfies MessageCatalog;

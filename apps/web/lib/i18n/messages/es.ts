@@ -373,4 +373,142 @@ export const es = {
   "recover.submit": "Firmar y enviar",
   "recover.note":
     "El script de recuperación ya firmó la comisión y la renta. Tu billetera solo agrega la firma de la dirección varada. Si algo falla, no se mueve ningún fondo; la renta se devuelve cuando la cuenta temporal se cierra en el último paso.",
+  "claim.title": "Reclama tú mismo una transferencia",
+  "claim.intro":
+    "La atestación de Circle para una quema es pública, así que cualquiera que la tenga puede completar la emisión, incluido tú y también transferencias que no son tuyas. Úsala cuando la entrega automática de Circle falló.",
+  "claim.how.heading": "Cómo funciona el reclamo",
+  "claim.how.step1": "Elige la red donde se hizo la quema y pega el hash de su transacción.",
+  "claim.how.step2": "La página le pide a Circle la atestación de la quema, que es pública.",
+  "claim.how.step3":
+    "Conecta una billetera en la red de destino y envía la emisión. Tú pagas el gas de esa red; el USDC va a quien nombró la quema.",
+  "claim.how.solanaNote":
+    "En Solana son la comisión de la transacción más unos 0,0007 SOL de renta permanente, y unos 0,0015 SOL más si primero hay que abrir la cuenta de USDC del destinatario. Si la página dice “ya emitido”, Circle lo entregó y no hay nada que reclamar.",
+  "claim.stellarContract": "Contrato de Stellar",
+  "claim.circleUnavailable":
+    "El servicio de Circle no responde en este momento. Tu transferencia no se perdió; vuelve a intentarlo en unos minutos.",
+  "claim.notUnderstood":
+    "No se entendió esa solicitud. Revisa el hash de la transacción y vuelve a intentarlo.",
+  "claim.notFound": "Circle no tiene ningún mensaje para esa transacción.",
+  "claim.badSuiDigest":
+    "Eso no es un digest de transacción de Sui. Cópialo desde tu billetera o desde un explorador de Sui.",
+  "claim.badSolanaSignature":
+    "Eso no es una firma de transacción de Solana. Cópiala desde tu billetera o desde Solscan.",
+  "claim.looksEvm":
+    "Parece una transacción de una red EVM. Elige arriba la red donde se hizo la quema.",
+  "claim.badStellarHash":
+    "Eso no es un hash de transacción de Stellar: se esperan 64 caracteres hexadecimales.",
+  "claim.badEvmHash":
+    "Eso no es un hash de transacción de {chain}: se espera 0x seguido de 64 caracteres hexadecimales.",
+  "claim.asking": "Pidiéndole a Circle la atestación…",
+  "claim.burnedOn": "Quemado en",
+  "claim.burnTx": "Transacción de la quema",
+  "claim.ph.stellar": "64 caracteres hexadecimales",
+  "claim.ph.sui": "Digest de la transacción de Sui",
+  "claim.ph.solana": "Firma de la transacción de Solana",
+  "claim.ph.evm": "0x y 64 caracteres hexadecimales",
+  "claim.lookUp": "Buscar",
+  "claim.pending.title": "Circle todavía no firmó esto",
+  "claim.pending.body":
+    "La atestación suele llegar a los pocos minutos de la quema, y puede tardar cerca de media hora en una transferencia Estándar desde algunas redes. No hay ningún problema y no se perdió nada: vuelve a intentarlo en un rato.",
+  "claim.unknown.title": "No se encontró ninguna transferencia CCTP",
+  "claim.unavailable.title": "Circle no responde en este momento",
+  "claim.unsupported.title": "Esta página no puede reclamar en esa red",
+  "claim.unsupported.body":
+    "Circle atestó esta transferencia para un destino (dominio CCTP {domain}) al que esta página no envía. La atestación sigue siendo válida y se puede enviar con cualquier herramienta CCTP.",
+  "claim.alreadyMinted.title": "Ya emitido",
+  "claim.alreadyMinted.body":
+    "Circle ya entregó esta transferencia, lo más probable es que su servicio de reenvío llegara primero. No se debe nada y no hay nada que reclamar.",
+  "claim.minted": "Emitido",
+  "claim.payingWallet": "Billetera que paga",
+  "claim.claimIt": "Reclamar",
+  "claim.cancelled.body":
+    "Cancelaste. Tu USDC sigue esperando a ser reclamado; vuelve a intentarlo cuando quieras.",
+  "claim.maybeSent.title": "No se pudo confirmar el reclamo",
+  "claim.maybeSent.bodyStatus":
+    "Puede que tu reclamo ya haya salido. Revisa tu billetera o el estado de la transferencia antes de volver a intentarlo.",
+  "claim.maybeSent.bodyExplorer":
+    "Puede que tu reclamo ya haya salido. Revisa tu billetera o el explorador antes de volver a intentarlo.",
+  "claim.building": "Preparando la transacción…",
+  "claim.buildingMint": "Preparando la emisión…",
+  "claim.step.openAccount": "Abriendo la cuenta de USDC (1 de 2)",
+  "claim.step.mintTwo": "Emitiendo (2 de 2)",
+  "claim.step.mint": "Emitiendo",
+  "claim.step.confirm": "{step}: confirma en tu billetera…",
+  "claim.step.submitting": "{step}: enviando…",
+  "claim.step.waitingSolana": "{step}: esperando a Solana…",
+  "claim.solana.ready.title": "Atestada y lista para reclamar",
+  "claim.solana.ready.body":
+    "Los fondos están esperando. Enviar la emisión te cuesta la comisión de Solana y unos 0,0007 SOL de renta de la cuenta, que nadie puede recuperar; es el costo que normalmente cubre la comisión de entrega de Circle. Si el destinatario aún no tiene cuenta de USDC, abrir una es una solicitud aparte a la billetera, antes, y unos 0,0015 SOL más.",
+  "claim.solana.payerNote":
+    "Esta billetera paga el gas. El USDC va a quien nombró la quema, que puede ser otra persona; así es como un tercero puede rescatar una transferencia atascada.",
+  "claim.whoReceives.title": "¿Quién lo recibe?",
+  "claim.whoReceives.body":
+    "{reason}. La dirección se comprueba contra la quema antes de firmar nada.",
+  "claim.ph.destWallet": "Billetera de Solana de destino",
+  "claim.switching": "Cambiando a {chain}…",
+  "claim.checking": "Revisando la transferencia…",
+  "claim.wouldFail": "{chain} indica que esta emisión fallaría: {reason}",
+  "claim.confirmWallet": "Confirma en tu billetera…",
+  "claim.waitingFor": "Esperando a {chain}…",
+  "claim.reverted": "la transacción {hash} se revirtió en la red",
+  "claim.askingResign": "Pidiéndole a Circle que firme de nuevo…",
+  "claim.reattestRefused": "Circle no aceptó la solicitud: {reason}.",
+  "claim.viewExplorer": "Ver en el explorador de {chain}",
+  "claim.confirming.title": "Tu reclamo se envió y aún se está confirmando",
+  "claim.expired.title": "Esta atestación venció",
+  "claim.expired.body":
+    "Esta fue una transferencia Rápida, y la firma de Circle en una dura cerca de un día. No se perdió nada: el USDC sigue quemado y sigue pendiente. Circle la firma de nuevo si se lo pides, y la nueva firma se puede reclamar aquí de la manera habitual.",
+  "claim.expired.asked":
+    "Ya se lo pedimos a Circle. Una atestación nueva suele tardar uno o dos minutos; busca la transacción otra vez cuando esté lista.",
+  "claim.askFresh": "Pedirle a Circle una atestación nueva",
+  "claim.cannotAsk.title": "No se puede pedir desde aquí",
+  "claim.cannotAsk.body":
+    "Circle no informó el identificador con el que se pide una atestación nueva. Busca la transacción otra vez en un momento.",
+  "claim.evm.ready.title": "Atestada y lista para reclamar en {chain}",
+  "claim.evm.ready.body":
+    "Los fondos están esperando. Enviar la emisión te cuesta gas en {chain}: {cost}. Es el costo que normalmente cubre la comisión de entrega de Circle.",
+  "claim.connectWallet": "Conectar billetera",
+  "claim.evm.payerNote":
+    "Esta billetera paga el gas y necesita un poco de {symbol} en {chain} para ello. El USDC va a quien nombró la quema, que puede ser otra persona; así es como un tercero puede rescatar una transferencia atascada.",
+  "claim.stellar.noRoute.title": "Esta página no puede terminar esta transferencia en Stellar",
+  "claim.stellar.noRoute.body":
+    "Circle firmó esta transferencia hacia Stellar, pero se envió desde una red para la que esta página no termina transferencias a Stellar. La transferencia sigue esperando y no se perdió nada.",
+  "claim.stellar.already.title": "Ya terminada",
+  "claim.stellar.already.body":
+    "Esta transferencia ya está en su cuenta de Stellar. No se debe nada y no hay nada que terminar.",
+  "claim.stellar.finished.title": "Terminada en Stellar",
+  "claim.stellar.finished.body": "El USDC está en la cuenta de Stellar del destinatario.",
+  "claim.viewStellarExpert": "Ver en stellar.expert",
+  "claim.stellar.ready.title": "Lista para terminar en Stellar",
+  "claim.stellar.ready.body":
+    "Circle firmó esta transferencia hacia Stellar. Una transacción de Stellar la termina. Pagas la pequeña comisión de red de Stellar en XLM, normalmente unas centésimas de XLM, y nada más. El USDC va a la cuenta de Stellar que nombró la transferencia, sin importar quién firme.",
+  "claim.connectStellar": "Conectar una billetera de Stellar",
+  "claim.stellar.payerNote":
+    "Esta billetera paga la comisión en XLM. Necesita un poco de XLM. Así, cualquiera puede terminar una transferencia por otra persona.",
+  "claim.stellar.busy": "Confirma en tu billetera y espera a Stellar…",
+  "claim.stellar.finish": "Terminar en Stellar",
+  "claim.stellar.connectToFinish": "Conecta una billetera de Stellar para terminar",
+  "claim.sui.relaying": "Xebra lo está terminando en Sui…",
+  "claim.sui.relayFailedReason":
+    "{reason} Aún puedes terminarla con tu propia billetera de Sui, más abajo.",
+  "claim.sui.relayFailed":
+    "Xebra no pudo terminar esta transferencia. Aún puedes terminarla con tu propia billetera de Sui, más abajo.",
+  "claim.sui.unreachable":
+    "Xebra no pudo comunicarse con Sui en este momento. Vuelve a intentarlo en un momento.",
+  "claim.serverAnswered": "el servidor respondió {status}",
+  "claim.recipientMismatch":
+    "el destinatario de la transferencia no coincide con lo que mostró esta página",
+  "claim.sui.already":
+    "Esta transferencia ya está en Sui. No se debe nada y no hay nada que reclamar.",
+  "claim.viewSuiscan": "Ver en Suiscan",
+  "claim.sui.ready.title": "Lista para reclamar en Sui",
+  "claim.sui.ready.body":
+    "{amount} USDC están esperando a {recipient}. Circle no entrega en Sui por sí sola, así que una transacción de Sui la termina. Cuesta un poco de SUI de gas, normalmente menos de 0,01 SUI.",
+  "claim.sui.relayButton": "Dejar que Xebra lo termine y pague el gas",
+  "claim.sui.relayNote": "Gratis, sin nada que firmar. O reclámala con tu propia billetera de Sui:",
+  "claim.connectSui": "Conectar billetera de Sui",
+  "claim.sui.payerNote":
+    "Esta billetera paga el gas. El USDC va a la dirección de arriba, sin importar qué billetera firme, así que cualquiera puede terminar una transferencia por otra persona.",
+  "claim.sui.claimWithMine": "Reclamar con mi billetera de Sui",
+  "claim.sui.claim": "Reclamar en Sui",
 } as const satisfies MessageCatalog;
