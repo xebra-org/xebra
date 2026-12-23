@@ -9,6 +9,8 @@ import { takeCarriedAddress } from "../../lib/address-family";
 import { getUsdcBalance6, spendableUsdc } from "../../lib/evm-bridge";
 import { ensureChain, sendTransaction, waitForReceipt } from "../../lib/evm-rpc";
 import { reportError } from "../../lib/format-error";
+import { t } from "../../lib/i18n";
+import { rich } from "../../lib/i18n/rich";
 import { unitsToInput } from "../../lib/max-amount";
 import { noteArrived, noteSent } from "../../lib/my-transfers";
 import {
@@ -52,8 +54,6 @@ import { useSuiRecipient } from "./use-sui-name";
 
 const DECLINED = /reject|denied|cancel/i;
 const SUI_ADDRESS = /^0x[0-9a-fA-F]{64}$/;
-const eta = (source: EvmChain, destName: string) =>
-  `Circle attests it once ${source.name} has finalised the burn (${source.standardEta}), then Xebra completes the mint on ${destName}.`;
 
 type Delivery =
   | { kind: "waiting" }
@@ -212,7 +212,7 @@ export function EvmStellarPanel({
           // The relayer is switched off here: the recipient finishes it at /claim.
           setDelivery({
             kind: "stuck",
-            message: `Xebra's relayer is not running here, so the mint on ${destName} is done by hand.`,
+            message: t("evmPanel.noRelayer", undefined, { chain: destName }),
           });
           return;
         }
@@ -222,7 +222,7 @@ export function EvmStellarPanel({
         } else if (body.status === "refused" || body.status === "failed") {
           setDelivery({
             kind: "stuck",
-            message: body.reason ?? "The mint could not be completed.",
+            message: body.reason ?? t("evmPanel.mintFailed"),
           });
         } else if (body.status === "submitted") {
           setDelivery({ kind: "completing" });
@@ -250,9 +250,9 @@ export function EvmStellarPanel({
     const from = wallet.address;
     setError(null);
     try {
-      setStep(`Switch your wallet to ${source.name}`);
+      setStep(t("evmPanel.switchWallet", undefined, { chain: source.name }));
       await ensureChain(provider, source);
-      setStep("Preparing the transfer");
+      setStep(t("evmPanel.preparing"));
       const build = await client.createTransfer({
         from: source.id,
         to: destId,
@@ -264,17 +264,17 @@ export function EvmStellarPanel({
       let burn: Hex | null = null;
       let feePaid = false;
       for (const s of build.steps) {
-        if (s.tx.kind !== "evm") throw new Error("Unexpected transaction for an EVM wallet.");
+        if (s.tx.kind !== "evm") throw new Error(t("evmPanel.unexpected"));
         const tx = { from, to: s.tx.to, data: s.tx.data as Hex, chainId: s.tx.chainId };
         if (s.id === "approve") {
-          setStep("Approve the amount in your wallet");
+          setStep(t("evmPanel.approveAmount"));
           const hash = await sendTransaction(provider, tx);
-          setStep(`Waiting for ${source.name} to confirm the approval`);
+          setStep(t("evmPanel.waitingApproval", undefined, { chain: source.name }));
           if ((await waitForReceipt(provider, hash, { timeoutMs: 10 * 60_000 })) !== "success") {
-            throw new Error(`The approval was reverted on ${source.name}. Nothing was burned.`);
+            throw new Error(t("evmPanel.approvalReverted", undefined, { chain: source.name }));
           }
         } else if (s.id === "burn") {
-          setStep("Confirm the transfer in your wallet");
+          setStep(t("form.confirmTransfer"));
           burn = await sendTransaction(provider, tx);
           // From here the burn is out and cannot be recalled.
           setSent({ tx: burn, feePaid: false });
@@ -289,7 +289,7 @@ export function EvmStellarPanel({
             href: claimHref(burn),
           });
         } else if (s.id === "fee") {
-          setStep("Confirm Xebra's fee in your wallet");
+          setStep(t("evmPanel.confirmFee"));
           try {
             await sendTransaction(provider, tx);
             feePaid = true;
@@ -325,34 +325,44 @@ export function EvmStellarPanel({
         rel="noreferrer"
         className="underline underline-offset-2"
       >
-        {source.name} transaction {tx.slice(0, 6)}…{tx.slice(-4)}
+        {t("form.chainTransaction", undefined, {
+          chain: source.name,
+          hash: `${tx.slice(0, 6)}…${tx.slice(-4)}`,
+        })}
       </a>
-      <CopyButton value={tx} label="transaction hash" />
+      <CopyButton value={tx} label={t("form.transactionHash")} />
     </p>
   );
 
   if (sent && to) {
     return (
       <MovingScreen
-        lede={`It is checked once ${source.name} has finalised the burn (${source.standardEta}). Circle does not deliver to ${to.name}, so they claim it there, for ${to.claimCost}.`}
-        steps={["You approve", `Leaves ${source.name}`, CHECK_STEP, `They claim it on ${to.name}`]}
+        lede={t("evmPanel.claimLede", undefined, {
+          from: source.name,
+          eta: source.standardEta,
+          to: to.name,
+          cost: to.claimCost,
+        })}
+        steps={[
+          t("moving.approve"),
+          t("receipt.step.leaves", undefined, { chain: source.name }),
+          CHECK_STEP,
+          t("evmPanel.theyClaimOn", undefined, { chain: to.name }),
+        ]}
         done={1}
         nowLine={step ?? CHECK_PENDING}
         stuck={
           <>
-            {STUCK_LEAD} <a href={claimHref(sent.tx)}>claim page</a>.
+            {STUCK_LEAD} <a href={claimHref(sent.tx)}>{t("form.claimPage")}</a>.
           </>
         }
       >
         {txLine(sent.tx)}
         <a className="second mt-3" href={claimHref(sent.tx)}>
-          Claim it on {to.name}
+          {t("evmPanel.claimOn", undefined, { chain: to.name })}
         </a>
         {/* No relayer runs for these routes (the effect below returns early when `to` is set). */}
-        <LeaveLine>
-          Safe to close this tab: nothing on this page finishes it. They claim it on {to.name} from
-          the claim page whenever they are ready, with the transaction above.
-        </LeaveLine>
+        <LeaveLine>{t("evmPanel.claimSafeToClose", undefined, { chain: to.name })}</LeaveLine>
       </MovingScreen>
     );
   }
@@ -363,18 +373,27 @@ export function EvmStellarPanel({
         from={source.id}
         to={destId}
         address={shownRecipient}
-        got={{ label: "They got about", amount: quote ? quote.recipientGets : "—" }}
-        paid={quote && sent.feePaid ? `${quote.amount} USDC` : "—"}
-        fees={quote && sent.feePaid ? `${quote.fees.total} USDC` : "—"}
+        got={{ label: t("form.theyGotAbout"), amount: quote ? quote.recipientGets : "—" }}
+        paid={
+          quote && sent.feePaid ? t("send.usdcAmount", undefined, { amount: quote.amount }) : "—"
+        }
+        fees={
+          quote && sent.feePaid
+            ? t("send.usdcAmount", undefined, { amount: quote.fees.total })
+            : "—"
+        }
         date={today()}
         onAgain={startOver}
         share={{
-          text: `USDC sent from ${source.name} to ${destName} with Xebra.`,
+          text: t("form.shareText", undefined, { from: source.name, to: destName }),
           url: explorerTxUrl(source, sent.tx),
         }}
         details={[
           <a key="burn" href={explorerTxUrl(source, sent.tx)} target="_blank" rel="noreferrer">
-            {source.name} transaction {sent.tx.slice(0, 6)}…{sent.tx.slice(-4)}
+            {t("form.chainTransaction", undefined, {
+              chain: source.name,
+              hash: `${sent.tx.slice(0, 6)}…${sent.tx.slice(-4)}`,
+            })}
           </a>,
           ...(delivery.hash
             ? [
@@ -384,7 +403,10 @@ export function EvmStellarPanel({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  {destName} transaction {delivery.hash.slice(0, 6)}…{delivery.hash.slice(-4)}
+                  {t("form.chainTransaction", undefined, {
+                    chain: destName,
+                    hash: `${delivery.hash.slice(0, 6)}…${delivery.hash.slice(-4)}`,
+                  })}
                 </a>,
               ]
             : []),
@@ -396,20 +418,29 @@ export function EvmStellarPanel({
   if (sent) {
     return (
       <MovingScreen
-        lede={`${eta(source, destName)} Nothing for you to do.`}
-        steps={["You approve", `Leaves ${source.name}`, CHECK_STEP, "They get it"]}
+        lede={t("evmPanel.etaRest", undefined, {
+          from: source.name,
+          eta: source.standardEta,
+          to: destName,
+        })}
+        steps={[
+          t("moving.approve"),
+          t("receipt.step.leaves", undefined, { chain: source.name }),
+          CHECK_STEP,
+          t("moving.receive"),
+        ]}
         done={delivery.kind === "completing" ? 3 : 1}
         nowLine={
           step ??
           (delivery.kind === "completing"
-            ? `Xebra is finishing it on ${destName}`
+            ? t("evmPanel.finishing", undefined, { chain: destName })
             : delivery.kind === "stuck"
-              ? "The mint needs a hand"
+              ? t("evmPanel.needsHand")
               : CHECK_PENDING)
         }
         stuck={
           <>
-            {STUCK_LEAD} <a href={claimHref(sent.tx)}>claim page</a>.
+            {STUCK_LEAD} <a href={claimHref(sent.tx)}>{t("form.claimPage")}</a>.
           </>
         }
       >
@@ -418,24 +449,26 @@ export function EvmStellarPanel({
           // Only this page asks Xebra's relayer to finish (the 20-second loop above); nothing
           // carries on once it is closed, but the mint can still be done by hand at /claim.
           <LeaveLine>
-            Keep this tab open until it lands: this page is what asks Xebra to finish it on{" "}
-            {destName}. If you close it, the USDC is not lost: finish it on the{" "}
-            <a href={claimHref(sent.tx)} className="underline underline-offset-2">
-              claim page
-            </a>{" "}
-            with your own {destName} wallet, using the transaction above.
+            {rich("evmPanel.keepOpen", {
+              chain: destName,
+              claim: (
+                <a href={claimHref(sent.tx)} className="underline underline-offset-2">
+                  {t("form.claimPage")}
+                </a>
+              ),
+            })}
           </LeaveLine>
         )}
         {delivery.kind === "stuck" && (
-          <Notice tone="alarm" title="The mint needs a hand" className="mt-3">
+          <Notice tone="alarm" title={t("evmPanel.needsHand")} className="mt-3">
             {sui
-              ? `${delivery.message} The USDC is not lost: the recipient can mint it with any Sui wallet, for a little SUI gas.`
-              : `${delivery.message} The USDC is not lost: anyone holding Circle's attestation can complete the mint, and you can do it from a Stellar wallet for a few hundredths of an XLM.`}
+              ? t("evmPanel.stuckSui", undefined, { reason: delivery.message })
+              : t("evmPanel.stuckStellar", undefined, { reason: delivery.message })}
           </Notice>
         )}
         {delivery.kind === "stuck" && sui && (
           <a className="second mt-3" href={claimHref(sent.tx)}>
-            Claim it on Sui
+            {t("evmPanel.claimOn", undefined, { chain: "Sui" })}
           </a>
         )}
         {delivery.kind === "stuck" && !sui && (
@@ -462,9 +495,7 @@ export function EvmStellarPanel({
               }
             }}
           >
-            {stellarAddress
-              ? "Complete it from your Stellar wallet"
-              : "Connect a Stellar wallet to complete it"}
+            {stellarAddress ? t("evmPanel.completeStellar") : t("evmPanel.connectStellar")}
           </button>
         )}
       </MovingScreen>
@@ -476,7 +507,7 @@ export function EvmStellarPanel({
   const errorNotice = error && (
     <Notice
       tone={error.declined ? "info" : "alarm"}
-      title={error.declined ? "Wallet request cancelled" : "Could not send"}
+      title={error.declined ? t("recover.cancelled") : t("evmPanel.couldNotSend")}
       className="mt-5"
     >
       {error.text}
@@ -494,60 +525,81 @@ export function EvmStellarPanel({
           quote
             ? [
                 {
-                  label: "You pay",
+                  label: t("form.youPay"),
                   value: (
                     <>
-                      <CoinLogo /> {quote.amount} USDC
+                      <CoinLogo /> {t("send.usdcAmount", undefined, { amount: quote.amount })}
                     </>
                   ),
                 },
                 ...(Number(quote.fees.circle) > 0
-                  ? [{ label: "Fast transfer", value: `− ${quote.fees.circle} USDC` }]
+                  ? [
+                      {
+                        label: t("form.fastTransfer"),
+                        value: t("form.minusUsdc", undefined, { amount: quote.fees.circle }),
+                      },
+                    ]
                   : []),
                 ...(Number(quote.fees.delivery) > 0
-                  ? [{ label: "Delivery fee", value: `− ${quote.fees.delivery} USDC` }]
+                  ? [
+                      {
+                        label: t("form.deliveryFee"),
+                        value: t("form.minusUsdc", undefined, { amount: quote.fees.delivery }),
+                      },
+                    ]
                   : []),
-                { label: "Xebra fee", value: `− ${quote.fees.xebra} USDC` },
+                {
+                  label: t("form.xebraFee"),
+                  value: t("form.minusUsdc", undefined, { amount: quote.fees.xebra }),
+                },
               ]
             : []
         }
         receive={{ amount: quote ? quote.recipientGets : null }}
         after={[
           {
-            label: "Network fee",
-            value: `A little ${source.nativeCurrency.symbol}, in your wallet`,
+            label: t("form.networkFee"),
+            value: t("form.networkFeeValue", undefined, { coin: source.nativeCurrency.symbol }),
             wrap: true,
           },
           ...(to
-            ? [{ label: `On ${to.name}`, value: `They claim it, for ${to.claimCost}`, wrap: true }]
+            ? [
+                {
+                  label: t("form.onChain", undefined, { chain: to.name }),
+                  value: t("evmPanel.theyClaimFor", undefined, { cost: to.claimCost }),
+                  wrap: true,
+                },
+              ]
             : []),
         ]}
         result={
           quoteError
-            ? { tone: "no", title: "Could not price this transfer", text: quoteError }
+            ? { tone: "no", title: t("form.noPrice"), text: quoteError }
             : quote
               ? {
                   tone: "info",
-                  title: "Ready to send",
+                  title: t("form.ready"),
                   text: to
-                    ? `Circle does not deliver to ${to.name}, so they claim it there.`
-                    : eta(source, destName),
+                    ? t("evmPanel.theyClaimThere", undefined, { chain: to.name })
+                    : t("evmPanel.eta", undefined, {
+                        from: source.name,
+                        eta: source.standardEta,
+                        to: destName,
+                      }),
                 }
               : undefined
         }
         payLabel={
-          !wallet ? "Connect an EVM wallet" : (step ?? `Pay ${quote?.amount ?? amount.trim()} USDC`)
+          !wallet
+            ? t("form.connectEvm")
+            : (step ?? t("form.pay", undefined, { amount: quote?.amount ?? amount.trim() }))
         }
         onPay={send}
         onBack={() => setReviewing(false)}
         busy={step !== null}
         payDisabled={wallet ? !canSend : false}
       >
-        {wallet && step === null && (
-          <p className="hint">
-            Your wallet asks up to three times: an approval, the transfer, then Xebra&rsquo;s fee.
-          </p>
-        )}
+        {wallet && step === null && <p className="hint">{t("evmPanel.threePrompts")}</p>}
         {errorNotice}
       </ReviewScreen>
     );
@@ -563,11 +615,11 @@ export function EvmStellarPanel({
         onChange={setAmount}
         error={
           amount.trim() !== "" && !amountOk
-            ? "Enter an amount greater than zero, with up to 6 decimals."
+            ? t("evmPanel.amountRule")
             : overBalance && spendable !== null
               ? spendable === 0n
-                ? `You have no USDC on ${source.name}.`
-                : `You have ${formatUsdc6(spendable)} USDC. Send that or less.`
+                ? t("evmPanel.noUsdc", undefined, { chain: source.name })
+                : t("evmPanel.overBalance", undefined, { amount: formatUsdc6(spendable) })
               : undefined
         }
         balance={
@@ -578,16 +630,16 @@ export function EvmStellarPanel({
               }
             : undefined
         }
-        hint={`Xebra's fee comes out of it. At least ${to ? "0.11" : "1.02"} USDC to ${destName}.`}
+        hint={t("evmPanel.minimum", undefined, { minimum: to ? "0.11" : "1.02", chain: destName })}
         disabled={busy}
       />
 
       <AddressField
         id="evm-stellar-recipient"
-        label={`Their ${destName} address`}
+        label={t("form.theirAddress", undefined, { chain: destName })}
         value={recipient}
         onChange={setRecipient}
-        placeholder={sui ? "0x… or name.sui" : to ? "0x…" : STELLAR_RECIPIENT_PLACEHOLDER}
+        placeholder={sui ? t("form.suiPlaceholder") : to ? "0x…" : STELLAR_RECIPIENT_PLACEHOLDER}
         describedBy="evm-stellar-recipient-note"
         disabled={busy}
         receiver={{
@@ -597,9 +649,9 @@ export function EvmStellarPanel({
           error:
             recipient.trim() !== "" && !recipientOk && !suiName.name && !suiName.resolving
               ? to
-                ? `That is not a valid ${to.name} address.`
+                ? t("evmPanel.badAddress", undefined, { chain: to.name })
                 : sui
-                  ? "That is not a Sui address (0x and 64 characters) or a .sui name."
+                  ? t("evmPanel.badSuiAddress")
                   : STELLAR_RECIPIENT_INVALID
               : null,
           ok: recipientOk && !receive.blocks,
@@ -609,9 +661,9 @@ export function EvmStellarPanel({
         {!(recipient.trim() !== "" && !recipientOk && !suiName.name) && (
           <p className="hint" id="evm-stellar-recipient-note">
             {to
-              ? `Any ${to.name} address. Check it carefully: a CCTP transfer cannot be reversed.`
+              ? t("evmPanel.anyAddress", undefined, { chain: to.name })
               : sui
-                ? "A Sui address (0x and 64 characters) or a .sui name. Not an EVM address: a CCTP transfer cannot be reversed."
+                ? t("evmPanel.suiAddress")
                 : stellarRecipientHint(recipient)}
           </p>
         )}
@@ -621,7 +673,10 @@ export function EvmStellarPanel({
         <SuiNameStatus sui={suiName} />
         {suiName.name && recipientOk && (
           <p className="hint">
-            {suiName.name} points to <span className="num break-all">{suiName.address}</span>
+            {rich("evmPanel.pointsTo", {
+              name: suiName.name,
+              address: <span className="num break-all">{suiName.address}</span>,
+            })}
           </p>
         )}
       </AddressField>
@@ -633,7 +688,7 @@ export function EvmStellarPanel({
       />
 
       {quoteError && amountOk && (
-        <Notice tone="alarm" title="Cannot price this" className="mb-5">
+        <Notice tone="alarm" title={t("evmPanel.cannotPrice")} className="mb-5">
           {quoteError}
         </Notice>
       )}
@@ -644,7 +699,7 @@ export function EvmStellarPanel({
         disabled={wallet ? !canSend : false}
         onClick={wallet ? () => setReviewing(true) : () => openWallets(["evm"])}
       >
-        {wallet ? "Continue" : "Connect wallet to continue"}
+        {wallet ? t("form.continue") : t("form.connectToContinue")}
       </SendCta>
     </>
   );

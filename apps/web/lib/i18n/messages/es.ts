@@ -653,4 +653,225 @@ export const es = {
     "Esta billetera paga el gas. El USDC va a la dirección de arriba, sin importar qué billetera firme, así que cualquiera puede terminar una transferencia por otra persona.",
   "claim.sui.claimWithMine": "Reclamar con mi billetera de Sui",
   "claim.sui.claim": "Reclamar en Sui",
+  "form.heading": "Enviar USDC de {from} a {to}",
+  "form.noWallet": "Ninguna billetera conectada",
+  "form.addressOk": "La dirección está bien",
+  "form.nativeUsdc": "USDC nativo",
+  "form.destinationChain": "Red de destino",
+  "form.theirAddress": "Su dirección de {chain}",
+  "form.suiPlaceholder": "0x… o name.sui",
+  "form.amountZero": "Escribe un monto mayor que cero.",
+  "form.connectToContinue": "Conecta tu billetera para continuar",
+  "form.continue": "Continuar",
+  "form.connectEvm": "Conectar una billetera EVM",
+  "form.working": "Procesando…",
+  "form.pay": "Pagar {amount} USDC",
+  "form.confirmTransfer": "Confirma la transferencia en tu billetera",
+  "form.youPay": "Pagas",
+  "form.minusUsdc": "− {amount} USDC",
+  "form.networkFee": "Comisión de red",
+  "form.networkFeeValue": "Un poco de {coin}, en tu billetera",
+  "form.deliveryFee": "Comisión de entrega",
+  "form.fastTransfer": "Transferencia rápida",
+  "form.xebraFee": "Comisión de Xebra",
+  "form.onChain": "En {chain}",
+  "form.noPrice": "No se pudo calcular el precio de esta transferencia",
+  "form.ready": "Lista para enviar",
+  "form.circleMoves": "Circle la lleva a {chain}.",
+  "form.circleMovesRest": "Circle la lleva a {chain}. No tienes que hacer nada.",
+  "form.delivering": "Circle está entregando en {chain}",
+  "form.deliveringSentence": "Circle está entregando en {chain}.",
+  "form.claimPage": "página de reclamo",
+  "form.track": "Puedes seguir o completar la transferencia en la {claim}.",
+  "form.cantReach": "no se puede contactar el servicio de estado",
+  "form.cantReachBody":
+    "No podemos contactar el servicio de estado en este momento. Tu transferencia no se ve afectada; busca el USDC en {chain} o intenta de nuevo en un rato.",
+  "form.stillWaiting": "Aún se espera la entrega",
+  "form.transactionHash": "hash de la transacción",
+  "form.chainTransaction": "Transacción de {chain} {hash}",
+  "form.shareText": "USDC enviado de {from} a {to} con Xebra.",
+  "form.theyGotAbout": "Recibieron unos",
+  "form.notEnough": "No hay suficiente USDC",
+  "form.circleDown": "Circle no está entregando en {chain} en este momento",
+  "form.paused":
+    "Los envíos están en pausa para que tu USDC no se queme en una transferencia que nadie pueda completar. Esta página vuelve a revisar cada minuto.",
+  "form.degraded": "{reason}. Igual puedes enviar.",
+  "form.noDeliveryFee":
+    "No pudimos obtener la comisión de entrega de Circle en este momento. Intenta de nuevo en un momento.",
+  "form.nothingSent": "{reason} No se envió nada.",
+  "form.feeChanged": "La comisión cambió mientras revisabas",
+  "stellarForm.noSpendingAddress": "Aún no hay dirección de gastos",
+  "stellarForm.enterSpending": "Escribe tu dirección de gastos",
+  "stellarForm.waiting": "Esperando la confirmación de Stellar",
+  "stellarForm.confirming": "Stellar está confirmando tu pago.",
+  "stellarForm.burnFailed":
+    "Stellar no aceptó la quema. No salió USDC de tu billetera. Solo se gastó la comisión de red.",
+  "stellarForm.burnExpired":
+    "Stellar no confirmó la quema antes de que venciera su plazo, así que no se envió. No salió USDC de tu billetera. Puedes intentar de nuevo sin riesgo.",
+  "stellarForm.burnUnconfirmed":
+    "No pudimos confirmar con Stellar si la quema se envió, así que puede haberse registrado. Revísala en stellar.expert antes de intentar de nuevo: si se completó, enviar otra vez movería tu USDC dos veces.",
+  "stellarForm.burnFailedTitle": "Stellar no aceptó la quema",
+  "stellarForm.burnUnconfirmedTitle": "No se pudo confirmar la quema",
+  "stellarForm.burnNotSentTitle": "La quema no se envió",
+  "stellarForm.viewTransaction": "Ver la transacción en stellar.expert",
+  "stellarForm.checkExpert": "Revisarla en stellar.expert",
+  "stellarForm.checkAgain": "Consultar Stellar de nuevo",
+  "stellarForm.startOver": "Empezar de nuevo",
+  "stellarForm.suiClaimIntro":
+    "Circle firma la transferencia en unos minutos. No entrega en Sui por sí sola, así que cuando esté firmada, el enlace de abajo la termina con cualquier billetera de Sui por un poco de SUI para la comisión de red. Hasta entonces tu USDC está a salvo y sigue siendo tuyo.",
+  "stellarForm.suiRelayedIntro":
+    "Circle firma la transferencia en unos minutos, luego Xebra la termina en Sui y paga la comisión de red. No hay nada más que hacer. Si Xebra no puede terminarla, el enlace de abajo permite que cualquier billetera de Sui lo haga, y hasta entonces tu USDC está a salvo y sigue siendo tuyo.",
+  "stellarForm.pathForwarded":
+    "El contrato pediría a Circle que entregue en {chain}, y Circle no hace eso.",
+  "stellarForm.pathNotForwarded":
+    "La entrega automática en {chain} no está disponible para esta transferencia en este momento.",
+  "stellarForm.refusedTitle": "Stellar no aceptó la transferencia",
+  "stellarForm.refusedBody":
+    "Stellar revisó la transferencia y la rechazó antes de que se moviera nada.",
+  "stellarForm.settingsUnread":
+    "No pudimos leer la configuración del contrato en este momento. Esta página lo intenta de nuevo cada minuto.",
+  "stellarForm.notCommitted":
+    "El contrato todavía no envía a {chain}, así que no se puede enviar nada allí.",
+  "stellarForm.notSendingTitle": "No se envía a {chain} en este momento",
+  "stellarForm.minimum":
+    "La transferencia mínima a {chain} en este momento es de unos {minimum} USDC. La comisión de entrega de Circle es de {fee} USDC y no puede superar la décima parte de lo que se envía.",
+  "stellarForm.cantSendNow": "Esta transferencia no se puede enviar en este momento",
+  "stellarForm.bridgeUnread":
+    "No pudimos leer la configuración del contrato en este momento, así que no se envió nada.",
+  "stellarForm.bridgeUnreadTitle": "No pudimos revisar el contrato en este momento",
+  "stellarForm.waitThenSend": "Espera un minuto y envía de nuevo.",
+  "stellarForm.chainOff":
+    "El contrato no envía a {chain} en este momento, así que no se envió nada.",
+  "stellarForm.chainOffTitle": "{chain} no está disponible en este momento",
+  "stellarForm.chooseOther": "Elige otro destino o intenta más tarde.",
+  "stellarForm.spendingCantTitle": "Tu cuenta de gastos aún no puede enviar esto",
+  "stellarForm.circleCant":
+    "Circle no puede entregar en {chain} en este momento, así que no se envió nada.",
+  "stellarForm.circleCantTitle": "Circle no puede entregar en {chain} en este momento",
+  "stellarForm.tryLater": "Intenta más tarde. Esta página revisa cada minuto.",
+  "stellarForm.noFeeNothingSent":
+    "No pudimos obtener la comisión de entrega de Circle en este momento, así que no se envió nada.",
+  "stellarForm.noFeeTitle": "No pudimos obtener la comisión de entrega",
+  "stellarForm.feeUnread": "No se pudo leer la comisión de entrega de Circle.",
+  "stellarForm.feeRising":
+    "La comisión de entrega de Circle acaba de subir a {fee} USDC. No se ha enviado nada. El nuevo total aparecerá aquí en menos de un minuto, y entonces podrás enviar.",
+  "stellarForm.feeRisingTitle": "La comisión está cambiando",
+  "stellarForm.feeMoved":
+    "La comisión de entrega de Circle cambió mientras revisabas: ahora es de {fee} USDC, antes {before}. No se envió nada. Revisa el nuevo total y confirma otra vez.",
+  "stellarForm.approveVeil": "Aprueba la transferencia en la ventana de Veil",
+  "stellarForm.checkingVeil": "Revisando tu saldo de Veil",
+  "stellarForm.stuck":
+    "Tu USDC no se perdió. Cuando Circle la firme, cualquiera puede terminarla en la {claim}.",
+  "stellarForm.trackOrFinish": "Puedes seguirla o terminarla en la {claim}.",
+  "stellarForm.safeToClose":
+    "Puedes cerrar esta pestaña sin problema. Vuelve en el mismo navegador y sigue donde quedó.",
+  "stellarForm.notSaved":
+    "Este navegador no pudo guardar tu transferencia. Conserva este hash para encontrarla: {hash} {copy}",
+  "stellarForm.staysInWallet": "Se queda en tu billetera",
+  "stellarForm.theyClaim": "La reclaman pagando una pequeña comisión de red",
+  "stellarForm.checking": "Revisando la transferencia…",
+  "stellarForm.refresh": "Toca para actualizar el precio",
+  "stellarForm.veilWatchingTitle": "Comprobando que no salió nada de tu cuenta",
+  "stellarForm.veilWatching":
+    "La ventana de Veil se cerró sin un resultado. Una transferencia que ya hubiera enviado aún puede completarse durante unos 2 minutos, así que vigilamos tu saldo. Deja esta página abierta y no envíes de nuevo todavía.",
+  "stellarForm.shortWallet":
+    "Esta billetera tiene {balance} USDC, y esta transferencia necesita {needed} con la comisión incluida: faltan {short}.",
+  "stellarForm.shortSpending":
+    "Tu cuenta de gastos tiene {balance} USDC, y esta transferencia necesita {needed} con la comisión incluida: faltan {short}.",
+  "stellarForm.secretKey":
+    "Eso era una clave secreta, así que la borramos. Nunca pegues una clave secreta en ningún sitio web. Pega la dirección de gastos, que empieza con G.",
+  "evmForm.contractUnreadRetry":
+    "No pudimos leer el contrato de Xebra en {chain} en este momento. Intenta de nuevo en un momento.",
+  "evmForm.contractUnread": "No pudimos leer el contrato de Xebra en {chain} en este momento.",
+  "evmForm.circleCant": "Circle no puede entregar en {chain} en este momento.",
+  "evmForm.noFast":
+    "Circle no ofrece la opción rápida en esta ruta en este momento. Elige la estándar o intenta de nuevo en un rato.",
+  "evmForm.noDeliveryFee": "No pudimos obtener la comisión de entrega de Circle en este momento.",
+  "evmForm.feeMoved":
+    "La comisión cambió mientras revisabas: ahora es de {fee} USDC, antes {before}. No se envió nada. Revisa el nuevo total y confirma otra vez.",
+  "evmForm.nothingBurned":
+    "{reason} No se quemó nada; la aprobación sigue vigente. Envía de nuevo.",
+  "evmForm.etaFast": "Una transferencia rápida suele llegar en menos de un minuto.",
+  "evmForm.etaStandard": "Una transferencia estándar desde {chain} suele tardar {eta}.",
+  "evmForm.claimable":
+    "Circle ya certificó esta transferencia, pero no la ha entregado en {chain}.",
+  "evmForm.switching": "Cambiando a {chain}…",
+  "evmForm.switchWallet": "Cambiar la billetera a {chain}",
+  "evmForm.short":
+    "Esta billetera tiene {balance} USDC en {chain}. Esta transferencia necesita {needed}.",
+  "evmForm.shortArc":
+    "Esta billetera tiene {balance} USDC en {chain}, de los cuales se pueden enviar {spendable} tras reservar la comisión de red. Esta transferencia necesita {needed}.",
+  "evmForm.notSent": "No se envió",
+  "evmForm.revertedTitle": "{chain} revirtió la transferencia",
+  "evmForm.reverted":
+    "La transacción se incluyó en un bloque y falló, así que no se quemó nada y tu USDC no ha salido de tu billetera. Se gastó su comisión de red.",
+  "evmForm.startAgain": "Empezar de nuevo",
+  "evmForm.needsClaiming": "{done}. Falta reclamarla",
+  "evmForm.couldNotDeliver": "Circle no pudo entregar esto en {chain}",
+  "evmForm.statusUnread": "No podemos leer el estado de Circle en este momento",
+  "evmForm.stuck":
+    "{lead} {claim}. Si la aceleraste o cancelaste en tu billetera, busca allí el nuevo hash de la transacción.",
+  "evmForm.track":
+    "Puedes seguir o completar la transferencia en la {claim}. Si la aceleraste o cancelaste en tu billetera, busca el nuevo hash de la transacción en la página de reclamo.",
+  "evmForm.safeToClose":
+    "Puedes cerrar esta pestaña sin problema: Circle la entrega sin esta página. Para revisarla después, busca la transacción de arriba en la página de reclamo.",
+  "evmForm.usuallyTakes": "Suele tardar",
+  "evmForm.underMinute": "menos de un minuto",
+  "evmForm.twoPrompts": "Dos solicitudes en tu billetera: una aprobación y luego la transferencia.",
+  "evmForm.arcGas": "Arc cobra la comisión de red en USDC, así que se reservan {amount}.",
+  "evmForm.recipientWallet": "Billetera del destinatario",
+  "evmForm.speed": "Velocidad",
+  "evmForm.fastDetail": "Menos de un minuto · +{amount} USDC",
+  "evmForm.fastDetailUnknown": "Menos de un minuto · pequeña comisión extra",
+  "evmForm.standardDetail": "{eta} · sin comisión extra",
+  "evmPanel.eta":
+    "Circle la certifica cuando {from} finaliza la quema ({eta}), y luego Xebra completa la emisión en {to}.",
+  "evmPanel.etaRest":
+    "Circle la certifica cuando {from} finaliza la quema ({eta}), y luego Xebra completa la emisión en {to}. No tienes que hacer nada.",
+  "evmPanel.noRelayer":
+    "El servicio de entrega de Xebra no está activo aquí, así que la emisión en {chain} se hace a mano.",
+  "evmPanel.mintFailed": "No se pudo completar la emisión.",
+  "evmPanel.switchWallet": "Cambia tu billetera a {chain}",
+  "evmPanel.preparing": "Preparando la transferencia",
+  "evmPanel.unexpected": "Transacción inesperada para una billetera EVM.",
+  "evmPanel.approveAmount": "Aprueba el monto en tu billetera",
+  "evmPanel.waitingApproval": "Esperando que {chain} confirme la aprobación",
+  "evmPanel.approvalReverted": "La aprobación se revirtió en {chain}. No se quemó nada.",
+  "evmPanel.confirmFee": "Confirma la comisión de Xebra en tu billetera",
+  "evmPanel.claimLede":
+    "Se revisa cuando {from} finaliza la quema ({eta}). Circle no entrega en {to}, así que el destinatario la reclama allí, por {cost}.",
+  "evmPanel.theyClaimOn": "La reclaman en {chain}",
+  "evmPanel.claimOn": "Reclamarla en {chain}",
+  "evmPanel.claimSafeToClose":
+    "Puedes cerrar esta pestaña sin problema: nada en esta página la termina. El destinatario la reclama en {chain} desde la página de reclamo cuando quiera, con la transacción de arriba.",
+  "evmPanel.finishing": "Xebra la está terminando en {chain}",
+  "evmPanel.needsHand": "La emisión necesita ayuda",
+  "evmPanel.keepOpen":
+    "Deja esta pestaña abierta hasta que llegue: esta página es la que pide a Xebra que la termine en {chain}. Si la cierras, el USDC no se pierde: termínala en la {claim} con tu propia billetera de {chain}, usando la transacción de arriba.",
+  "evmPanel.stuckSui":
+    "{reason} El USDC no se perdió: el destinatario puede emitirlo con cualquier billetera de Sui, por un poco de SUI para la comisión de red.",
+  "evmPanel.stuckStellar":
+    "{reason} El USDC no se perdió: cualquiera que tenga la certificación de Circle puede completar la emisión, y tú puedes hacerlo desde una billetera de Stellar por unas centésimas de XLM.",
+  "evmPanel.completeStellar": "Complétala desde tu billetera de Stellar",
+  "evmPanel.connectStellar": "Conecta una billetera de Stellar para completarla",
+  "evmPanel.couldNotSend": "No se pudo enviar",
+  "evmPanel.theyClaimFor": "La reclaman, por {cost}",
+  "evmPanel.theyClaimThere":
+    "Circle no entrega en {chain}, así que el destinatario la reclama allí.",
+  "evmPanel.threePrompts":
+    "Tu billetera pregunta hasta tres veces: una aprobación, la transferencia y luego la comisión de Xebra.",
+  "evmPanel.amountRule": "Escribe un monto mayor que cero, con hasta 6 decimales.",
+  "evmPanel.noUsdc": "No tienes USDC en {chain}.",
+  "evmPanel.overBalance": "Tienes {amount} USDC. Envía eso o menos.",
+  "evmPanel.minimum":
+    "La comisión de Xebra se descuenta del monto. Al menos {minimum} USDC a {chain}.",
+  "evmPanel.badAddress": "Esa no es una dirección de {chain}.",
+  "evmPanel.badSuiAddress":
+    "Esa no es una dirección de Sui (0x y 64 caracteres) ni un nombre .sui.",
+  "evmPanel.anyAddress":
+    "Cualquier dirección de {chain}. Revísala con cuidado: una transferencia CCTP no se puede revertir.",
+  "evmPanel.suiAddress":
+    "Una dirección de Sui (0x y 64 caracteres) o un nombre .sui. No una dirección EVM: una transferencia CCTP no se puede revertir.",
+  "evmPanel.pointsTo": "{name} apunta a {address}",
+  "evmPanel.cannotPrice": "No se puede calcular el precio",
 } as const satisfies MessageCatalog;

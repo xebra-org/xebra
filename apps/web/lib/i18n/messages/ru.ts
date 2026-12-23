@@ -649,4 +649,220 @@ export const ru = {
     "Этот кошелёк оплачивает газ. USDC уходят на адрес выше, какой бы кошелёк ни подписывал, поэтому любой может завершить перевод за другого человека.",
   "claim.sui.claimWithMine": "Завершить своим кошельком Sui",
   "claim.sui.claim": "Завершить в Sui",
+  "form.heading": "Отправить USDC из {from} в {to}",
+  "form.noWallet": "Кошелёк не подключён",
+  "form.addressOk": "Адрес в порядке",
+  "form.nativeUsdc": "Нативный USDC",
+  "form.destinationChain": "Сеть назначения",
+  "form.theirAddress": "Адрес получателя в {chain}",
+  "form.suiPlaceholder": "0x… или name.sui",
+  "form.amountZero": "Введите сумму больше нуля.",
+  "form.connectToContinue": "Подключите кошелёк, чтобы продолжить",
+  "form.continue": "Продолжить",
+  "form.connectEvm": "Подключить кошелёк EVM",
+  "form.working": "Выполняется…",
+  "form.pay": "Заплатить {amount} USDC",
+  "form.confirmTransfer": "Подтвердите перевод в кошельке",
+  "form.youPay": "Вы платите",
+  "form.minusUsdc": "− {amount} USDC",
+  "form.networkFee": "Комиссия сети",
+  "form.networkFeeValue": "Немного {coin}, в вашем кошельке",
+  "form.deliveryFee": "Комиссия за доставку",
+  "form.fastTransfer": "Быстрый перевод",
+  "form.xebraFee": "Комиссия Xebra",
+  "form.onChain": "В {chain}",
+  "form.noPrice": "Не удалось рассчитать стоимость перевода",
+  "form.ready": "Готово к отправке",
+  "form.circleMoves": "Circle доставит его в {chain}.",
+  "form.circleMovesRest": "Circle доставит его в {chain}. От вас ничего не требуется.",
+  "form.delivering": "Circle доставляет в {chain}",
+  "form.deliveringSentence": "Circle доставляет в {chain}.",
+  "form.claimPage": "странице завершения",
+  "form.track": "Отследить или завершить перевод можно на {claim}.",
+  "form.cantReach": "сервис статуса недоступен",
+  "form.cantReachBody":
+    "Сейчас сервис статуса недоступен. На ваш перевод это не влияет: проверьте USDC в {chain} или попробуйте чуть позже.",
+  "form.stillWaiting": "Всё ещё ждём доставку",
+  "form.transactionHash": "хэш транзакции",
+  "form.chainTransaction": "Транзакция {chain} {hash}",
+  "form.shareText": "USDC отправлены из {from} в {to} через Xebra.",
+  "form.theyGotAbout": "Получено примерно",
+  "form.notEnough": "Недостаточно USDC",
+  "form.circleDown": "Circle сейчас не доставляет в {chain}",
+  "form.paused":
+    "Отправка приостановлена, чтобы ваши USDC не сгорели в переводе, который никто не сможет завершить. Эта страница проверяет снова каждую минуту.",
+  "form.degraded": "{reason}. Отправлять всё равно можно.",
+  "form.noDeliveryFee":
+    "Сейчас не удалось узнать комиссию Circle за доставку. Попробуйте чуть позже.",
+  "form.nothingSent": "{reason} Ничего не отправлено.",
+  "form.feeChanged": "Комиссия изменилась, пока вы проверяли",
+  "stellarForm.noSpendingAddress": "Расходный адрес ещё не указан",
+  "stellarForm.enterSpending": "Введите расходный адрес",
+  "stellarForm.waiting": "Ждём подтверждения Stellar",
+  "stellarForm.confirming": "Stellar подтверждает ваш платёж.",
+  "stellarForm.burnFailed":
+    "Stellar не приняла сжигание. USDC не покидали ваш кошелёк. Потрачена только комиссия сети.",
+  "stellarForm.burnExpired":
+    "Stellar не подтвердила сжигание до истечения его срока, поэтому оно не отправлено. USDC не покидали ваш кошелёк. Можно безопасно попробовать снова.",
+  "stellarForm.burnUnconfirmed":
+    "Не удалось узнать у Stellar, было ли сжигание отправлено, поэтому оно могло пройти. Проверьте его на stellar.expert, прежде чем пробовать снова: если оно прошло, повторная отправка переместит ваши USDC дважды.",
+  "stellarForm.burnFailedTitle": "Stellar не приняла сжигание",
+  "stellarForm.burnUnconfirmedTitle": "Не удалось подтвердить сжигание",
+  "stellarForm.burnNotSentTitle": "Сжигание не отправлено",
+  "stellarForm.viewTransaction": "Посмотреть транзакцию на stellar.expert",
+  "stellarForm.checkExpert": "Проверить на stellar.expert",
+  "stellarForm.checkAgain": "Проверить в Stellar ещё раз",
+  "stellarForm.startOver": "Начать заново",
+  "stellarForm.suiClaimIntro":
+    "Circle подпишет перевод за несколько минут. Сама она в Sui не доставляет, поэтому после подписи ссылка ниже завершит перевод с любым кошельком Sui за немного SUI на комиссию сети. До тех пор ваши USDC в безопасности и остаются вашими.",
+  "stellarForm.suiRelayedIntro":
+    "Circle подпишет перевод за несколько минут, затем Xebra завершит его в Sui и оплатит комиссию сети. Больше ничего делать не нужно. Если Xebra не сможет его завершить, по ссылке ниже это сделает любой кошелёк Sui, а до тех пор ваши USDC в безопасности и остаются вашими.",
+  "stellarForm.pathForwarded":
+    "Контракт попросил бы Circle доставить в {chain}, а Circle этого не делает.",
+  "stellarForm.pathNotForwarded":
+    "Автоматическая доставка в {chain} сейчас недоступна для этого перевода.",
+  "stellarForm.refusedTitle": "Stellar не приняла перевод",
+  "stellarForm.refusedBody":
+    "Stellar проверила перевод и отклонила его до того, как что-либо переместилось.",
+  "stellarForm.settingsUnread":
+    "Сейчас не удалось прочитать настройки контракта. Эта страница пробует снова каждую минуту.",
+  "stellarForm.notCommitted":
+    "Контракт пока не отправляет в {chain}, поэтому туда ничего нельзя отправить.",
+  "stellarForm.notSendingTitle": "Сейчас в {chain} не отправляем",
+  "stellarForm.minimum":
+    "Наименьший перевод в {chain} сейчас — около {minimum} USDC. Комиссия Circle за доставку — {fee} USDC, и она не может превышать десятую часть отправляемой суммы.",
+  "stellarForm.cantSendNow": "Сейчас этот перевод нельзя отправить",
+  "stellarForm.bridgeUnread":
+    "Сейчас не удалось прочитать настройки контракта, поэтому ничего не отправлено.",
+  "stellarForm.bridgeUnreadTitle": "Сейчас не удалось проверить контракт",
+  "stellarForm.waitThenSend": "Подождите минуту и отправьте снова.",
+  "stellarForm.chainOff": "Контракт сейчас не отправляет в {chain}, поэтому ничего не отправлено.",
+  "stellarForm.chainOffTitle": "{chain} сейчас недоступна",
+  "stellarForm.chooseOther": "Выберите другую сеть назначения или попробуйте позже.",
+  "stellarForm.spendingCantTitle": "Ваш расходный счёт пока не может это отправить",
+  "stellarForm.circleCant":
+    "Circle сейчас не может доставить в {chain}, поэтому ничего не отправлено.",
+  "stellarForm.circleCantTitle": "Circle сейчас не может доставить в {chain}",
+  "stellarForm.tryLater": "Попробуйте позже. Эта страница проверяет каждую минуту.",
+  "stellarForm.noFeeNothingSent":
+    "Сейчас не удалось узнать комиссию Circle за доставку, поэтому ничего не отправлено.",
+  "stellarForm.noFeeTitle": "Не удалось узнать комиссию за доставку",
+  "stellarForm.feeUnread": "Не удалось прочитать комиссию Circle за доставку.",
+  "stellarForm.feeRising":
+    "Комиссия Circle за доставку только что выросла до {fee} USDC. Ничего не отправлено. Новая сумма появится здесь в течение минуты, и тогда можно будет отправить.",
+  "stellarForm.feeRisingTitle": "Комиссия меняется",
+  "stellarForm.feeMoved":
+    "Комиссия Circle за доставку изменилась, пока вы проверяли: теперь {fee} USDC, было {before}. Ничего не отправлено. Проверьте новую сумму и подтвердите ещё раз.",
+  "stellarForm.approveVeil": "Подтвердите перевод в окне Veil",
+  "stellarForm.checkingVeil": "Проверяем ваш баланс Veil",
+  "stellarForm.stuck":
+    "Ваши USDC не потеряны. Когда Circle подпишет перевод, завершить его сможет любой на {claim}.",
+  "stellarForm.trackOrFinish": "Отследить или завершить его можно на {claim}.",
+  "stellarForm.safeToClose":
+    "Эту вкладку можно спокойно закрыть. Вернитесь в том же браузере, и всё продолжится с того же места.",
+  "stellarForm.notSaved":
+    "Этот браузер не смог сохранить ваш перевод. Сохраните этот хэш, чтобы найти его снова: {hash} {copy}",
+  "stellarForm.staysInWallet": "Останется в вашем кошельке",
+  "stellarForm.theyClaim": "Получатель завершает его, заплатив небольшую комиссию сети",
+  "stellarForm.checking": "Проверяем перевод…",
+  "stellarForm.refresh": "Нажмите, чтобы обновить цену",
+  "stellarForm.veilWatchingTitle": "Проверяем, что с вашего счёта ничего не ушло",
+  "stellarForm.veilWatching":
+    "Окно Veil закрылось без результата. Уже отправленный им перевод ещё может пройти примерно 2 минуты, поэтому мы следим за вашим балансом. Не закрывайте эту страницу и пока не отправляйте снова.",
+  "stellarForm.shortWallet":
+    "В этом кошельке {balance} USDC, а для перевода нужно {needed} с учётом комиссии: не хватает {short}.",
+  "stellarForm.shortSpending":
+    "На вашем расходном счёте {balance} USDC, а для перевода нужно {needed} с учётом комиссии: не хватает {short}.",
+  "stellarForm.secretKey":
+    "Это был секретный ключ, поэтому мы его стёрли. Никогда не вставляйте секретный ключ ни на одном сайте. Вставьте расходный адрес, он начинается с G.",
+  "evmForm.contractUnreadRetry":
+    "Сейчас не удалось прочитать контракт Xebra в {chain}. Попробуйте чуть позже.",
+  "evmForm.contractUnread": "Сейчас не удалось прочитать контракт Xebra в {chain}.",
+  "evmForm.circleCant": "Circle сейчас не может доставить в {chain}.",
+  "evmForm.noFast":
+    "Circle сейчас не предлагает быстрый вариант на этом маршруте. Выберите стандартный или попробуйте чуть позже.",
+  "evmForm.noDeliveryFee": "Сейчас не удалось узнать комиссию Circle за доставку.",
+  "evmForm.feeMoved":
+    "Комиссия изменилась, пока вы проверяли: теперь {fee} USDC, было {before}. Ничего не отправлено. Проверьте новую сумму и подтвердите ещё раз.",
+  "evmForm.nothingBurned":
+    "{reason} Ничего не сожжено; разрешение по-прежнему действует. Отправьте снова.",
+  "evmForm.etaFast": "Быстрый перевод обычно доходит меньше чем за минуту.",
+  "evmForm.etaStandard": "Стандартный перевод из {chain} обычно занимает {eta}.",
+  "evmForm.claimable": "Circle заверила этот перевод, но не доставила его в {chain}.",
+  "evmForm.switching": "Переключаемся на {chain}…",
+  "evmForm.switchWallet": "Переключить кошелёк на {chain}",
+  "evmForm.short": "В этом кошельке {balance} USDC в {chain}. Для этого перевода нужно {needed}.",
+  "evmForm.shortArc":
+    "В этом кошельке {balance} USDC в {chain}, из них можно отправить {spendable}, если оставить на комиссию сети. Для этого перевода нужно {needed}.",
+  "evmForm.notSent": "Не отправлено",
+  "evmForm.revertedTitle": "{chain} отменила перевод",
+  "evmForm.reverted":
+    "Транзакция попала в блок и не выполнилась, поэтому ничего не сожжено и ваши USDC не покидали кошелёк. Комиссия сети за неё потрачена.",
+  "evmForm.startAgain": "Начать заново",
+  "evmForm.needsClaiming": "{done}. Его нужно завершить",
+  "evmForm.couldNotDeliver": "Circle не смогла доставить это в {chain}",
+  "evmForm.statusUnread": "Сейчас не удаётся прочитать статус Circle",
+  "evmForm.stuck":
+    "{lead} {claim}. Если вы ускорили или отменили его в кошельке, найдите там новый хэш транзакции.",
+  "evmForm.track":
+    "Отследить или завершить перевод можно на {claim}. Если вы ускорили или отменили его в кошельке, найдите новый хэш транзакции на странице завершения.",
+  "evmForm.safeToClose":
+    "Эту вкладку можно спокойно закрыть: Circle доставит перевод и без этой страницы. Чтобы проверить его позже, найдите транзакцию выше на странице завершения.",
+  "evmForm.usuallyTakes": "Обычно занимает",
+  "evmForm.underMinute": "меньше минуты",
+  "evmForm.twoPrompts": "Два запроса в кошельке: разрешение, затем перевод.",
+  "evmForm.arcGas": "В Arc комиссия сети платится в USDC, поэтому {amount} остаётся в запасе.",
+  "evmForm.recipientWallet": "Кошелёк получателя",
+  "evmForm.speed": "Скорость",
+  "evmForm.fastDetail": "Меньше минуты · +{amount} USDC",
+  "evmForm.fastDetailUnknown": "Меньше минуты · небольшая доплата",
+  "evmForm.standardDetail": "{eta} · без доплаты",
+  "evmPanel.eta":
+    "Circle заверит его, когда {from} окончательно подтвердит сжигание ({eta}), затем Xebra завершит выпуск в {to}.",
+  "evmPanel.etaRest":
+    "Circle заверит его, когда {from} окончательно подтвердит сжигание ({eta}), затем Xebra завершит выпуск в {to}. От вас ничего не требуется.",
+  "evmPanel.noRelayer":
+    "Сервис доставки Xebra здесь не работает, поэтому выпуск в {chain} выполняется вручную.",
+  "evmPanel.mintFailed": "Не удалось завершить выпуск.",
+  "evmPanel.switchWallet": "Переключите кошелёк на {chain}",
+  "evmPanel.preparing": "Готовим перевод",
+  "evmPanel.unexpected": "Неожиданная транзакция для кошелька EVM.",
+  "evmPanel.approveAmount": "Разрешите сумму в кошельке",
+  "evmPanel.waitingApproval": "Ждём, пока {chain} подтвердит разрешение",
+  "evmPanel.approvalReverted": "Разрешение не прошло в {chain}. Ничего не сожжено.",
+  "evmPanel.confirmFee": "Подтвердите комиссию Xebra в кошельке",
+  "evmPanel.claimLede":
+    "Его проверят, когда {from} окончательно подтвердит сжигание ({eta}). Circle не доставляет в {to}, поэтому получатель завершает его там, за {cost}.",
+  "evmPanel.theyClaimOn": "Получатель завершает его в {chain}",
+  "evmPanel.claimOn": "Завершить в {chain}",
+  "evmPanel.claimSafeToClose":
+    "Эту вкладку можно спокойно закрыть: на этой странице перевод не завершается. Получатель завершит его в {chain} на странице завершения, когда будет готов, с транзакцией выше.",
+  "evmPanel.finishing": "Xebra завершает его в {chain}",
+  "evmPanel.needsHand": "Для выпуска нужна помощь",
+  "evmPanel.keepOpen":
+    "Не закрывайте эту вкладку, пока перевод не дойдёт: именно эта страница просит Xebra завершить его в {chain}. Если вы её закроете, USDC не потеряются: завершите перевод на {claim} своим кошельком {chain}, используя транзакцию выше.",
+  "evmPanel.stuckSui":
+    "{reason} USDC не потеряны: получатель может выпустить их любым кошельком Sui за немного SUI на комиссию сети.",
+  "evmPanel.stuckStellar":
+    "{reason} USDC не потеряны: завершить выпуск может любой, у кого есть подтверждение Circle, и вы можете сделать это из кошелька Stellar за несколько сотых XLM.",
+  "evmPanel.completeStellar": "Завершить из кошелька Stellar",
+  "evmPanel.connectStellar": "Подключите кошелёк Stellar, чтобы завершить",
+  "evmPanel.couldNotSend": "Не удалось отправить",
+  "evmPanel.theyClaimFor": "Получатель завершает его, за {cost}",
+  "evmPanel.theyClaimThere":
+    "Circle не доставляет в {chain}, поэтому получатель завершает его там.",
+  "evmPanel.threePrompts":
+    "Кошелёк спросит до трёх раз: разрешение, перевод, затем комиссия Xebra.",
+  "evmPanel.amountRule": "Введите сумму больше нуля, не более 6 знаков после запятой.",
+  "evmPanel.noUsdc": "У вас нет USDC в {chain}.",
+  "evmPanel.overBalance": "У вас {amount} USDC. Отправьте столько или меньше.",
+  "evmPanel.minimum": "Комиссия Xebra вычитается из суммы. Не меньше {minimum} USDC в {chain}.",
+  "evmPanel.badAddress": "Это не адрес {chain}.",
+  "evmPanel.badSuiAddress": "Это не адрес Sui (0x и 64 символа) и не имя .sui.",
+  "evmPanel.anyAddress":
+    "Любой адрес {chain}. Проверьте его внимательно: перевод CCTP нельзя отменить.",
+  "evmPanel.suiAddress":
+    "Адрес Sui (0x и 64 символа) или имя .sui. Не адрес EVM: перевод CCTP нельзя отменить.",
+  "evmPanel.pointsTo": "{name} указывает на {address}",
+  "evmPanel.cannotPrice": "Не удаётся рассчитать стоимость",
 } as const satisfies MessageCatalog;

@@ -634,6 +634,220 @@ export const en = {
     "This wallet pays the gas. The USDC goes to the address above, whichever wallet signs, so anyone can finish a transfer for someone else.",
   "claim.sui.claimWithMine": "Claim with my Sui wallet",
   "claim.sui.claim": "Claim on Sui",
+  "form.heading": "Bridge USDC from {from} to {to}",
+  "form.noWallet": "No wallet connected",
+  "form.addressOk": "Address checks out",
+  "form.nativeUsdc": "Native USDC",
+  "form.destinationChain": "Destination chain",
+  "form.theirAddress": "Their {chain} address",
+  "form.suiPlaceholder": "0x… or name.sui",
+  "form.amountZero": "Enter an amount greater than zero.",
+  "form.connectToContinue": "Connect wallet to continue",
+  "form.continue": "Continue",
+  "form.connectEvm": "Connect an EVM wallet",
+  "form.working": "Working…",
+  "form.pay": "Pay {amount} USDC",
+  "form.confirmTransfer": "Confirm the transfer in your wallet",
+  "form.youPay": "You pay",
+  "form.minusUsdc": "− {amount} USDC",
+  "form.networkFee": "Network fee",
+  "form.networkFeeValue": "A little {coin}, in your wallet",
+  "form.deliveryFee": "Delivery fee",
+  "form.fastTransfer": "Fast transfer",
+  "form.xebraFee": "Xebra fee",
+  "form.onChain": "On {chain}",
+  "form.noPrice": "Could not price this transfer",
+  "form.ready": "Ready to send",
+  "form.circleMoves": "Circle moves it to {chain}.",
+  "form.circleMovesRest": "Circle moves it to {chain}. Nothing for you to do.",
+  "form.delivering": "Circle is delivering to {chain}",
+  "form.deliveringSentence": "Circle is delivering to {chain}.",
+  "form.claimPage": "claim page",
+  "form.track": "You can track or complete the transfer on the {claim}.",
+  "form.cantReach": "can't reach the status service",
+  "form.cantReachBody":
+    "We can’t reach the status service right now. Your transfer is not affected; check {chain} for the USDC, or try again shortly.",
+  "form.stillWaiting": "Still waiting for delivery",
+  "form.transactionHash": "transaction hash",
+  "form.chainTransaction": "{chain} transaction {hash}",
+  "form.shareText": "USDC sent from {from} to {to} with Xebra.",
+  "form.theyGotAbout": "They got about",
+  "form.notEnough": "Not enough USDC",
+  "form.circleDown": "Circle is not delivering to {chain} right now",
+  "form.paused":
+    "Bridging is paused so your USDC is not burned into a transfer nobody can complete. This page checks again every minute.",
+  "form.degraded": "{reason}. You can still bridge.",
+  "form.noDeliveryFee": "We could not get Circle's delivery fee just now. Try again in a moment.",
+  "form.nothingSent": "{reason} Nothing was sent.",
+  "form.feeChanged": "The fee changed while you were reviewing",
+  "stellarForm.noSpendingAddress": "No spending address yet",
+  "stellarForm.enterSpending": "Enter your spending address",
+  "stellarForm.waiting": "Waiting for Stellar to confirm",
+  "stellarForm.confirming": "Stellar is confirming your payment.",
+  "stellarForm.burnFailed":
+    "Stellar did not accept the burn. No USDC left your wallet. Only the network fee was spent.",
+  "stellarForm.burnExpired":
+    "Stellar did not confirm the burn before its time bound expired, so it was not sent. No USDC left your wallet. It is safe to try again.",
+  "stellarForm.burnUnconfirmed":
+    "We could not confirm with Stellar whether the burn was sent, so it may have landed. Check it on stellar.expert before trying again: if it went through, sending again would move your USDC twice.",
+  "stellarForm.burnFailedTitle": "Stellar did not accept the burn",
+  "stellarForm.burnUnconfirmedTitle": "Could not confirm the burn",
+  "stellarForm.burnNotSentTitle": "The burn was not sent",
+  "stellarForm.viewTransaction": "View transaction on stellar.expert",
+  "stellarForm.checkExpert": "Check it on stellar.expert",
+  "stellarForm.checkAgain": "Check Stellar again",
+  "stellarForm.startOver": "Start over",
+  "stellarForm.suiClaimIntro":
+    "Circle signs the transfer within a few minutes. It does not deliver to Sui by itself, so once it is signed, the link below finishes it with any Sui wallet for a little SUI gas. Until then your USDC is safe and still yours.",
+  "stellarForm.suiRelayedIntro":
+    "Circle signs the transfer within a few minutes, then Xebra finishes it on Sui and pays the gas. Nothing else to do. If Xebra cannot finish it, the link below lets any Sui wallet do it, and your USDC is safe and still yours until then.",
+  "stellarForm.pathForwarded":
+    "The bridge contract would ask Circle to deliver to {chain}, which Circle does not do.",
+  "stellarForm.pathNotForwarded":
+    "Automatic delivery to {chain} is not available for this transfer right now.",
+  "stellarForm.refusedTitle": "Stellar did not accept the transfer",
+  "stellarForm.refusedBody": "Stellar checked the transfer and refused it before anything moved.",
+  "stellarForm.settingsUnread":
+    "We could not read the bridge contract's settings just now. This page tries again every minute.",
+  "stellarForm.notCommitted":
+    "The bridge contract does not send to {chain} yet, so nothing can be sent there.",
+  "stellarForm.notSendingTitle": "Not sending to {chain} right now",
+  "stellarForm.minimum":
+    "The smallest transfer to {chain} right now is about {minimum} USDC. Circle's delivery fee is {fee} USDC, and it cannot be more than a tenth of what is sent.",
+  "stellarForm.cantSendNow": "This transfer can't be sent right now",
+  "stellarForm.bridgeUnread":
+    "We could not read the bridge contract's settings just now, so nothing was sent.",
+  "stellarForm.bridgeUnreadTitle": "We couldn't check the bridge just now",
+  "stellarForm.waitThenSend": "Wait a minute, then send again.",
+  "stellarForm.chainOff":
+    "The bridge contract does not send to {chain} right now, so nothing was sent.",
+  "stellarForm.chainOffTitle": "{chain} isn't available right now",
+  "stellarForm.chooseOther": "Choose another destination, or try again later.",
+  "stellarForm.spendingCantTitle": "Your spending account can't send this yet",
+  "stellarForm.circleCant":
+    "Circle is not able to deliver to {chain} right now, so nothing was sent.",
+  "stellarForm.circleCantTitle": "Circle can't deliver to {chain} right now",
+  "stellarForm.tryLater": "Try again later. This page checks every minute.",
+  "stellarForm.noFeeNothingSent":
+    "We could not get Circle's delivery fee just now, so nothing was sent.",
+  "stellarForm.noFeeTitle": "We couldn't get the delivery fee",
+  "stellarForm.feeUnread": "Circle's delivery fee could not be read.",
+  "stellarForm.feeRising":
+    "Circle's delivery fee just went up to {fee} USDC. Nothing has been sent. The new total will show here within a minute, and then you can send.",
+  "stellarForm.feeRisingTitle": "The fee is changing",
+  "stellarForm.feeMoved":
+    "Circle's delivery fee moved while you were reviewing: the fee is now {fee} USDC, was {before}. Nothing was sent. Check the new total and confirm again.",
+  "stellarForm.approveVeil": "Approve the transfer in the Veil window",
+  "stellarForm.checkingVeil": "Checking your Veil balance",
+  "stellarForm.stuck":
+    "Your USDC is not lost. Once Circle signs it, anyone can finish it on the {claim}.",
+  "stellarForm.trackOrFinish": "You can track or finish it on the {claim}.",
+  "stellarForm.safeToClose":
+    "Safe to close this tab. Come back on the same browser and it picks up where it left off.",
+  "stellarForm.notSaved":
+    "This browser could not save your transfer. Keep this hash to find it again: {hash} {copy}",
+  "stellarForm.staysInWallet": "Stays in your wallet",
+  "stellarForm.theyClaim": "They claim it, paying a little gas",
+  "stellarForm.checking": "Checking the transfer…",
+  "stellarForm.refresh": "Tap to refresh the price",
+  "stellarForm.veilWatchingTitle": "Making sure nothing left your account",
+  "stellarForm.veilWatching":
+    "Veil's window closed without a result. A transfer it had already sent can still go through for about 2 minutes, so we are watching your balance. Keep this page open, and don't send again yet.",
+  "stellarForm.shortWallet":
+    "This wallet holds {balance} USDC, and this transfer needs {needed} including the fee — {short} short.",
+  "stellarForm.shortSpending":
+    "Your spending account holds {balance} USDC, and this transfer needs {needed} including the fee — {short} short.",
+  "stellarForm.secretKey":
+    "That was a secret key, so we cleared it. Never paste a secret key into any website. Paste the spending address, which starts with G.",
+  "evmForm.contractUnreadRetry":
+    "We could not read Xebra's contract on {chain} just now. Try again in a moment.",
+  "evmForm.contractUnread": "We could not read Xebra's contract on {chain} just now.",
+  "evmForm.circleCant": "Circle is not able to deliver to {chain} right now.",
+  "evmForm.noFast":
+    "Circle is not offering Fast on this route right now. Choose Standard, or try again shortly.",
+  "evmForm.noDeliveryFee": "We could not get Circle's delivery fee just now.",
+  "evmForm.feeMoved":
+    "The fee moved while you were reviewing: it is now {fee} USDC, was {before}. Nothing was sent. Check the new total and confirm again.",
+  "evmForm.nothingBurned":
+    "{reason} Nothing was burned; the approval is still in place. Send again.",
+  "evmForm.etaFast": "A Fast transfer usually lands in under a minute.",
+  "evmForm.etaStandard": "A Standard transfer from {chain} usually takes {eta}.",
+  "evmForm.claimable": "Circle has attested this transfer but has not delivered it to {chain}.",
+  "evmForm.switching": "Switching to {chain}…",
+  "evmForm.switchWallet": "Switch wallet to {chain}",
+  "evmForm.short": "This wallet holds {balance} USDC on {chain}. This transfer needs {needed}.",
+  "evmForm.shortArc":
+    "This wallet holds {balance} USDC on {chain}, of which {spendable} can be sent once gas is kept back. This transfer needs {needed}.",
+  "evmForm.notSent": "Not sent",
+  "evmForm.revertedTitle": "{chain} reverted the transfer",
+  "evmForm.reverted":
+    "The transaction was mined and failed, so nothing was burned and your USDC has not left your wallet. The gas for it was spent.",
+  "evmForm.startAgain": "Start again",
+  "evmForm.needsClaiming": "{done}. It needs claiming",
+  "evmForm.couldNotDeliver": "Circle could not deliver this to {chain}",
+  "evmForm.statusUnread": "We cannot read Circle's status right now",
+  "evmForm.stuck":
+    "{lead} {claim}. If you sped up or cancelled this in your wallet, look up the new transaction hash there.",
+  "evmForm.track":
+    "You can track or complete the transfer on the {claim}. If you sped up or cancelled this in your wallet, look up the new transaction hash on the claim page.",
+  "evmForm.safeToClose":
+    "Safe to close this tab: Circle delivers it without this page. To check on it later, look up the transaction above on the claim page.",
+  "evmForm.usuallyTakes": "Usually takes",
+  "evmForm.underMinute": "under a minute",
+  "evmForm.twoPrompts": "Two prompts in your wallet: an approval, then the transfer.",
+  "evmForm.arcGas": "Arc pays gas in USDC, so {amount} is kept back.",
+  "evmForm.recipientWallet": "Recipient wallet",
+  "evmForm.speed": "Speed",
+  "evmForm.fastDetail": "Under a minute · +{amount} USDC",
+  "evmForm.fastDetailUnknown": "Under a minute · small extra fee",
+  "evmForm.standardDetail": "{eta} · no extra fee",
+  "evmPanel.eta":
+    "Circle attests it once {from} has finalised the burn ({eta}), then Xebra completes the mint on {to}.",
+  "evmPanel.etaRest":
+    "Circle attests it once {from} has finalised the burn ({eta}), then Xebra completes the mint on {to}. Nothing for you to do.",
+  "evmPanel.noRelayer":
+    "Xebra's relayer is not running here, so the mint on {chain} is done by hand.",
+  "evmPanel.mintFailed": "The mint could not be completed.",
+  "evmPanel.switchWallet": "Switch your wallet to {chain}",
+  "evmPanel.preparing": "Preparing the transfer",
+  "evmPanel.unexpected": "Unexpected transaction for an EVM wallet.",
+  "evmPanel.approveAmount": "Approve the amount in your wallet",
+  "evmPanel.waitingApproval": "Waiting for {chain} to confirm the approval",
+  "evmPanel.approvalReverted": "The approval was reverted on {chain}. Nothing was burned.",
+  "evmPanel.confirmFee": "Confirm Xebra's fee in your wallet",
+  "evmPanel.claimLede":
+    "It is checked once {from} has finalised the burn ({eta}). Circle does not deliver to {to}, so they claim it there, for {cost}.",
+  "evmPanel.theyClaimOn": "They claim it on {chain}",
+  "evmPanel.claimOn": "Claim it on {chain}",
+  "evmPanel.claimSafeToClose":
+    "Safe to close this tab: nothing on this page finishes it. They claim it on {chain} from the claim page whenever they are ready, with the transaction above.",
+  "evmPanel.finishing": "Xebra is finishing it on {chain}",
+  "evmPanel.needsHand": "The mint needs a hand",
+  "evmPanel.keepOpen":
+    "Keep this tab open until it lands: this page is what asks Xebra to finish it on {chain}. If you close it, the USDC is not lost: finish it on the {claim} with your own {chain} wallet, using the transaction above.",
+  "evmPanel.stuckSui":
+    "{reason} The USDC is not lost: the recipient can mint it with any Sui wallet, for a little SUI gas.",
+  "evmPanel.stuckStellar":
+    "{reason} The USDC is not lost: anyone holding Circle's attestation can complete the mint, and you can do it from a Stellar wallet for a few hundredths of an XLM.",
+  "evmPanel.completeStellar": "Complete it from your Stellar wallet",
+  "evmPanel.connectStellar": "Connect a Stellar wallet to complete it",
+  "evmPanel.couldNotSend": "Could not send",
+  "evmPanel.theyClaimFor": "They claim it, for {cost}",
+  "evmPanel.theyClaimThere": "Circle does not deliver to {chain}, so they claim it there.",
+  "evmPanel.threePrompts":
+    "Your wallet asks up to three times: an approval, the transfer, then Xebra’s fee.",
+  "evmPanel.amountRule": "Enter an amount greater than zero, with up to 6 decimals.",
+  "evmPanel.noUsdc": "You have no USDC on {chain}.",
+  "evmPanel.overBalance": "You have {amount} USDC. Send that or less.",
+  "evmPanel.minimum": "Xebra's fee comes out of it. At least {minimum} USDC to {chain}.",
+  "evmPanel.badAddress": "That is not a valid {chain} address.",
+  "evmPanel.badSuiAddress": "That is not a Sui address (0x and 64 characters) or a .sui name.",
+  "evmPanel.anyAddress":
+    "Any {chain} address. Check it carefully: a CCTP transfer cannot be reversed.",
+  "evmPanel.suiAddress":
+    "A Sui address (0x and 64 characters) or a .sui name. Not an EVM address: a CCTP transfer cannot be reversed.",
+  "evmPanel.pointsTo": "{name} points to {address}",
+  "evmPanel.cannotPrice": "Cannot price this",
 } as const;
 
 export type MessageKey = keyof typeof en;
