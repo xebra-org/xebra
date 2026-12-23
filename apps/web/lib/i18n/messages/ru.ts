@@ -355,6 +355,141 @@ export const ru = {
   "veil.holds": "На этом счёте {holds} USDC. Этот браузер запоминает адрес.",
   "veil.howTo":
     "В Veil откройте Receive и скопируйте расходный адрес (Spending). Он начинается с G. Этот браузер его запоминает.",
+  "userError.sendAgain": "Отправьте снова.",
+  "userError.tryAgain": "Попробуйте снова.",
+  "userError.yourWallet": "ваш кошелёк",
+  "userError.askForHelp":
+    "Если это повторяется, скопируйте технические подробности ниже и напишите нам.",
+  "userError.supportLabel": "напишите нам в X",
+  "userError.checkActivity": "Проверьте историю операций в {wallet}: есть ли там этот перевод.",
+  "userError.sendAgainIfMissing":
+    "Отправляйте снова, только если его там нет, чтобы не заплатить дважды.",
+  "userError.cancelled.title": "Вы отменили запрос: {wallet}",
+  "userError.cancelled.body": "Ничего не было подписано.",
+  "userError.cancelled.step": "Отправьте снова, когда будете готовы.",
+  "userError.pending.title": "{Wallet} уже ждёт ответа на другой запрос",
+  "userError.pending.body":
+    "{Wallet} всё ещё ждёт ответа на предыдущий запрос, поэтому не смог показать этот.",
+  "userError.pending.step": "Откройте {wallet} и подтвердите или отклоните ожидающий запрос.",
+  "userError.wrongNetwork.title": "{Wallet} подключён не к той сети",
+  "userError.wrongNetwork.body":
+    "Этот перевод идёт в сети {chain} Mainnet, а {wallet} настроен на другую сеть.",
+  "userError.wrongNetwork.bodyNoChain":
+    "{Wallet} настроен на другую сеть, не ту, в которой идёт этот перевод.",
+  "userError.wrongNetwork.step": "Переключите {wallet} на {chain} Mainnet.",
+  "userError.wrongNetwork.stepNoChain": "Переключите {wallet} на Mainnet.",
+  "userError.funds.title": "В кошельке недостаточно средств",
+  "userError.funds.body":
+    "В кошельке должны быть USDC, которые вы отправляете, и немного {token} для оплаты комиссии сети.",
+  "userError.funds.bodyNoToken":
+    "В кошельке должны быть USDC, которые вы отправляете, и немного собственного токена сети для оплаты комиссии сети.",
+  "userError.funds.step": "Пополните кошелёк или отправьте меньшую сумму.",
+  "userError.onchain.title": "Сеть отклонила этот перевод",
+  "userError.onchain.body":
+    "Сеть проверила перевод и отклонила его, прежде чем что-либо сдвинулось.",
+  "userError.onchain.step": "Подождите минуту и отправьте снова.",
+  "userError.network.title": "Соединение прервалось до подтверждения",
+  "userError.network.body": "Сеть не ответила, поэтому мы пока не можем сказать, ушёл ли перевод.",
+  "userError.timeout.title": "Не удалось вовремя подтвердить перевод",
+  "userError.timeout.body": "Сеть отвечает дольше обычного, поэтому перевод всё ещё может пройти.",
+  "userError.default.title": "Перевод не прошёл",
+  "userError.default.body": "Что-то неожиданное остановило его до завершения.",
+  "userError.unsure.title": "Не удалось подтвердить, что перевод отправлен",
+  "userError.unsure.body":
+    "Он был подписан и передан сети, но связь прервалась, прежде чем сеть ответила.",
+  "userError.unsure.stepWithTx": "Прежде чем что-либо делать, проверьте транзакцию ниже.",
+  "userError.unsure.stepNever":
+    "Отправляйте снова, только если он так и не пришёл, чтобы не заплатить дважды.",
+  "userError.notConnected.title": "{Wallet} не подключён",
+  "userError.notConnected.body":
+    "Не удалось связаться с {wallet}, поэтому ничего не было подписано.",
+  "userError.notConnected.step1": "Откройте {wallet} и разблокируйте доступ.",
+  "userError.notConnected.step2": "Если {wallet} попросит, разрешите этому сайту подключиться.",
+  "userError.notSent.title": "Перевод не отправлен",
+  "userError.oft.thisCoin": "эта монета",
+  "userError.oft.thatNetwork": "эта сеть",
+  "userError.oft.theNetworkCoin": "монета сети",
+  "userError.oft.paused.title": "Отправка {coin} приостановлена",
+  "userError.oft.paused.body":
+    "Компания, выпускающая {coin}, приостановила его отправку между сетями. Из вашего кошелька ничего не ушло.",
+  "userError.oft.paused.step": "Попробуйте позже или отправьте USDC.",
+  "userError.oft.sendLimit.title": "Эту сумму сейчас нельзя отправить",
+  "userError.oft.sendLimit.body":
+    "У {coin} есть лимит суммы за одну отправку, и эта сумма в него не входит. Из вашего кошелька ничего не ушло.",
+  "userError.oft.sendLimit.step": "Введите другую сумму и попробуйте снова.",
+  "userError.oft.insufficientFee.title": "Недостаточно {feeToken} для комиссии доставки",
+  "userError.oft.insufficientFee.body":
+    "У этой отправки есть комиссия доставки, она оплачивается в {feeToken} сверх суммы. Из вашего кошелька ничего не ушло.",
+  "userError.oft.insufficientFee.step": "Пополните кошелёк на немного {feeToken}.",
+  "userError.oft.cannotReceive.title": "Получатель пока не может принимать {coin}",
+  "userError.oft.cannotReceive.body":
+    "Указанный адрес не настроен на получение {coin}, поэтому перевод не дошёл бы. Из вашего кошелька ничего не ушло.",
+  "userError.oft.cannotReceive.step":
+    "Попросите получателя добавить {coin} в кошелёк или создать счёт.",
+  "userError.oft.badRecipient.title": "Этот адрес здесь не подойдёт",
+  "userError.oft.badRecipient.body":
+    "Это не тот адрес, на который можно платить в сети {to}. Из вашего кошелька ничего не ушло.",
+  "userError.oft.badRecipient.step":
+    "Проверьте адрес или попросите получателя скопировать его снова.",
+  "userError.oft.noRoute.title": "{coin} нельзя отправить в {to}",
+  "userError.oft.noRoute.body":
+    "Отправка {coin} в {to} не предлагается. Из вашего кошелька ничего не ушло.",
+  "userError.oft.noRoute.step": "Выберите другую сеть или другую монету.",
+  "userError.oft.insufficientBalance.title": "В вашем кошельке меньше {coin}, чем нужно",
+  "userError.oft.insufficientBalance.body":
+    "Вы хотите отправить больше {coin}, чем есть в кошельке. Из вашего кошелька ничего не ушло.",
+  "userError.oft.insufficientBalance.step": "Введите меньшую сумму или пополните кошелёк.",
+  "userError.oft.badAmount.title": "Проверьте сумму",
+  "userError.oft.badAmount.body":
+    "Сумма должна быть больше нуля, не более 6 знаков после запятой. Из вашего кошелька ничего не ушло.",
+  "userError.oft.badAmount.step": "Измените сумму и попробуйте снова.",
+  "userError.oft.quoteFailed.title": "Не удалось определить цену {coin}",
+  "userError.oft.quoteFailed.body":
+    "Контракт, отправляющий {coin}, сейчас не назвал цену. Из вашего кошелька ничего не ушло.",
+  "userError.oft.quoteFailed.step": "Подождите немного и отправьте снова.",
+  "address.mismatchEvm": "Похоже на адрес в Base, Arbitrum или похожей сети.",
+  "address.mismatchHex64": "Похоже на адрес Sui или Aptos.",
+  "address.mismatchSame":
+    "Похоже на адрес {named}, а вы отправляете из {named}. Вставьте адрес получателя в {to}.",
+  "address.mismatchNotOffered":
+    "Похоже на адрес {named}. Отправка из {from} в {named} здесь пока недоступна.",
+  "address.mismatchPlain": "Похоже на адрес {named}.",
+  "address.secretKey":
+    "Это секретный ключ, а не адрес. Никогда им не делитесь. Попросите адрес, который начинается с G или M.",
+  "address.contract":
+    "Это адрес контракта (начинается с C), а не чей-то кошелёк. Попросите адрес, который начинается с G или M.",
+  "address.issuer": "Этот адрес выпускает USDC. Это не чей-то кошелёк.",
+  "address.empty": "Это пустой адрес. Деньги, отправленные туда, пропадут навсегда.",
+  "address.typo": "В этом адресе где-то опечатка. Скопируйте его снова из кошелька получателя.",
+  "address.incomplete":
+    "Это неполный адрес {chain}. Скопируйте его снова из кошелька получателя целиком.",
+  "memo.textRefused":
+    "Этой бирже нужен текстовый мемо. Xebra пока не умеет добавлять текстовые мемо, поэтому используйте адрес пополнения биржи, который начинается с M, или сначала отправьте на свой кошелёк.",
+  "memo.noCarry":
+    "Этот маршрут не может передать мемо. Сначала отправьте на свой кошелёк Stellar, а затем на биржу.",
+  "memo.alreadyMuxed":
+    "Этот адрес начинается с M, значит, мемо биржи в нём уже есть. Оставьте поле мемо пустым.",
+  "memo.pasteFirst": "Сначала вставьте адрес Stellar биржи, затем мемо.",
+  "memo.tooLong":
+    "Это мемо длиннее, чем может быть идентификатор мемо. Сверьте его с данными биржи.",
+  "receive.can": "Может получать {token}",
+  "receive.inactive":
+    "Этот адрес Stellar ещё не активен. Попросите получателя сначала активировать кошелёк.",
+  "receive.switchedOff":
+    "Этот адрес Stellar сейчас не может получать {token}: эмитент отключил его {token}.",
+  "receive.limit":
+    "У этого адреса Stellar слишком низкий лимит {token} для такой суммы. Отправьте меньше или попросите получателя поднять лимит.",
+  "receive.noTrustline":
+    "Этот адрес Stellar пока не может получать {token}. Попросите получателя сначала добавить {token} в кошелёк.",
+  "receive.askXlm":
+    "Привет! Активируй свой кошелёк Stellar (ему нужно немного XLM), чтобы я мог отправить тебе деньги через Xebra.",
+  "receive.askActivateAdd":
+    "Привет! Активируй свой кошелёк Stellar (ему нужно немного XLM) и добавь {token}, чтобы я мог отправить тебе деньги через Xebra.",
+  "receive.askAdd":
+    "Привет! Добавь {token} в свой кошелёк Stellar, чтобы я мог отправить тебе деньги через Xebra.",
+  "stellarFinish.stillWaiting": "Перевод всё ещё ждёт завершения в Stellar.",
+  "stellarFinish.step": "Завершите его, когда будете готовы.",
+  "stellarFinish.title": "Не удалось завершить в Stellar",
   "recover.title": "Восстановить зависший перевод",
   "recover.lede":
     "Для перевода CCTP, сожжённого на адрес кошелька вместо токен-счёта. Вставьте транзакцию, созданную {script}, подпишите её кошельком, которому принадлежит этот адрес, и отправьте.",

@@ -344,6 +344,136 @@ export const en = {
   "veil.holds": "That account holds {holds} USDC. This browser remembers the address.",
   "veil.howTo":
     "In Veil, open Receive and copy the Spending address. It starts with G. This browser remembers it.",
+  "userError.sendAgain": "Send again.",
+  "userError.tryAgain": "Try again.",
+  "userError.yourWallet": "your wallet",
+  "userError.askForHelp": "If it keeps happening, copy the technical details below and message us.",
+  "userError.supportLabel": "message us on X",
+  "userError.checkActivity": "Check the activity in {wallet} for this transfer.",
+  "userError.sendAgainIfMissing": "Send again only if it isn't there, so you don't pay twice.",
+  "userError.cancelled.title": "You cancelled in {wallet}",
+  "userError.cancelled.body": "Nothing was signed.",
+  "userError.cancelled.step": "Send again whenever you're ready.",
+  "userError.pending.title": "{Wallet} already has a request open",
+  "userError.pending.body":
+    "{Wallet} is still waiting on an earlier request, so it couldn't show this one.",
+  "userError.pending.step": "Open {wallet} and approve or reject the waiting request.",
+  "userError.wrongNetwork.title": "{Wallet} is on the wrong network",
+  "userError.wrongNetwork.body":
+    "This transfer runs on {chain} Mainnet, and {wallet} is set to a different network.",
+  "userError.wrongNetwork.bodyNoChain":
+    "{Wallet} is set to a different network than this transfer uses.",
+  "userError.wrongNetwork.step": "Switch {wallet} to {chain} Mainnet.",
+  "userError.wrongNetwork.stepNoChain": "Switch {wallet} to Mainnet.",
+  "userError.funds.title": "Not enough in your wallet",
+  "userError.funds.body":
+    "The wallet needs the USDC you're sending, plus a little {token} to pay the network fee.",
+  "userError.funds.bodyNoToken":
+    "The wallet needs the USDC you're sending, plus a little of the network's own token to pay the network fee.",
+  "userError.funds.step": "Add funds to the wallet, or send a smaller amount.",
+  "userError.onchain.title": "The network turned this transfer down",
+  "userError.onchain.body":
+    "The network checked the transfer and refused it before anything moved.",
+  "userError.onchain.step": "Wait a minute, then send again.",
+  "userError.network.title": "We lost the connection before it was confirmed",
+  "userError.network.body":
+    "We couldn't hear back from the network, so we can't tell yet whether the transfer went out.",
+  "userError.timeout.title": "We couldn't confirm the transfer in time",
+  "userError.timeout.body":
+    "The network is taking longer than usual to answer, so the transfer may still go through.",
+  "userError.default.title": "The transfer didn't go through",
+  "userError.default.body": "Something unexpected stopped it before it finished.",
+  "userError.unsure.title": "We couldn't confirm the transfer was sent",
+  "userError.unsure.body":
+    "It was signed and handed to the network, but we lost touch before the network answered.",
+  "userError.unsure.stepWithTx": "Check the transaction below before doing anything else.",
+  "userError.unsure.stepNever": "Send again only if it never arrived, so you don't pay twice.",
+  "userError.notConnected.title": "{Wallet} isn't connected",
+  "userError.notConnected.body": "We couldn't reach {wallet}, so nothing was signed.",
+  "userError.notConnected.step1": "Open {wallet} and unlock it.",
+  "userError.notConnected.step2": "If {wallet} asks, allow this site to connect.",
+  "userError.notSent.title": "The transfer wasn't sent",
+  "userError.oft.thisCoin": "this coin",
+  "userError.oft.thatNetwork": "that network",
+  "userError.oft.theNetworkCoin": "the network's coin",
+  "userError.oft.paused.title": "{coin} sends are paused",
+  "userError.oft.paused.body":
+    "The company behind {coin} has paused sending it between networks. Nothing left your wallet.",
+  "userError.oft.paused.step": "Try again later, or send USDC instead.",
+  "userError.oft.sendLimit.title": "That amount is outside what can be sent now",
+  "userError.oft.sendLimit.body":
+    "{coin} has a limit on how much it takes in one send, and this amount is outside it. Nothing left your wallet.",
+  "userError.oft.sendLimit.step": "Enter a different amount and try again.",
+  "userError.oft.insufficientFee.title": "Not enough {feeToken} for the delivery fee",
+  "userError.oft.insufficientFee.body":
+    "This send has a delivery fee, paid in {feeToken}, on top of the amount. Nothing left your wallet.",
+  "userError.oft.insufficientFee.step": "Add some {feeToken} to your wallet.",
+  "userError.oft.cannotReceive.title": "The receiver can't hold {coin} yet",
+  "userError.oft.cannotReceive.body":
+    "The address you entered is not set up to receive {coin}, so it would not arrive. Nothing left your wallet.",
+  "userError.oft.cannotReceive.step":
+    "Ask the receiver to add {coin} to their wallet, or to create the account.",
+  "userError.oft.badRecipient.title": "That address won't work here",
+  "userError.oft.badRecipient.body":
+    "The address is not one {to} can pay. Nothing left your wallet.",
+  "userError.oft.badRecipient.step": "Check the address, or ask the receiver to copy it again.",
+  "userError.oft.noRoute.title": "{coin} can't go to {to}",
+  "userError.oft.noRoute.body": "Sending {coin} to {to} is not offered. Nothing left your wallet.",
+  "userError.oft.noRoute.step": "Pick another network, or another coin.",
+  "userError.oft.insufficientBalance.title": "Your wallet holds less {coin} than that",
+  "userError.oft.insufficientBalance.body":
+    "You asked to send more {coin} than the wallet has. Nothing left your wallet.",
+  "userError.oft.insufficientBalance.step": "Enter a smaller amount, or add more.",
+  "userError.oft.badAmount.title": "Check the amount",
+  "userError.oft.badAmount.body":
+    "The amount has to be above zero, with at most 6 decimal places. Nothing left your wallet.",
+  "userError.oft.badAmount.step": "Change the amount and try again.",
+  "userError.oft.quoteFailed.title": "{coin} could not be priced",
+  "userError.oft.quoteFailed.body":
+    "The contract that sends {coin} would not give a price right now. Nothing left your wallet.",
+  "userError.oft.quoteFailed.step": "Wait a moment and send again.",
+  "address.mismatchEvm": "This looks like an address for Base, Arbitrum or a chain like them.",
+  "address.mismatchHex64": "This looks like a Sui or Aptos address.",
+  "address.mismatchSame":
+    "This looks like a {named} address, and you are sending from {named}. Paste their {to} address.",
+  "address.mismatchNotOffered":
+    "This looks like a {named} address. {from} does not send to {named} here yet.",
+  "address.mismatchPlain": "This looks like a {named} address.",
+  "address.secretKey":
+    "That is a secret key, not an address. Never share it. Ask for the address starting with G or M.",
+  "address.contract":
+    "That is a contract address (starts with C), not someone's wallet. Ask them for the address starting with G or M.",
+  "address.issuer": "That address issues USDC. It is not someone's wallet.",
+  "address.empty": "That is the empty address. Money sent there is gone for good.",
+  "address.typo": "This address has a typo somewhere. Copy it again from their wallet.",
+  "address.incomplete":
+    "This isn't a complete {chain} address. Copy it again from their wallet, all of it.",
+  "memo.textRefused":
+    "This exchange needs a text memo. Xebra can't add text memos yet, so use an exchange deposit address that starts with M, or send to your own wallet first.",
+  "memo.noCarry":
+    "This route can't carry a memo. Send to your own Stellar wallet first, then on to the exchange.",
+  "memo.alreadyMuxed":
+    "This address starts with M, so it already carries the exchange's memo. Leave the memo empty.",
+  "memo.pasteFirst": "Paste the exchange's Stellar address first, then the memo.",
+  "memo.tooLong": "That memo is longer than a memo ID can be. Check it against the exchange.",
+  "receive.can": "Can receive {token}",
+  "receive.inactive":
+    "This Stellar address isn't active yet. Ask them to activate their wallet first.",
+  "receive.switchedOff":
+    "This Stellar address can't receive {token} right now: its {token} has been switched off by the issuer.",
+  "receive.limit":
+    "This Stellar address has a {token} limit too low for this amount. Send less, or ask them to raise it.",
+  "receive.noTrustline":
+    "This Stellar address can't receive {token} yet. Ask them to add {token} in their wallet first.",
+  "receive.askXlm":
+    "Hi, please activate your Stellar wallet (it needs a little XLM), so I can send you money with Xebra.",
+  "receive.askActivateAdd":
+    "Hi, please activate your Stellar wallet (it needs a little XLM) and add {token}, so I can send you money with Xebra.",
+  "receive.askAdd":
+    "Hi, please add {token} to your Stellar wallet so I can send you money with Xebra.",
+  "stellarFinish.stillWaiting": "The transfer is still waiting on Stellar to be finished.",
+  "stellarFinish.step": "Finish it whenever you're ready.",
+  "stellarFinish.title": "Could not finish it on Stellar",
   "recover.title": "Recover a stranded transfer",
   "recover.lede":
     "For a CCTP transfer burned to a wallet address instead of a token account. Paste a transaction produced by {script}, sign it with the wallet that owns the stranded address, and submit.",

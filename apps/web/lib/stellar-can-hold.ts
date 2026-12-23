@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 /**
  * Can this Stellar account hold the token it is about to be sent?
  *
@@ -89,30 +91,30 @@ export function receiveVerdict(h: Holdings, token: string): Verdict {
   const kind: Hold = h.exists ? (h.tokens[token] ?? "no-trustline") : "inactive";
   switch (kind) {
     case "yes":
-      return { ok: true, kind, message: `Can receive ${token}` };
+      return { ok: true, kind, message: t("receive.can", undefined, { token }) };
     case "inactive":
       return {
         ok: false,
         kind,
-        message: "This Stellar address isn't active yet. Ask them to activate their wallet first.",
+        message: t("receive.inactive"),
       };
     case "not-authorised":
       return {
         ok: false,
         kind,
-        message: `This Stellar address can't receive ${token} right now: its ${token} has been switched off by the issuer.`,
+        message: t("receive.switchedOff", undefined, { token }),
       };
     case "limit":
       return {
         ok: false,
         kind,
-        message: `This Stellar address has a ${token} limit too low for this amount. Send less, or ask them to raise it.`,
+        message: t("receive.limit", undefined, { token }),
       };
     default:
       return {
         ok: false,
         kind,
-        message: `This Stellar address can't receive ${token} yet. Ask them to add ${token} in their wallet first.`,
+        message: t("receive.noTrustline", undefined, { token }),
       };
   }
 }
@@ -120,10 +122,11 @@ export function receiveVerdict(h: Holdings, token: string): Verdict {
 /** The plain request "Copy a message for them" puts on the clipboard. Never a payment link. */
 export function askMessage(kind: Hold, token: string): string {
   if (kind === "inactive") {
-    const add = token === "XLM" ? "" : ` and add ${token}`;
-    return `Hi, please activate your Stellar wallet (it needs a little XLM)${add}, so I can send you money with Xebra.`;
+    return token === "XLM"
+      ? t("receive.askXlm")
+      : t("receive.askActivateAdd", undefined, { token });
   }
-  return `Hi, please add ${token} to your Stellar wallet so I can send you money with Xebra.`;
+  return t("receive.askAdd", undefined, { token });
 }
 
 /** Horizon's account record. Null on 404; any other failure throws, so a failed check is never a verdict. */

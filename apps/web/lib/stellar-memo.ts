@@ -1,4 +1,5 @@
 import { Account, MuxedAccount, StrKey } from "@stellar/stellar-sdk";
+import { t } from "./i18n";
 import { readStellarRecipient } from "./stellar-recipient";
 
 /**
@@ -18,8 +19,7 @@ import { readStellarRecipient } from "./stellar-recipient";
 /** The largest memo ID Stellar has (an unsigned 64-bit number). */
 const MAX_ID = 18446744073709551615n;
 
-export const MEMO_TEXT_REFUSED =
-  "This exchange needs a text memo. Xebra can't add text memos yet, so use an exchange deposit address that starts with M, or send to your own wallet first.";
+export const MEMO_TEXT_REFUSED = t("memo.textRefused");
 
 export type MemoResult = { ok: true; address: string } | { ok: false; error: string };
 
@@ -37,27 +37,25 @@ export function applyMemo(
   if (opts.carries === false) {
     return {
       ok: false,
-      error:
-        "This route can't carry a memo. Send to your own Stellar wallet first, then on to the exchange.",
+      error: t("memo.noCarry"),
     };
   }
   const a = address.trim();
   if (readStellarRecipient(a)?.muxed) {
     return {
       ok: false,
-      error:
-        "This address starts with M, so it already carries the exchange's memo. Leave the memo empty.",
+      error: t("memo.alreadyMuxed"),
     };
   }
   if (!StrKey.isValidEd25519PublicKey(a)) {
-    return { ok: false, error: "Paste the exchange's Stellar address first, then the memo." };
+    return { ok: false, error: t("memo.pasteFirst") };
   }
   if (!/^\d+$/.test(m)) return { ok: false, error: MEMO_TEXT_REFUSED };
   const id = BigInt(m);
   if (id > MAX_ID) {
     return {
       ok: false,
-      error: "That memo is longer than a memo ID can be. Check it against the exchange.",
+      error: t("memo.tooLong"),
     };
   }
   return { ok: true, address: new MuxedAccount(new Account(a, "0"), id.toString()).accountId() };

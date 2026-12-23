@@ -3,8 +3,6 @@
  * Regexes that inspect raw wallet/RPC errors intentionally stay in English in their classifiers.
  */
 export const ERROR_MESSAGES = {
-  supportLabel: "message us on X",
-  askForHelp: "If it keeps happening, copy the technical details below and message us.",
   wallet: {
     declined: "You cancelled in your wallet. Nothing was sent.",
     pending: "Your wallet already has a request open. Finish or dismiss it there, then try again.",

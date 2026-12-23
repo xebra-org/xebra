@@ -355,6 +355,140 @@ export const es = {
   "veil.holds": "Esa cuenta tiene {holds} USDC. Este navegador recuerda la dirección.",
   "veil.howTo":
     "En Veil, abre Receive y copia la dirección de gastos (Spending). Empieza con G. Este navegador la recuerda.",
+  "userError.sendAgain": "Envía de nuevo.",
+  "userError.tryAgain": "Inténtalo de nuevo.",
+  "userError.yourWallet": "tu billetera",
+  "userError.askForHelp": "Si sigue pasando, copia los detalles técnicos de abajo y escríbenos.",
+  "userError.supportLabel": "escríbenos en X",
+  "userError.checkActivity": "Revisa la actividad de {wallet} para esta transferencia.",
+  "userError.sendAgainIfMissing": "Envía de nuevo solo si no aparece, para no pagar dos veces.",
+  "userError.cancelled.title": "Cancelaste en {wallet}",
+  "userError.cancelled.body": "No se firmó nada.",
+  "userError.cancelled.step": "Envía de nuevo cuando quieras.",
+  "userError.pending.title": "{Wallet} ya tiene una solicitud abierta",
+  "userError.pending.body":
+    "{Wallet} sigue esperando una solicitud anterior, así que no pudo mostrar esta.",
+  "userError.pending.step": "Abre {wallet} y aprueba o rechaza la solicitud pendiente.",
+  "userError.wrongNetwork.title": "{Wallet} está en la red equivocada",
+  "userError.wrongNetwork.body":
+    "Esta transferencia se hace en {chain} Mainnet, y {wallet} está configurada en otra red.",
+  "userError.wrongNetwork.bodyNoChain":
+    "{Wallet} está configurada en una red distinta de la que usa esta transferencia.",
+  "userError.wrongNetwork.step": "Cambia {wallet} a {chain} Mainnet.",
+  "userError.wrongNetwork.stepNoChain": "Cambia {wallet} a Mainnet.",
+  "userError.funds.title": "No hay suficiente en tu billetera",
+  "userError.funds.body":
+    "La billetera necesita el USDC que envías, más un poco de {token} para pagar la comisión de red.",
+  "userError.funds.bodyNoToken":
+    "La billetera necesita el USDC que envías, más un poco del token propio de la red para pagar la comisión de red.",
+  "userError.funds.step": "Agrega fondos a la billetera, o envía una cantidad menor.",
+  "userError.onchain.title": "La red rechazó esta transferencia",
+  "userError.onchain.body":
+    "La red revisó la transferencia y la rechazó antes de que algo se moviera.",
+  "userError.onchain.step": "Espera un minuto y envía de nuevo.",
+  "userError.network.title": "Perdimos la conexión antes de que se confirmara",
+  "userError.network.body":
+    "No recibimos respuesta de la red, así que todavía no podemos saber si la transferencia salió.",
+  "userError.timeout.title": "No pudimos confirmar la transferencia a tiempo",
+  "userError.timeout.body":
+    "La red está tardando más de lo normal en responder, así que la transferencia aún puede completarse.",
+  "userError.default.title": "La transferencia no se completó",
+  "userError.default.body": "Algo inesperado la detuvo antes de terminar.",
+  "userError.unsure.title": "No pudimos confirmar que la transferencia se envió",
+  "userError.unsure.body":
+    "Se firmó y se entregó a la red, pero perdimos el contacto antes de que la red respondiera.",
+  "userError.unsure.stepWithTx":
+    "Revisa la transacción de abajo antes de hacer cualquier otra cosa.",
+  "userError.unsure.stepNever": "Envía de nuevo solo si nunca llegó, para no pagar dos veces.",
+  "userError.notConnected.title": "{Wallet} no está conectada",
+  "userError.notConnected.body": "No pudimos comunicarnos con {wallet}, así que no se firmó nada.",
+  "userError.notConnected.step1": "Abre {wallet} y desbloquea el acceso.",
+  "userError.notConnected.step2": "Si {wallet} te lo pide, permite que este sitio se conecte.",
+  "userError.notSent.title": "La transferencia no se envió",
+  "userError.oft.thisCoin": "esta moneda",
+  "userError.oft.thatNetwork": "esa red",
+  "userError.oft.theNetworkCoin": "la moneda de la red",
+  "userError.oft.paused.title": "Los envíos de {coin} están en pausa",
+  "userError.oft.paused.body":
+    "La empresa detrás de {coin} pausó su envío entre redes. No salió nada de tu billetera.",
+  "userError.oft.paused.step": "Inténtalo más tarde, o envía USDC en su lugar.",
+  "userError.oft.sendLimit.title": "Esa cantidad está fuera de lo que se puede enviar ahora",
+  "userError.oft.sendLimit.body":
+    "{coin} tiene un límite de cuánto admite en un envío, y esta cantidad queda fuera. No salió nada de tu billetera.",
+  "userError.oft.sendLimit.step": "Escribe otra cantidad e inténtalo de nuevo.",
+  "userError.oft.insufficientFee.title": "No hay suficiente {feeToken} para la comisión de entrega",
+  "userError.oft.insufficientFee.body":
+    "Este envío tiene una comisión de entrega, que se paga en {feeToken}, además de la cantidad. No salió nada de tu billetera.",
+  "userError.oft.insufficientFee.step": "Agrega algo de {feeToken} a tu billetera.",
+  "userError.oft.cannotReceive.title": "El destinatario todavía no puede recibir {coin}",
+  "userError.oft.cannotReceive.body":
+    "La dirección que escribiste no está preparada para recibir {coin}, así que no llegaría. No salió nada de tu billetera.",
+  "userError.oft.cannotReceive.step":
+    "Pídele al destinatario que agregue {coin} a su billetera, o que cree la cuenta.",
+  "userError.oft.badRecipient.title": "Esa dirección no sirve aquí",
+  "userError.oft.badRecipient.body":
+    "La dirección no es una a la que {to} pueda pagar. No salió nada de tu billetera.",
+  "userError.oft.badRecipient.step":
+    "Revisa la dirección, o pídele al destinatario que la copie de nuevo.",
+  "userError.oft.noRoute.title": "{coin} no se puede enviar a {to}",
+  "userError.oft.noRoute.body": "No se ofrece enviar {coin} a {to}. No salió nada de tu billetera.",
+  "userError.oft.noRoute.step": "Elige otra red, u otra moneda.",
+  "userError.oft.insufficientBalance.title": "Tu billetera tiene menos {coin} que eso",
+  "userError.oft.insufficientBalance.body":
+    "Pediste enviar más {coin} de los que tiene la billetera. No salió nada de tu billetera.",
+  "userError.oft.insufficientBalance.step": "Escribe una cantidad menor, o agrega más.",
+  "userError.oft.badAmount.title": "Revisa la cantidad",
+  "userError.oft.badAmount.body":
+    "La cantidad tiene que ser mayor que cero, con 6 decimales como máximo. No salió nada de tu billetera.",
+  "userError.oft.badAmount.step": "Cambia la cantidad e inténtalo de nuevo.",
+  "userError.oft.quoteFailed.title": "No se pudo calcular el precio de {coin}",
+  "userError.oft.quoteFailed.body":
+    "El contrato que envía {coin} no dio un precio en este momento. No salió nada de tu billetera.",
+  "userError.oft.quoteFailed.step": "Espera un momento y envía de nuevo.",
+  "address.mismatchEvm": "Parece una dirección de Base, Arbitrum o una red parecida.",
+  "address.mismatchHex64": "Parece una dirección de Sui o de Aptos.",
+  "address.mismatchSame":
+    "Parece una dirección de {named}, y estás enviando desde {named}. Pega su dirección de {to}.",
+  "address.mismatchNotOffered":
+    "Parece una dirección de {named}. Aquí, {from} todavía no envía a {named}.",
+  "address.mismatchPlain": "Parece una dirección de {named}.",
+  "address.secretKey":
+    "Eso es una clave secreta, no una dirección. No la compartas nunca. Pide la dirección que empieza con G o M.",
+  "address.contract":
+    "Esa es la dirección de un contrato (empieza con C), no la billetera de una persona. Pídele la dirección que empieza con G o M.",
+  "address.issuer": "Esa dirección emite USDC. No es la billetera de una persona.",
+  "address.empty": "Esa es la dirección vacía. El dinero enviado ahí se pierde para siempre.",
+  "address.typo":
+    "Esta dirección tiene un error de escritura en alguna parte. Cópiala de nuevo desde su billetera.",
+  "address.incomplete":
+    "Esta no es una dirección completa de {chain}. Cópiala de nuevo desde su billetera, entera.",
+  "memo.textRefused":
+    "Este exchange necesita un memo de texto. Xebra todavía no puede añadir memos de texto, así que usa una dirección de depósito del exchange que empiece con M, o envía primero a tu propia billetera.",
+  "memo.noCarry":
+    "Esta ruta no puede llevar un memo. Envía primero a tu propia billetera de Stellar y luego al exchange.",
+  "memo.alreadyMuxed":
+    "Esta dirección empieza con M, así que ya lleva el memo del exchange. Deja el memo vacío.",
+  "memo.pasteFirst": "Pega primero la dirección de Stellar del exchange, y luego el memo.",
+  "memo.tooLong":
+    "Ese memo es más largo de lo que puede ser un ID de memo. Compáralo con el del exchange.",
+  "receive.can": "Puede recibir {token}",
+  "receive.inactive":
+    "Esta dirección de Stellar todavía no está activa. Pídele que active primero su billetera.",
+  "receive.switchedOff":
+    "Esta dirección de Stellar no puede recibir {token} ahora: el emisor desactivó su {token}.",
+  "receive.limit":
+    "Esta dirección de Stellar tiene un límite de {token} demasiado bajo para esta cantidad. Envía menos, o pídele que lo suba.",
+  "receive.noTrustline":
+    "Esta dirección de Stellar todavía no puede recibir {token}. Pídele que agregue primero {token} en su billetera.",
+  "receive.askXlm":
+    "Hola, activa tu billetera de Stellar (necesita un poco de XLM) para que pueda enviarte dinero con Xebra.",
+  "receive.askActivateAdd":
+    "Hola, activa tu billetera de Stellar (necesita un poco de XLM) y agrega {token} para que pueda enviarte dinero con Xebra.",
+  "receive.askAdd":
+    "Hola, agrega {token} a tu billetera de Stellar para que pueda enviarte dinero con Xebra.",
+  "stellarFinish.stillWaiting": "La transferencia sigue esperando a que se termine en Stellar.",
+  "stellarFinish.step": "Termínala cuando quieras.",
+  "stellarFinish.title": "No se pudo terminar en Stellar",
   "recover.title": "Recuperar una transferencia varada",
   "recover.lede":
     "Para una transferencia CCTP quemada hacia una dirección de billetera en vez de una cuenta de token. Pega una transacción generada por {script}, fírmala con la billetera dueña de la dirección varada y envíala.",

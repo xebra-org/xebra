@@ -358,6 +358,144 @@ export const fr = {
   "veil.holds": "Ce compte détient {holds} USDC. Ce navigateur retient l’adresse.",
   "veil.howTo":
     "Dans Veil, ouvrez Receive et copiez l’adresse de dépenses (Spending). Elle commence par G. Ce navigateur la retient.",
+  "userError.sendAgain": "Renvoyez.",
+  "userError.tryAgain": "Réessayez.",
+  "userError.yourWallet": "votre portefeuille",
+  "userError.askForHelp":
+    "Si cela continue, copiez les détails techniques ci-dessous et écrivez-nous.",
+  "userError.supportLabel": "écrivez-nous sur X",
+  "userError.checkActivity": "Vérifiez l’activité de {wallet} pour ce transfert.",
+  "userError.sendAgainIfMissing":
+    "Ne renvoyez que s’il n’y figure pas, pour ne pas payer deux fois.",
+  "userError.cancelled.title": "Vous avez annulé dans {wallet}",
+  "userError.cancelled.body": "Rien n’a été signé.",
+  "userError.cancelled.step": "Renvoyez quand vous voulez.",
+  "userError.pending.title": "{Wallet} a déjà une demande ouverte",
+  "userError.pending.body":
+    "{Wallet} attend encore une demande précédente et n’a donc pas pu afficher celle-ci.",
+  "userError.pending.step": "Ouvrez {wallet} et approuvez ou refusez la demande en attente.",
+  "userError.wrongNetwork.title": "{Wallet} est sur le mauvais réseau",
+  "userError.wrongNetwork.body":
+    "Ce transfert se fait sur {chain} Mainnet, et {wallet} est réglé sur un autre réseau.",
+  "userError.wrongNetwork.bodyNoChain":
+    "{Wallet} est réglé sur un autre réseau que celui de ce transfert.",
+  "userError.wrongNetwork.step": "Passez {wallet} sur {chain} Mainnet.",
+  "userError.wrongNetwork.stepNoChain": "Passez {wallet} sur Mainnet.",
+  "userError.funds.title": "Pas assez dans votre portefeuille",
+  "userError.funds.body":
+    "Le portefeuille doit contenir les USDC que vous envoyez, plus un peu de {token} pour payer les frais de réseau.",
+  "userError.funds.bodyNoToken":
+    "Le portefeuille doit contenir les USDC que vous envoyez, plus un peu du jeton propre au réseau pour payer les frais de réseau.",
+  "userError.funds.step": "Ajoutez des fonds au portefeuille, ou envoyez un montant plus petit.",
+  "userError.onchain.title": "Le réseau a refusé ce transfert",
+  "userError.onchain.body":
+    "Le réseau a vérifié le transfert et l’a refusé avant que quoi que ce soit ne bouge.",
+  "userError.onchain.step": "Attendez une minute, puis renvoyez.",
+  "userError.network.title": "Nous avons perdu la connexion avant la confirmation",
+  "userError.network.body":
+    "Nous n’avons pas eu de réponse du réseau et ne pouvons donc pas encore dire si le transfert est parti.",
+  "userError.timeout.title": "Nous n’avons pas pu confirmer le transfert à temps",
+  "userError.timeout.body":
+    "Le réseau met plus de temps que d’habitude à répondre\u00A0; le transfert peut donc encore aboutir.",
+  "userError.default.title": "Le transfert n’a pas abouti",
+  "userError.default.body": "Un imprévu l’a arrêté avant la fin.",
+  "userError.unsure.title": "Nous n’avons pas pu confirmer l’envoi du transfert",
+  "userError.unsure.body":
+    "Il a été signé et remis au réseau, mais nous avons perdu le contact avant la réponse du réseau.",
+  "userError.unsure.stepWithTx":
+    "Vérifiez la transaction ci-dessous avant de faire quoi que ce soit d’autre.",
+  "userError.unsure.stepNever":
+    "Ne renvoyez que s’il n’est jamais arrivé, pour ne pas payer deux fois.",
+  "userError.notConnected.title": "{Wallet} n’est pas connecté",
+  "userError.notConnected.body": "Nous n’avons pas pu joindre {wallet}, donc rien n’a été signé.",
+  "userError.notConnected.step1": "Ouvrez {wallet} et déverrouillez l’accès.",
+  "userError.notConnected.step2": "Si {wallet} le demande, autorisez ce site à se connecter.",
+  "userError.notSent.title": "Le transfert n’a pas été envoyé",
+  "userError.oft.thisCoin": "ce jeton",
+  "userError.oft.thatNetwork": "ce réseau",
+  "userError.oft.theNetworkCoin": "la monnaie du réseau",
+  "userError.oft.paused.title": "Les envois de {coin} sont suspendus",
+  "userError.oft.paused.body":
+    "L’entreprise derrière {coin} a suspendu son envoi entre réseaux. Rien n’a quitté votre portefeuille.",
+  "userError.oft.paused.step": "Réessayez plus tard, ou envoyez des USDC à la place.",
+  "userError.oft.sendLimit.title": "Ce montant dépasse ce qui peut être envoyé maintenant",
+  "userError.oft.sendLimit.body":
+    "{coin} limite le montant accepté en un envoi, et ce montant sort de cette limite. Rien n’a quitté votre portefeuille.",
+  "userError.oft.sendLimit.step": "Saisissez un autre montant et réessayez.",
+  "userError.oft.insufficientFee.title": "Pas assez de {feeToken} pour les frais de livraison",
+  "userError.oft.insufficientFee.body":
+    "Cet envoi comporte des frais de livraison, payés en {feeToken}, en plus du montant. Rien n’a quitté votre portefeuille.",
+  "userError.oft.insufficientFee.step": "Ajoutez un peu de {feeToken} à votre portefeuille.",
+  "userError.oft.cannotReceive.title": "Le destinataire ne peut pas encore recevoir {coin}",
+  "userError.oft.cannotReceive.body":
+    "L’adresse saisie n’est pas prête à recevoir {coin}, le transfert n’arriverait donc pas. Rien n’a quitté votre portefeuille.",
+  "userError.oft.cannotReceive.step":
+    "Demandez au destinataire d’ajouter {coin} à son portefeuille, ou de créer le compte.",
+  "userError.oft.badRecipient.title": "Cette adresse ne fonctionne pas ici",
+  "userError.oft.badRecipient.body":
+    "L’adresse n’en est pas une que {to} peut payer. Rien n’a quitté votre portefeuille.",
+  "userError.oft.badRecipient.step":
+    "Vérifiez l’adresse, ou demandez au destinataire de la copier à nouveau.",
+  "userError.oft.noRoute.title": "{coin} ne peut pas aller vers {to}",
+  "userError.oft.noRoute.body":
+    "L’envoi de {coin} vers {to} n’est pas proposé. Rien n’a quitté votre portefeuille.",
+  "userError.oft.noRoute.step": "Choisissez un autre réseau, ou un autre jeton.",
+  "userError.oft.insufficientBalance.title": "Votre portefeuille contient moins de {coin} que cela",
+  "userError.oft.insufficientBalance.body":
+    "Vous avez demandé d’envoyer plus de {coin} que le portefeuille n’en contient. Rien n’a quitté votre portefeuille.",
+  "userError.oft.insufficientBalance.step": "Saisissez un montant plus petit, ou ajoutez-en.",
+  "userError.oft.badAmount.title": "Vérifiez le montant",
+  "userError.oft.badAmount.body":
+    "Le montant doit être supérieur à zéro, avec au plus 6 décimales. Rien n’a quitté votre portefeuille.",
+  "userError.oft.badAmount.step": "Modifiez le montant et réessayez.",
+  "userError.oft.quoteFailed.title": "Impossible d’établir le prix de {coin}",
+  "userError.oft.quoteFailed.body":
+    "Le contrat qui envoie {coin} n’a pas donné de prix pour le moment. Rien n’a quitté votre portefeuille.",
+  "userError.oft.quoteFailed.step": "Attendez un instant et renvoyez.",
+  "address.mismatchEvm": "Cela ressemble à une adresse pour Base, Arbitrum ou un réseau semblable.",
+  "address.mismatchHex64": "Cela ressemble à une adresse Sui ou Aptos.",
+  "address.mismatchSame":
+    "Cela ressemble à une adresse {named}, et vous envoyez depuis {named}. Collez son adresse {to}.",
+  "address.mismatchNotOffered":
+    "Cela ressemble à une adresse {named}. {from} n’envoie pas encore vers {named} ici.",
+  "address.mismatchPlain": "Cela ressemble à une adresse {named}.",
+  "address.secretKey":
+    "C’est une clé secrète, pas une adresse. Ne la partagez jamais. Demandez l’adresse qui commence par G ou M.",
+  "address.contract":
+    "C’est l’adresse d’un contrat (elle commence par C), pas le portefeuille de quelqu’un. Demandez l’adresse qui commence par G ou M.",
+  "address.issuer": "Cette adresse émet des USDC. Ce n’est pas le portefeuille de quelqu’un.",
+  "address.empty": "C’est l’adresse vide. L’argent envoyé là-bas est perdu pour toujours.",
+  "address.typo":
+    "Cette adresse contient une faute de frappe quelque part. Copiez-la à nouveau depuis son portefeuille.",
+  "address.incomplete":
+    "Ce n’est pas une adresse {chain} complète. Copiez-la à nouveau depuis son portefeuille, en entier.",
+  "memo.textRefused":
+    "Cette plateforme d’échange exige un mémo texte. Xebra ne peut pas encore ajouter de mémo texte\u00A0; utilisez donc une adresse de dépôt de la plateforme qui commence par M, ou envoyez d’abord vers votre propre portefeuille.",
+  "memo.noCarry":
+    "Cet itinéraire ne peut pas transporter de mémo. Envoyez d’abord vers votre propre portefeuille Stellar, puis vers la plateforme.",
+  "memo.alreadyMuxed":
+    "Cette adresse commence par M, elle contient donc déjà le mémo de la plateforme. Laissez le mémo vide.",
+  "memo.pasteFirst": "Collez d’abord l’adresse Stellar de la plateforme, puis le mémo.",
+  "memo.tooLong":
+    "Ce mémo est plus long qu’un identifiant de mémo ne peut l’être. Comparez-le avec celui de la plateforme.",
+  "receive.can": "Peut recevoir {token}",
+  "receive.inactive":
+    "Cette adresse Stellar n’est pas encore active. Demandez à la personne d’activer d’abord son portefeuille.",
+  "receive.switchedOff":
+    "Cette adresse Stellar ne peut pas recevoir de {token} pour le moment\u00A0: son {token} a été désactivé par l’émetteur.",
+  "receive.limit":
+    "Cette adresse Stellar a une limite de {token} trop basse pour ce montant. Envoyez moins, ou demandez à la personne de la relever.",
+  "receive.noTrustline":
+    "Cette adresse Stellar ne peut pas encore recevoir de {token}. Demandez à la personne d’ajouter d’abord {token} dans son portefeuille.",
+  "receive.askXlm":
+    "Bonjour, activez votre portefeuille Stellar (il a besoin d’un peu de XLM) pour que je puisse vous envoyer de l’argent avec Xebra.",
+  "receive.askActivateAdd":
+    "Bonjour, activez votre portefeuille Stellar (il a besoin d’un peu de XLM) et ajoutez {token} pour que je puisse vous envoyer de l’argent avec Xebra.",
+  "receive.askAdd":
+    "Bonjour, ajoutez {token} à votre portefeuille Stellar pour que je puisse vous envoyer de l’argent avec Xebra.",
+  "stellarFinish.stillWaiting": "Le transfert attend toujours d’être terminé sur Stellar.",
+  "stellarFinish.step": "Terminez-le quand vous voulez.",
+  "stellarFinish.title": "Impossible de le terminer sur Stellar",
   "recover.title": "Récupérer un transfert bloqué",
   "recover.lede":
     "Pour un transfert CCTP brûlé vers une adresse de portefeuille au lieu d’un compte de jeton. Collez une transaction produite par {script}, signez-la avec le portefeuille propriétaire de l’adresse bloquée, puis envoyez-la.",
