@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { env } from "../../lib/env";
-import { JsonLd, faqLd } from "../../lib/seo/json-ld";
+import { JsonLd, articleLd, faqLd } from "../../lib/seo/json-ld";
 import type { LocalizedDoc } from "../../lib/seo/localized";
 import { renderMarkdown } from "../../lib/seo/markdown";
-import { pageMetadata } from "../../lib/site";
+import { CONTENT_UPDATED, pageMetadata } from "../../lib/site";
 import { SiteFooter } from "../site/site-footer";
 import { ContentHeader } from "../site/site-nav";
 
@@ -30,7 +30,9 @@ export function LocalizedDocPage({ doc, locale }: { doc: LocalizedDoc; locale: s
         contractLabel="Stellar contract"
         wide
       />
-      {doc.faq ? <JsonLd data={[faqLd(doc.faq)]} /> : null}
+      <JsonLd
+        data={[articleLd(doc, CONTENT_UPDATED, locale), ...(doc.faq ? [faqLd(doc.faq)] : [])]}
+      />
     </div>
   );
 }

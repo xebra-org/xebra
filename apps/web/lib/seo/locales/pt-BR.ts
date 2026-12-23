@@ -1,5 +1,6 @@
 import { FEES } from "../facts";
 import type { Faq } from "../faq";
+import { guideUrl } from "./guides";
 
 /**
  * Brazilian Portuguese (`pt-BR`) copy for the written SEO pages and route/hub templates:
@@ -22,7 +23,7 @@ export const ptBrFaq: Faq[] = [
   },
   {
     q: "E se a entrega falhar ou ficar travada?",
-    a: "Seus fundos não se perdem. Assim que a Circle atesta a queima, qualquer pessoa pode concluir a emissão em /claim usando o hash da transação e pagando o gás da rede de destino.",
+    a: `Seus fundos não se perdem. Assim que a Circle atesta a queima, qualquer pessoa pode concluir a emissão em /claim usando o hash da transação e pagando o gás da rede de destino. Guias: [Minha transferência travou](${guideUrl("pt", "my-transfer-is-stuck")}) e [Resgate uma transferência travada](${guideUrl("pt", "claim-a-stuck-transfer")}).`,
   },
   {
     q: "A Xebra fica com a custódia dos meus fundos?",
@@ -57,7 +58,7 @@ O serviço de entrega da Circle cobra para enviar a emissão na rede de destino 
 2. **Atestado.** A Circle aguarda a finalização da rede de origem e assina um atestado.
 3. **Emissão.** O serviço de entrega da Circle envia o atestado no destino e emite USDC nativo para o destinatário.
 
-Se a entrega falhar, abra [resgatar](/claim), cole o hash da transação e conclua a emissão pela sua carteira.
+Se a entrega falhar, abra [resgatar](/claim), cole o hash da transação e conclua a emissão pela sua carteira. Se demorar mais que o normal, leia [Minha transferência travou](${guideUrl("pt", "my-transfer-is-stuck")}).
 `,
   },
   security: {

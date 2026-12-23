@@ -48,6 +48,8 @@ const OG_LOCALE: Record<string, string> = {
   en: "en_US",
   es: "es_ES",
   "pt-BR": "pt_BR",
+  fr: "fr_FR",
+  ru: "ru_RU",
 };
 
 /** Builds hreflang alternates (including `x-default`) only for locales that have a translation. */

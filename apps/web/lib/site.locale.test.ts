@@ -19,6 +19,16 @@ describe("locale hreflang and OG locale metadata", () => {
     expect(meta.openGraph?.locale).toBe("es_ES");
   });
 
+  it.each([
+    ["es", "es_ES"],
+    ["pt-BR", "pt_BR"],
+    ["fr", "fr_FR"],
+    ["ru", "ru_RU"],
+  ])("sets the OG locale of a %s page to %s", (locale, og) => {
+    const meta = pageMetadata({ title: "t", description: "d", path: "/fees", locale });
+    expect(meta.openGraph?.locale).toBe(og);
+  });
+
   it("omits alternates.languages when a page is not translated into other locales", () => {
     expect(languageAlternates("/fees", ["en"])).toBeUndefined();
     const meta = pageMetadata({ title: "Fees", description: "Costs", path: "/fees" });
