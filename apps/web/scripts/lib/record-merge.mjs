@@ -4,7 +4,14 @@
  */
 
 /** How strongly a row's proof ties it to Xebra; when two rows are one transfer, the stronger stays. */
-export const STRENGTH = { contract: 5, "fee-in-burn": 4, relayed: 3, "fee-payment": 2, listed: 1 };
+export const STRENGTH = {
+  contract: 5,
+  "fee-in-burn": 4,
+  layerzero: 4,
+  relayed: 3,
+  "fee-payment": 2,
+  listed: 1,
+};
 
 /**
  * A transfer from an EVM chain into Stellar is found twice with no transaction in common: the mint
@@ -39,6 +46,7 @@ function joinFeesToMints(rows) {
       sourceTxUrl: fee.sourceTxUrl,
       feeTx: fee.feeTx,
       xebraFee: fee.xebraFee,
+      ...(fee.feeRule ? { feeRule: fee.feeRule } : {}),
       at: fee.at,
     };
     out.splice(out.indexOf(fee), 1);
@@ -60,8 +68,12 @@ export function mergeRows(rows, domains) {
   for (const raw of rows) {
     const t = {
       ...raw,
+      coin: raw.coin ?? "USDC",
       at: new Date(raw.at).toISOString(),
-      to: raw.domain === null || raw.domain === undefined ? null : (domains[raw.domain] ?? null),
+      to:
+        raw.domain === null || raw.domain === undefined
+          ? (raw.to ?? null)
+          : (domains[raw.domain] ?? null),
     };
     const twinId = keysOf(t)
       .map((k) => byKey.get(k))
@@ -79,6 +91,8 @@ export function mergeRows(rows, domains) {
       if (!winner.deliveryTx && loser.deliveryTx) {
         winner = { ...winner, deliveryTx: loser.deliveryTx, deliveryTxUrl: loser.deliveryTxUrl };
       }
+      // And the fee rule only the other's tag named.
+      if (!winner.feeRule && loser.feeRule) winner = { ...winner, feeRule: loser.feeRule };
     }
     kept.set(winner.id, winner);
     for (const k of [...keysOf(winner), ...(loser ? keysOf(loser) : [])]) byKey.set(k, winner.id);
@@ -88,23 +102,47 @@ export function mergeRows(rows, domains) {
 
 const round = (n) => Math.round(n * 1e6) / 1e6;
 
-/** Transfers, USDC sent, Xebra's fees, chains touched and routes used, plus the same per source. */
+/**
+ * Transfers, USDC sent, Xebra's fees, chains touched and routes used, plus the same per source, per
+ * coin, and Xebra's fees per fee rule for the transfers whose tag names one.
+ *
+ * Coins are never added together: a coin's amounts are only ever totalled with that coin's. The
+ * headline `usdcSent` and `xebraFees` are USDC's alone; `byCoin` has every coin's own figures,
+ * USDC included.
+ */
 export function totalsOf(transfers) {
   const bySource = {};
+  const byFeeRule = {};
+  const byCoin = {};
   for (const t of transfers) {
+    const coin = t.coin ?? "USDC";
+    byCoin[coin] ??= { transfers: 0, sent: 0, xebraFees: 0 };
+    byCoin[coin].transfers += 1;
+    byCoin[coin].sent = round(byCoin[coin].sent + (t.amount ?? 0));
+    byCoin[coin].xebraFees = round(byCoin[coin].xebraFees + (t.xebraFee ?? 0));
+
     bySource[t.source] ??= { transfers: 0, usdcSent: 0, xebraFees: 0 };
     bySource[t.source].transfers += 1;
-    bySource[t.source].usdcSent = round(bySource[t.source].usdcSent + (t.amount ?? 0));
-    bySource[t.source].xebraFees = round(bySource[t.source].xebraFees + (t.xebraFee ?? 0));
+    if (coin === "USDC") {
+      bySource[t.source].usdcSent = round(bySource[t.source].usdcSent + (t.amount ?? 0));
+      bySource[t.source].xebraFees = round(bySource[t.source].xebraFees + (t.xebraFee ?? 0));
+    }
+    if (t.feeRule && coin === "USDC") {
+      byFeeRule[t.feeRule] ??= { transfers: 0, xebraFees: 0 };
+      byFeeRule[t.feeRule].transfers += 1;
+      byFeeRule[t.feeRule].xebraFees = round(byFeeRule[t.feeRule].xebraFees + (t.xebraFee ?? 0));
+    }
   }
   const chains = new Set(transfers.flatMap((t) => [t.source, t.to]).filter(Boolean));
   const routes = new Set(transfers.filter((t) => t.to).map((t) => `${t.source}>${t.to}`));
   return {
     transfers: transfers.length,
-    usdcSent: round(transfers.reduce((s, t) => s + (t.amount ?? 0), 0)),
-    xebraFees: round(transfers.reduce((s, t) => s + (t.xebraFee ?? 0), 0)),
+    usdcSent: byCoin.USDC?.sent ?? 0,
+    xebraFees: byCoin.USDC?.xebraFees ?? 0,
     chains: chains.size,
     routes: routes.size,
     bySource,
+    byFeeRule,
+    byCoin,
   };
 }

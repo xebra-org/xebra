@@ -1,0 +1,479 @@
+"use client";
+
+import { rpc } from "@stellar/stellar-sdk";
+import { TransactionBuilder } from "@stellar/stellar-sdk";
+import { type Coin, type Quote, type TransferBuild, createXebraClient } from "@xebra/sdk";
+import { EVM_CHAINS, type EvmChain, checkAddressOn } from "@xebra/sdk/core";
+import type React from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { Hex } from "viem";
+import { submitSigned } from "../../lib/cctp-bridge";
+import { movingStep, scanUrl as scanLink, weiToHex } from "../../lib/coin-send";
+import { env } from "../../lib/env";
+import { ensureChain, sendTransaction, waitForReceipt } from "../../lib/evm-rpc";
+import { reportError } from "../../lib/format-error";
+import {
+  STELLAR_RECIPIENT_INVALID,
+  STELLAR_RECIPIENT_PLACEHOLDER,
+  readStellarRecipient,
+  stellarRecipientHint,
+} from "../../lib/stellar-recipient";
+import { Notice } from "../ui/notice";
+import { useWallets } from "../wallet/wallet-provider";
+import {
+  AddressField,
+  AmountField,
+  CoinLogo,
+  MovingScreen,
+  ReviewScreen,
+  SendBody,
+  SendCta,
+  layerZeroMovingCopy,
+  layerZeroWindow,
+} from "./send-ui";
+
+/**
+ * Sends a coin that is not USDC (USDT0, PYUSD or USDe) between Stellar and an EVM chain, over
+ * LayerZero. Priced and built by Xebra's own API (`/v1/quote`, `/v1/transfers` with `coin`), which
+ * checks the receiver before anything is signed. The wallet signs the steps in order: an approval
+ * where the coin needs one, the send (which is the issuer's own contract: Xebra holds nothing), then
+ * Xebra's fee in the same coin. The page then follows the send on LayerZero Scan through
+ * `/v1/transfers/{chain}/{tx}?coin=`.
+ *
+ * It stands in for a bridge form while a coin other than USDC is chosen; the forms themselves are
+ * for Circle's USDC and are not changed.
+ */
+
+const DECLINED = /reject|denied|cancel/i;
+const POLL_MS = 20_000;
+
+interface Sent {
+  tx: string;
+  feePaid: boolean;
+}
+
+function CoinSendInner({
+  from,
+  to,
+  coin,
+  coins,
+  onCoinChange,
+  header,
+  onBusyChange,
+}: {
+  from: string;
+  to: string;
+  coin: Exclude<Coin, "USDC">;
+  coins: readonly string[];
+  onCoinChange: (coin: string) => void;
+  header?: React.ReactNode;
+  onBusyChange?: (busy: boolean) => void;
+}) {
+  const { connections, stellarKit, open: openWallets } = useWallets();
+  const fromStellar = from === "stellar";
+  const source: EvmChain | undefined = fromStellar
+    ? undefined
+    : (EVM_CHAINS as Record<string, EvmChain | undefined>)[from];
+  const dest: EvmChain | undefined = fromStellar
+    ? (EVM_CHAINS as Record<string, EvmChain | undefined>)[to]
+    : undefined;
+  const destName = dest?.name ?? "Stellar";
+  const sourceName = source?.name ?? "Stellar";
+  const sender = fromStellar
+    ? (connections.stellar?.address ?? null)
+    : (connections.evm?.address ?? null);
+  const evm = connections.evm ?? null;
+
+  const client = useMemo(
+    () =>
+      createXebraClient({
+        baseUrl: typeof window === "undefined" ? "" : window.location.origin,
+        timeoutMs: 60_000,
+      }),
+    [],
+  );
+
+  const [amount, setAmount] = useState("5");
+  const [recipient, setRecipient] = useState("");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [step, setStep] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; declined: boolean } | null>(null);
+  const [sent, setSent] = useState<Sent | null>(null);
+  const [state, setState] = useState<string>("pending");
+  const [reviewing, setReviewing] = useState(false);
+
+  const recipientOk = dest
+    ? checkAddressOn(dest, recipient).ok
+    : readStellarRecipient(recipient) !== null;
+  const amountOk = /^\d{1,12}(\.\d{1,6})?$/.test(amount.trim()) && Number(amount) > 0;
+  const busy = step !== null || sent !== null;
+
+  useEffect(() => {
+    onBusyChange?.(busy);
+    return () => onBusyChange?.(false);
+  }, [busy, onBusyChange]);
+
+  // Priced as the API prices it, a moment after typing stops.
+  useEffect(() => {
+    setQuote(null);
+    setQuoteError(null);
+    if (!amountOk) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      client
+        .quote({
+          from: from as never,
+          to: to as never,
+          amount: amount.trim(),
+          coin,
+          ...(sender ? { sender } : {}),
+        })
+        .then((q) => {
+          if (!cancelled) setQuote(q);
+        })
+        .catch((err: unknown) => {
+          if (!cancelled) setQuoteError(err instanceof Error ? err.message : String(err));
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [client, from, to, amount, amountOk, coin, sender]);
+
+  // After the send: follow it on LayerZero Scan until it arrives.
+  useEffect(() => {
+    if (!sent || state === "delivered" || state === "failed") return;
+    let cancelled = false;
+    const tick = async () => {
+      try {
+        const status = await client.getTransfer(from as never, sent.tx, { coin });
+        if (!cancelled) setState(status.state);
+      } catch {
+        // Not seen yet, or LayerZero Scan cannot be read: neither says the send failed.
+      }
+    };
+    void tick();
+    const timer = setInterval(tick, POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [client, from, coin, sent, state]);
+
+  async function signAndSendStellar(steps: TransferBuild["steps"], address: string) {
+    if (!stellarKit) throw new Error("Connect a Stellar wallet first.");
+    // Both are signed before either is sent: they are numbered one after the other.
+    const signed: { id: string; xdr: string; passphrase: string }[] = [];
+    for (const s of steps) {
+      if (s.tx.kind !== "stellar") throw new Error("Unexpected transaction for a Stellar wallet.");
+      setStep(
+        s.id === "fee" ? "Confirm Xebra's fee in your wallet" : "Confirm the send in your wallet",
+      );
+      try {
+        const { signedTxXdr } = await stellarKit.signTransaction(s.tx.xdr, {
+          networkPassphrase: s.tx.networkPassphrase,
+          address,
+        });
+        signed.push({ id: s.id, xdr: signedTxXdr, passphrase: s.tx.networkPassphrase });
+      } catch (err) {
+        // The fee is Xebra's, not the send's: declining it does not stop the send.
+        if (s.id === "fee") break;
+        throw err;
+      }
+    }
+    const server = new rpc.Server(env.sorobanRpcUrl);
+    let hash: string | null = null;
+    let feePaid = false;
+    for (const s of signed) {
+      const tx = TransactionBuilder.fromXDR(s.xdr, s.passphrase);
+      if (s.id === "send") {
+        setStep("Sending");
+        const r = await submitSigned(server, tx, "send", address, { horizonUrl: env.horizonUrl });
+        hash = r.txHash;
+        setSent({ tx: hash, feePaid: false });
+      } else if (s.id === "fee" && hash) {
+        try {
+          await submitSigned(server, tx, "fee", address, { horizonUrl: env.horizonUrl });
+          feePaid = true;
+        } catch (err) {
+          console.warn("xebra fee not sent", err);
+        }
+      }
+    }
+    if (hash) setSent({ tx: hash, feePaid });
+  }
+
+  async function signAndSendEvm(steps: TransferBuild["steps"], address: string) {
+    const provider = evm?.provider;
+    if (!provider || !source) throw new Error("Connect an EVM wallet first.");
+    let hash: string | null = null;
+    let feePaid = false;
+    for (const s of steps) {
+      if (s.tx.kind !== "evm") throw new Error("Unexpected transaction for an EVM wallet.");
+      const tx = {
+        from: address,
+        to: s.tx.to,
+        data: s.tx.data as Hex,
+        chainId: s.tx.chainId,
+        ...(s.tx.value !== "0" ? { value: weiToHex(s.tx.value) } : {}),
+      };
+      if (s.id === "approve") {
+        setStep("Approve the amount in your wallet");
+        const approval = await sendTransaction(provider, tx);
+        setStep(`Waiting for ${source.name} to confirm the approval`);
+        if ((await waitForReceipt(provider, approval, { timeoutMs: 10 * 60_000 })) !== "success") {
+          throw new Error(`The approval was reverted on ${source.name}. Nothing was sent.`);
+        }
+      } else if (s.id === "send") {
+        setStep("Confirm the send in your wallet");
+        hash = await sendTransaction(provider, tx);
+        // From here it is out and cannot be recalled.
+        setSent({ tx: hash, feePaid: false });
+      } else if (s.id === "fee") {
+        setStep("Confirm Xebra's fee in your wallet");
+        try {
+          await sendTransaction(provider, tx);
+          feePaid = true;
+        } catch (err) {
+          console.warn("xebra fee not sent", err);
+        }
+      }
+    }
+    if (hash) setSent({ tx: hash, feePaid });
+  }
+
+  async function send() {
+    if (!sender) {
+      openWallets([fromStellar ? "stellar" : "evm"]);
+      return;
+    }
+    setError(null);
+    try {
+      if (source && evm?.provider) {
+        setStep(`Switch your wallet to ${source.name}`);
+        await ensureChain(evm.provider, source);
+      }
+      setStep("Preparing the send");
+      const build = await client.createTransfer({
+        from: from as never,
+        to: to as never,
+        amount: amount.trim(),
+        coin,
+        sender,
+        recipient: recipient.trim(),
+        ...(quote ? { maxTotalFee: quote.fees.total } : {}),
+      });
+      if (fromStellar) await signAndSendStellar(build.steps, sender);
+      else await signAndSendEvm(build.steps, sender);
+    } catch (err) {
+      const text = reportError("coin send failed", err);
+      setError({ text, declined: DECLINED.test(text) });
+    } finally {
+      setStep(null);
+    }
+  }
+
+  if (sent) {
+    const takes = layerZeroWindow(from, to);
+    const copy = layerZeroMovingCopy({
+      done: movingStep(state),
+      takes,
+      scanUrl: scanLink(sent.tx),
+    });
+    return (
+      <MovingScreen
+        lede={`${quote?.amount ?? amount.trim()} ${coin} from ${sourceName} to ${destName}.`}
+        steps={copy.steps}
+        done={movingStep(state)}
+        nowLine={
+          state === "failed"
+            ? "LayerZero could not deliver it yet. Your coins are not lost."
+            : copy.nowLine
+        }
+        stuck={copy.stuck}
+      >
+        {!sent.feePaid && (
+          <p className="hint">Xebra&rsquo;s fee was not paid. The send is not affected.</p>
+        )}
+        <p className="hint">
+          <a href={scanLink(sent.tx)} target="_blank" rel="noreferrer">
+            Follow it on LayerZero Scan
+          </a>
+        </p>
+        {(state === "delivered" || state === "failed") && (
+          <button
+            type="button"
+            className="primary mt-3"
+            onClick={() => {
+              setSent(null);
+              setState("pending");
+              setReviewing(false);
+            }}
+          >
+            Send again
+          </button>
+        )}
+      </MovingScreen>
+    );
+  }
+
+  const canSend = amountOk && recipientOk && quote !== null && step === null;
+  const errorNotice = error && (
+    <Notice
+      tone={error.declined ? "info" : "alarm"}
+      title={error.declined ? "Wallet request cancelled" : "Could not send"}
+      className="mt-5"
+    >
+      {error.text}
+    </Notice>
+  );
+  const gas = quote?.fees.network;
+
+  if (reviewing) {
+    return (
+      <ReviewScreen
+        from={from}
+        to={to}
+        address={recipient.trim()}
+        rows={
+          quote
+            ? [
+                {
+                  label: "You pay",
+                  value: (
+                    <>
+                      <CoinLogo coin={coin} /> {quote.amount} {coin}
+                    </>
+                  ),
+                },
+                { label: "Xebra fee", value: `− ${quote.fees.xebra} ${coin}` },
+              ]
+            : []
+        }
+        receive={{ amount: quote ? quote.recipientGets : null, coin }}
+        after={[
+          {
+            label: "LayerZero fee",
+            value: gas ? `about ${gas.amount} ${gas.token}, in your wallet` : "In your wallet",
+            wrap: true,
+          },
+          { label: "Arrives in", value: `Usually ${layerZeroWindow(from, to)}`, wrap: true },
+        ]}
+        result={
+          quoteError
+            ? { tone: "no", title: "Could not price this send", text: quoteError }
+            : quote
+              ? {
+                  tone: "info",
+                  title: "Ready to send",
+                  text: `${coin} moves over LayerZero, run by the coin's issuer. Xebra never holds it.`,
+                }
+              : undefined
+        }
+        payLabel={
+          !sender
+            ? fromStellar
+              ? "Connect a Stellar wallet"
+              : "Connect an EVM wallet"
+            : (step ?? `Pay ${quote?.amount ?? amount.trim()} ${coin}`)
+        }
+        onPay={send}
+        onBack={() => setReviewing(false)}
+        busy={step !== null}
+        payDisabled={sender ? !canSend : false}
+      >
+        {sender && step === null && (
+          <p className="hint">
+            Your wallet asks up to {fromStellar ? "two" : "three"} times:{" "}
+            {fromStellar ? "" : "an approval, "}
+            the send, then Xebra&rsquo;s fee.
+          </p>
+        )}
+        {errorNotice}
+      </ReviewScreen>
+    );
+  }
+
+  return (
+    <>
+      {header}
+      <AmountField
+        id="coin-send-amount"
+        value={amount}
+        onChange={setAmount}
+        coin={coin}
+        coins={coins}
+        onCoinChange={onCoinChange}
+        error={
+          amount.trim() !== "" && !amountOk
+            ? "Enter an amount greater than zero, with up to 6 decimals."
+            : undefined
+        }
+        hint={`Xebra's fee comes out of it. LayerZero's fee is paid on top, in ${
+          fromStellar ? "XLM" : (source?.nativeCurrency.symbol ?? "the gas coin")
+        }.`}
+        disabled={busy}
+      />
+
+      <AddressField
+        id="coin-send-recipient"
+        label={`Their ${destName} address`}
+        value={recipient}
+        onChange={setRecipient}
+        placeholder={dest ? "0x…" : STELLAR_RECIPIENT_PLACEHOLDER}
+        describedBy="coin-send-recipient-note"
+        disabled={busy}
+        receiver={{
+          to,
+          from,
+          error:
+            recipient.trim() !== "" && !recipientOk
+              ? dest
+                ? `That is not a valid ${destName} address, or it is a contract that cannot hold ${coin}.`
+                : STELLAR_RECIPIENT_INVALID
+              : null,
+          ok: recipientOk,
+        }}
+      >
+        <p className="hint" id="coin-send-recipient-note">
+          {dest
+            ? `Any ${destName} wallet address. Check it carefully: a send cannot be reversed.`
+            : `${stellarRecipientHint(recipient)} It must hold a ${coin} trustline: the send is refused otherwise, before you sign.`}
+        </p>
+      </AddressField>
+
+      {quote && (
+        <p className="hint">
+          They get about <span className="num">{quote.recipientGets}</span> {coin}.
+        </p>
+      )}
+
+      {quoteError && amountOk && (
+        <Notice tone="alarm" title="Cannot price this" className="mb-5">
+          {quoteError}
+        </Notice>
+      )}
+
+      {errorNotice}
+
+      <SendCta
+        disabled={sender ? !canSend : false}
+        onClick={
+          sender ? () => setReviewing(true) : () => openWallets([fromStellar ? "stellar" : "evm"])
+        }
+      >
+        {sender ? "Continue" : "Connect wallet to continue"}
+      </SendCta>
+    </>
+  );
+}
+
+export function CoinSendPanel(props: React.ComponentProps<typeof CoinSendInner>) {
+  return (
+    <SendBody>
+      <CoinSendInner {...props} />
+    </SendBody>
+  );
+}

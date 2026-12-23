@@ -33,7 +33,8 @@ const OLD_WORDS = [
 ];
 
 describe("progress screens: plain words for the check", () => {
-  const files = [...sources("app"), ...sources("components")];
+  // The words themselves now live in the message catalog, so it is read as a screen too.
+  const files = [...sources("app"), ...sources("components"), "lib/i18n/messages/en.ts"];
 
   it("finds the screens it is meant to guard", () => {
     expect(files).toContain("components/bridge/send-ui.tsx");
@@ -61,6 +62,8 @@ describe("progress screens: plain words for the check", () => {
 
   it("uses the shared words on the default progress strip", () => {
     const code = readFileSync(join(root, "components/bridge/send-ui.tsx"), "utf8");
-    expect(code).toMatch(/steps = \["You approve", "It leaves", CHECK_STEP, "They get it"\]/);
+    expect(code).toMatch(
+      /steps = \[\s*t\("moving\.approve"\),\s*t\("moving\.leaves"\),\s*CHECK_STEP,\s*t\("moving\.receive"\),?\s*\]/,
+    );
   });
 });

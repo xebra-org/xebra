@@ -6,8 +6,7 @@ translators render "network", "fee", or "claim" differently across screens, a pe
 money cannot tell whether two screens mean the same thing.
 
 Use this glossary as the single source of truth for English UI copy and every future translation.
-The only translations so far are the two "stuck transfer" guides on the docs site, in Spanish and
-Portuguese (`apps/docs/content/docs/guides/*.es.mdx`, `*.pt.mdx`).
+Full catalogs for Spanish, Brazilian Portuguese, French and Russian are in `apps/web/lib/i18n/messages/`, and the two "stuck transfer" docs guides are translated into Spanish and Portuguese (`apps/docs/content/docs/guides/*.es.mdx`, `*.pt.mdx`). None of them is **published** (`PUBLISHED_LOCALES` is English only, `PUBLISHED_TRANSLATIONS` is empty) and none has **been reviewed by a native speaker**.
 
 ---
 
@@ -67,7 +66,7 @@ Leave these strings verbatim in every language (exact spelling and capitalizatio
 - **Product, company, and protocol names:**
   `Xebra`, `Xebra Exchange`, `Circle`, `CCTP`, `Iris`, `NEAR Intents`, `1Click`, `Soroban`, `EVM`
 - **Coin and native fee token symbols** (from `apps/web/lib/coins.ts` and `packages/network-config/src/evm-chains.ts`):
-  - Stablecoins: `USDC`, `USDT0`, `PYUSD`, `USDe`
+  - Stablecoins: `USDC`, `USDT0`, `PYUSD`, `USDe`, `USDG`, `AUSD`
   - Native network fee tokens: `XLM`, `ETH`, `SOL`, `SUI`, `APT`, `AVAX`, `POL`, `MON`, `SEI`, `XDC`, `HYPE`, `CRO`, `XPL`, `OKB`, `INJ`, `PROS`, `S`, `PLUME`
 - **Chain / network names** (from `CHAIN_NAMES` in `apps/web/components/bridge/chain-glyph.tsx`):
   `Stellar`, `Sui`, `Aptos`, `Solana`, `Arc`, `Ethereum`, `Base`, `Arbitrum`, `OP Mainnet`,
@@ -139,6 +138,7 @@ list.
 | **Spanish (`es`)** | *inválido / no válido* | *ilegal* | *¡ups! / ¡vaya!* | *lo sentimos / disculpa / perdón* | *por favor* | *consola / consola del navegador* | *código de error* |
 | **Portuguese (`pt`)** | *inválido* | *ilegal* | *ops! / eita!* | *desculpe / sentimos muito* | *por favor* | *console / console do navegador* | *código de erro* |
 | **French (`fr`)** | *invalide / non valide* | *illégal* | *oups !* | *désolé / nous sommes désolés* | *veuillez / s'il vous plaît* | *console / console du navigateur* | *code d'erreur* |
+| **Russian (`ru`)** | *неверный / недопустимый* | *незаконный* | *упс!* | *извините / к сожалению* | *пожалуйста* | *консоль* | *код ошибки* |
 | **Turkish (`tr`)** | *geçersiz* | *yasadışı* | *hay aksi! / tüh!* | *üzgünüz / özür dileriz* | *lütfen* | *konsol / tarayıcı konsolu* | *hata kodu* |
 | **Indonesian (`id`)** | *tidak valid* | *ilegal* | *ups! / waduh!* | *maaf / mohon maaf* | *mohon / tolong* | *konsol / konsol browser* | *kode galat / kode error* |
 | **Arabic (`ar`)** | *غير صالح / غير صحيح* | *غير قانوني / غير مشروع* | *عفوًا! / أوبس!* | *نأسف / عذرًا / آسفون* | *يرجى / من فضلك* | *وحدة التحكم / الكونسول* | *رمز الخطأ* |

@@ -12,6 +12,16 @@ export const i18n = defineI18n({
   fallbackLanguage: null,
 });
 
+/**
+ * The translations that are served. Add a language here once a native speaker has reviewed its pages
+ * (docs/i18n/glossary.md); until then its pages get no address, link or sitemap entry.
+ */
+export const PUBLISHED_TRANSLATIONS: readonly string[] = [];
+
+export function isPublished(lang: string | undefined, published = PUBLISHED_TRANSLATIONS): boolean {
+  return !lang || lang === i18n.defaultLanguage || published.includes(lang);
+}
+
 export const languageNames: Record<string, string> = {
   en: "English",
   es: "Español",

@@ -3,6 +3,7 @@
 import { hasEvmRoutes } from "@xebra/sdk/core";
 import { useEffect, useRef, useState } from "react";
 import { env } from "../../lib/env";
+import { t } from "../../lib/i18n";
 import {
   type Connection,
   FAMILY_LABEL,
@@ -32,19 +33,14 @@ function askSolanaPays(): Promise<boolean> {
   return solanaPays;
 }
 
-const SOLANA_PAYS_BLURB =
-  "Pays for and signs a transfer that starts on Solana, and fills in your Solana address as the recipient.";
+const SOLANA_PAYS_BLURB = t("walletModal.blurb.solanaPays");
 
 const BLURB: Record<Family, string> = {
-  stellar: EVM_SENDS
-    ? "Pays for and signs a transfer that starts on Stellar."
-    : "Pays for the transfer and signs it. Required to send.",
-  solana: "Fills in your Solana address as the recipient.",
-  evm: EVM_SENDS
-    ? "Pays for and signs a transfer that starts on an EVM chain, fills in a recipient, and completes a claim."
-    : "Fills in your Arc address as the recipient, and completes a claim.",
-  sui: "Pays for and signs a transfer that starts on Sui.",
-  aptos: "Pays for and signs a transfer that starts on Aptos.",
+  stellar: t(EVM_SENDS ? "walletModal.blurb.stellarMany" : "walletModal.blurb.stellar"),
+  solana: t("walletModal.blurb.solana"),
+  evm: t(EVM_SENDS ? "walletModal.blurb.evmMany" : "walletModal.blurb.evm"),
+  sui: t("walletModal.blurb.sui"),
+  aptos: t("walletModal.blurb.aptos"),
 };
 
 /**
@@ -114,7 +110,7 @@ export function WalletModal({
     // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is a convenience; Escape closes a modal <dialog> natively
     <dialog
       ref={ref}
-      aria-label="Connect a wallet"
+      aria-label={t("walletModal.title")}
       onClose={onClose}
       onClick={(e) => {
         // A click on the backdrop lands on the dialog element itself.
@@ -127,11 +123,11 @@ export function WalletModal({
       )}
     >
       <div className="flex items-center justify-between px-5 pb-3 pt-5">
-        <h2 className="text-base font-semibold tracking-tight">Connect a wallet</h2>
+        <h2 className="text-base font-semibold tracking-tight">{t("walletModal.title")}</h2>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={t("walletModal.close")}
           className="grid h-8 w-8 place-items-center rounded-full text-bone/50 transition-colors hover:bg-bone/10 hover:text-bone"
         >
           <span aria-hidden="true">✕</span>
@@ -141,7 +137,7 @@ export function WalletModal({
       {shown.length > 1 ? (
         <div
           role="tablist"
-          aria-label="Chain"
+          aria-label={t("walletModal.chain")}
           className="mx-5 flex gap-1 rounded-full bg-obsidian p-1"
         >
           {shown.map((f) => (
@@ -181,7 +177,9 @@ export function WalletModal({
         {conn ? (
           <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-bone/[0.05] p-3 ring-1 ring-inset ring-bone/10">
             <div className="min-w-0">
-              <p className="text-[0.75rem] text-bone/45">Connected · {conn.walletName}</p>
+              <p className="text-[0.75rem] text-bone/45">
+                {t("walletModal.connectedWith", undefined, { wallet: conn.walletName })}
+              </p>
               <p className="tabular truncate font-mono text-sm" title={conn.address}>
                 {conn.address.slice(0, 6)}…{conn.address.slice(-6)}
               </p>
@@ -191,7 +189,7 @@ export function WalletModal({
               onClick={() => onDisconnect(tab)}
               className="shrink-0 rounded-full px-3 py-1.5 text-[0.8125rem] text-bone/60 ring-1 ring-inset ring-bone/15 transition-colors hover:text-bone hover:ring-bone/30"
             >
-              Disconnect
+              {t("walletModal.disconnect")}
             </button>
           </div>
         ) : null}
@@ -199,8 +197,7 @@ export function WalletModal({
         <ul className="mt-4 space-y-2">
           {list.length === 0 ? (
             <li className="rounded-2xl p-4 text-[0.8125rem] leading-relaxed text-bone/50 ring-1 ring-inset ring-bone/10">
-              No {FAMILY_LABEL[tab]} wallet detected in this browser. Install one and reload this
-              page.
+              {t("walletModal.noneDetected", undefined, { chain: FAMILY_LABEL[tab] })}
             </li>
           ) : (
             list.map((w) => (
@@ -229,14 +226,16 @@ export function WalletModal({
                       </span>
                     )}
                     <span className="flex-1 text-[0.9375rem] font-medium">{w.name}</span>
-                    <span className="text-[0.75rem] text-bone/45">Check your wallet…</span>
+                    <span className="text-[0.75rem] text-bone/45">
+                      {t("walletModal.checkWallet")}
+                    </span>
                     {onCancel ? (
                       <button
                         type="button"
                         onClick={onCancel}
                         className="shrink-0 rounded-full px-2.5 py-1 text-[0.75rem] font-medium text-bone/70 ring-1 ring-inset ring-bone/15 transition-colors hover:text-bone hover:ring-bone/30"
                       >
-                        Cancel
+                        {t("walletModal.cancel")}
                       </button>
                     ) : null}
                   </div>
@@ -271,11 +270,11 @@ export function WalletModal({
                     <span className="text-[0.75rem] text-bone/45">
                       {w.installed
                         ? connections[w.family]?.walletKey === w.key
-                          ? "Connected"
+                          ? t("walletModal.connected")
                           : w.key === VEIL_WALLET_KEY
-                            ? "Passkey wallet"
-                            : "Detected"
-                        : "Not detected · try anyway"}
+                            ? t("walletModal.passkeyWallet")
+                            : t("walletModal.detected")
+                        : t("walletModal.notDetected")}
                     </span>
                   </button>
                 )}
@@ -286,7 +285,7 @@ export function WalletModal({
                     rel="noreferrer noopener"
                     className="mt-1 block px-3 text-[0.75rem] text-bone/45 underline underline-offset-2 hover:text-bone"
                   >
-                    Get {w.name}
+                    {t("walletModal.get", undefined, { wallet: w.name })}
                   </a>
                 ) : null}
               </li>
@@ -305,9 +304,11 @@ export function WalletModal({
               />
               <span className="min-w-0 flex-1">
                 <span className="block text-[0.9375rem] font-medium text-bone/60">Veil</span>
-                <span className="block text-[0.75rem] text-bone/45">Passkey wallet</span>
+                <span className="block text-[0.75rem] text-bone/45">
+                  {t("walletModal.passkeyWallet")}
+                </span>
               </span>
-              <span className="text-[0.75rem] text-bone/45">Coming soon</span>
+              <span className="text-[0.75rem] text-bone/45">{t("walletModal.comingSoon")}</span>
             </li>
           ) : null}
         </ul>

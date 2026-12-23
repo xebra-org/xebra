@@ -18,6 +18,7 @@ import dynamic from "next/dynamic";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type WalletSeen, sourceForWallet } from "../../lib/auto-pick";
+import { type CoinRoute, coinsFor, isOftCoin } from "../../lib/coin-send";
 import { env, isCctpRailConfigured } from "../../lib/env";
 import { recallHyperliquidTransfer } from "../../lib/hyperliquid/client";
 import { nextPollDelay } from "../../lib/poll-backoff";
@@ -36,10 +37,12 @@ import { GlassCard } from "../ui/glass-card";
 import { Notice } from "../ui/notice";
 import { useWallets } from "../wallet/wallet-provider";
 import type { AptosSource } from "./aptos-bridge-form";
+import { CoinSendPanel } from "./coin-send-panel";
 import type { HyperliquidSourceConfig } from "./hyperliquid-bridge-form";
 import { MyTransfers } from "./my-transfers";
 import { ReceiverEcho, useSavedReceiver } from "./send-receiver";
 import { SendTiles } from "./send-tiles";
+import { CoinChooser } from "./send-ui";
 import type { SolanaSourceConfig } from "./solana-bridge-form";
 
 /** Fixed-height card placeholder while a chain's send form chunk loads, preventing layout jump. */
@@ -557,6 +560,25 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
 
   const sourceBalances = useSourceBalances(sources, connections, busy);
 
+  // The coins each route carries, as the API lists them. Absent until it answers, and when it
+  // lists nothing but USDC: then the screen is exactly what it was.
+  const [routeCoins, setRouteCoins] = useState<CoinRoute[]>([]);
+  useEffect(() => {
+    let live = true;
+    fetch("/v1/routes")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { routes?: CoinRoute[] } | null) => {
+        if (live && body?.routes) setRouteCoins(body.routes.filter((r) => r.coins?.length));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  const [coin, setCoin] = useState("USDC");
+  const coins = coinsFor(routeCoins, from, to);
+  const sendCoin = coins.includes(coin) && isOftCoin(coin) ? coin : null;
+
   const sourcePicker = (
     <div className="mb-6">
       <SendTiles
@@ -610,6 +632,11 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
                   you approve it in your wallet.
                 </Notice>
               )}
+              {!sendCoin && coins.length > 1 && (
+                <div className="px-5 pt-5 sm:px-6">
+                  <CoinChooser coin={coin} coins={coins} onChange={setCoin} disabled={busy} />
+                </div>
+              )}
               {aptosFailed && aptosTransfer && from !== "aptos" && (
                 <div className="mb-6">
                   <FailedConfigNotice
@@ -637,7 +664,17 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
                   />
                 </div>
               )}
-              {from === "stellar" ? (
+              {sendCoin ? (
+                <CoinSendPanel
+                  from={from}
+                  to={to}
+                  coin={sendCoin}
+                  coins={coins}
+                  onCoinChange={setCoin}
+                  header={sourcePicker}
+                  onBusyChange={setBusy}
+                />
+              ) : from === "stellar" ? (
                 <StellarBridgeForm
                   {...formRoute}
                   sourcePicker={sourcePicker}

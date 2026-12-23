@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "../../lib/i18n";
 import type { VeilSpendSource } from "../../lib/veil-spending";
 import { cn } from "../ui/cn";
 import { Field, Input } from "../ui/field";
@@ -45,18 +46,22 @@ export function VeilSource({
   const showProblem = left || text === "" || text.length >= 56 || !text.startsWith("G");
 
   const options: Array<{ id: VeilSpendSource; name: string; detail: string }> = [
-    { id: "wallet", name: "Wallet balance", detail: `${wallet.slice(0, 4)}…${wallet.slice(-4)}` },
-    { id: "spending", name: "Spending account", detail: "Your G… address" },
+    {
+      id: "wallet",
+      name: t("veil.walletBalance"),
+      detail: `${wallet.slice(0, 4)}…${wallet.slice(-4)}`,
+    },
+    { id: "spending", name: t("veil.spendingAccount"), detail: t("veil.spendingDetail") },
   ];
 
   return (
     <div className="mb-6">
-      <PickerLabel>Which Veil balance to send</PickerLabel>
+      <PickerLabel>{t("veil.which")}</PickerLabel>
       <fieldset
         disabled={disabled}
         className="grid min-w-0 grid-cols-2 gap-1 rounded-tray border-0 bg-obsidian-sunken p-1 ring-1 ring-inset ring-bone/[0.06] disabled:opacity-50"
       >
-        <legend className="sr-only">Which Veil balance to send</legend>
+        <legend className="sr-only">{t("veil.which")}</legend>
         {options.map((option) => {
           const chosen = option.id === source;
           return (
@@ -103,22 +108,19 @@ export function VeilSource({
       </fieldset>
 
       {source === "wallet" ? (
-        <p className="mt-2.5 text-xs leading-relaxed text-bone/35">
-          Sends the USDC held by your Veil wallet address (C…), shown in Veil as funds in your
-          contract wallet.
-        </p>
+        <p className="mt-2.5 text-xs leading-relaxed text-bone/35">{t("veil.walletNote")}</p>
       ) : (
         <Field
           id="veil-spending"
-          label="Your spending address"
+          label={t("veil.addressLabel")}
           className="mt-4"
           error={showProblem ? problem : null}
           hint={
             checking
-              ? "Checking that account…"
+              ? t("veil.checking")
               : holds !== null
-                ? `That account holds ${holds} USDC. This browser remembers the address.`
-                : "In Veil, open Receive and copy the Spending address. It starts with G. This browser remembers it."
+                ? t("veil.holds", undefined, { holds })
+                : t("veil.howTo")
           }
         >
           <Input

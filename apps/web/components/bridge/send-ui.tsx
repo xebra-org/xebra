@@ -16,12 +16,17 @@ import {
   useContext,
   useEffect,
   useId,
+  useReducer,
   useRef,
   useState,
 } from "react";
 import { friendlyAddressError, receiverRefusal } from "../../lib/address-family";
+import { coinDisplay } from "../../lib/coins";
 import { formatShortDate } from "../../lib/format-locale";
+import { t } from "../../lib/i18n";
+import { rich } from "../../lib/i18n/rich";
 import { canReadClipboard, readPastedAddress } from "../../lib/paste-address";
+import { looksLikePaymentLink, readPaymentLink } from "../../lib/payment-link";
 import { addressGroups, shortFigure, splitFigure } from "../../lib/send-format";
 import { memoOf } from "../../lib/stellar-memo";
 import { useFlash } from "../../lib/use-flash";
@@ -37,6 +42,10 @@ import {
   SendHold,
   StellarMemo,
   SwitchChain,
+  forgetLinkNotes,
+  keepLinkNotes,
+  linkNotesFor,
+  rememberLinkMemo,
   useEchoReceiver,
   useMismatch,
   useSavedReceiver,
@@ -108,9 +117,15 @@ export function SendBody({ children }: { children: ReactNode }) {
   );
 }
 
+/** A coin's own logo from `lib/coins.ts`, or its initial when there is no logo for it. */
 export function CoinLogo({ coin = "USDC" }: { coin?: string | undefined }) {
-  if (coin !== "USDC") return null;
-  return <img className="lg" src="/tokens/usdc.svg" alt="" width={22} height={22} />;
+  const logo = coinDisplay(coin)?.logoPath;
+  if (logo) return <img className="lg" src={logo} alt="" width={22} height={22} />;
+  return (
+    <span className="lg lg-initial" aria-hidden="true">
+      {coin.trim().charAt(0).toUpperCase()}
+    </span>
+  );
 }
 
 export function ChainLogo({ chain }: { chain: string }) {
@@ -119,13 +134,27 @@ export function ChainLogo({ chain }: { chain: string }) {
 
 export const chainName = (c: string): string => CHAIN_NAMES[c as Chain] ?? c;
 
+/**
+ * The coins to offer for a route: only those the route carries, each once, in the order the route
+ * lists them. A coin the route cannot take is left out, not greyed. The coin already chosen is
+ * always in the list, so the field never shows a value it has no option for.
+ */
+export function visibleCoins(available: readonly string[] | undefined, current: string): string[] {
+  const unique = [...new Set(available ?? [])];
+  if (unique.length === 0) return [current];
+  return unique.includes(current) ? unique : [current, ...unique];
+}
+
 /** "You send": the amount, with the coin it is in. */
 export function AmountField({
   id,
-  label = "You send",
+  label = t("send.youSend"),
   value,
   onChange,
+  onBlur,
   coin = "USDC",
+  coins,
+  onCoinChange,
   error,
   hint,
   balance,
@@ -135,7 +164,11 @@ export function AmountField({
   label?: string | undefined;
   value: string;
   onChange: (v: string) => void;
+  onBlur?: (() => void) | undefined;
   coin?: string | undefined;
+  /** Coins supported by the active route; unsupported coins are omitted (hidden, not greyed out). */
+  coins?: readonly string[] | undefined;
+  onCoinChange?: ((coin: string) => void) | undefined;
   /** Shown under the field, and marks it. */
   error?: ReactNode | undefined;
   /** A quiet line under the field (a limit, say) when there is no error. */
@@ -145,6 +178,8 @@ export function AmountField({
   disabled?: boolean | undefined;
 }) {
   const errId = `${id}-err`;
+  const options = visibleCoins(coins, coin);
+  const canPick = Boolean(onCoinChange && options.length > 1);
   return (
     <div className="field">
       <div className="lab">
@@ -154,12 +189,14 @@ export function AmountField({
         {balance && (
           <p className="bal">
             <span>
-              Balance <span className="num">{balance.text}</span>
+              {rich("send.balance", {
+                amount: <span className="num">{balance.text}</span>,
+              })}
               {balance.onMax ? " ·" : ""}
             </span>
             {balance.onMax && (
               <button type="button" onClick={balance.onMax} disabled={disabled}>
-                Max
+                {t("send.max")}
               </button>
             )}
           </p>
@@ -168,6 +205,7 @@ export function AmountField({
       <div className={`well amt${error ? " bad" : ""}`}>
         <input
           id={id}
+          name="amount"
           className="num"
           inputMode="decimal"
           autoComplete="off"
@@ -177,11 +215,30 @@ export function AmountField({
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errId : undefined}
           onChange={(e) => onChange(e.target.value)}
+          onBlur={onBlur}
         />
-        <span className="cpick still">
-          <CoinLogo coin={coin} />
-          <span>{coin}</span>
-        </span>
+        {canPick ? (
+          <label className="cpick">
+            <CoinLogo coin={coin} />
+            <select
+              aria-label="Coin you send"
+              value={coin}
+              disabled={disabled}
+              onChange={(e) => onCoinChange?.(e.target.value)}
+            >
+              {options.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span className="cpick still">
+            <CoinLogo coin={coin} />
+            <span>{coin}</span>
+          </span>
+        )}
       </div>
       {error ? (
         <p className="err" id={errId} role="alert">
@@ -194,6 +251,41 @@ export function AmountField({
   );
 }
 
+/**
+ * The coin to send, above the form, for a route that carries more than USDC. A native select, so it
+ * works with a keyboard and a screen reader; only the coins the API lists for the route are in it.
+ */
+export function CoinChooser({
+  coin,
+  coins,
+  onChange,
+  disabled,
+}: {
+  coin: string;
+  coins: readonly string[];
+  onChange: (coin: string) => void;
+  disabled?: boolean;
+}) {
+  if (coins.length < 2) return null;
+  return (
+    <label className="cpick mb-4 inline-flex">
+      <CoinLogo coin={coin} />
+      <select
+        aria-label="Coin you send"
+        value={coin}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {coins.map((c) => (
+          <option key={c} value={c}>
+            {c}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** Groups an address in fours for reading. Spacing only: no character is added. */
 export function Grouped({ value }: { value: string }) {
   return (
@@ -202,6 +294,176 @@ export function Grouped({ value }: { value: string }) {
         // biome-ignore lint/suspicious/noArrayIndexKey: the groups are positional
         <span key={i}>{g}</span>
       ))}
+    </>
+  );
+}
+
+interface BarcodeDetectorLike {
+  detect(source: HTMLVideoElement): Promise<Array<{ rawValue?: string }>>;
+}
+
+interface BarcodeDetectorCtor {
+  new (opts?: { formats?: string[] }): BarcodeDetectorLike;
+}
+
+/**
+ * True only when the browser has `BarcodeDetector`, camera access (`getUserMedia`), and a coarse
+ * pointer (phone/tablet). Desktop webcams are out of scope, so the button stays hidden there.
+ */
+export function supportsQrScan(
+  win: Pick<Window, "matchMedia"> & { BarcodeDetector?: BarcodeDetectorCtor } = typeof window !==
+  "undefined"
+    ? (window as Window & { BarcodeDetector?: BarcodeDetectorCtor })
+    : ({} as Window & { BarcodeDetector?: BarcodeDetectorCtor }),
+  nav: { mediaDevices?: { getUserMedia?: unknown } } = typeof navigator !== "undefined"
+    ? navigator
+    : {},
+): boolean {
+  if (typeof win.BarcodeDetector !== "function") return false;
+  if (typeof nav.mediaDevices?.getUserMedia !== "function") return false;
+  if (typeof win.matchMedia !== "function") return false;
+  return win.matchMedia("(pointer: coarse)").matches;
+}
+
+/** Plain-language explanation when the camera cannot be opened. */
+export function cameraErrorMessage(err: unknown): string {
+  const name = err instanceof Error ? err.name : "";
+  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+    return t("camera.blocked");
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+    return t("camera.none");
+  }
+  if (name === "NotReadableError") {
+    return t("camera.inUse");
+  }
+  return t("camera.failed");
+}
+
+/** Stops every track on a camera MediaStream so the camera indicator turns off immediately. */
+export function stopCameraStream(stream: { getTracks(): Array<{ stop(): void }> } | null): void {
+  if (!stream) return;
+  for (const track of stream.getTracks()) track.stop();
+}
+
+/** Known only in the browser, so the first render matches the server's. */
+function useQrScanSupported(): boolean {
+  const [supported, setSupported] = useState(false);
+  useEffect(() => setSupported(supportsQrScan()), []);
+  return supported;
+}
+
+function QrScanButton({
+  onScan,
+  disabled,
+}: {
+  onScan: (address: string) => void;
+  disabled?: boolean | undefined;
+}) {
+  const [open, setOpen] = useState(false);
+  const [camError, setCamError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  // The form passes a new `onScan` on each render; the camera must not restart for that.
+  const scanned = useRef(onScan);
+  useEffect(() => {
+    scanned.current = onScan;
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    let rafId = 0;
+
+    const start = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+        if (cancelled) {
+          stopCameraStream(stream);
+          return;
+        }
+        streamRef.current = stream;
+        const video = videoRef.current;
+        if (video) {
+          video.srcObject = stream;
+          await video.play();
+        }
+        const Ctor = (window as Window & { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector;
+        if (!Ctor) return;
+        const detector = new Ctor({ formats: ["qr_code"] });
+        const tick = async () => {
+          if (cancelled || !videoRef.current) return;
+          try {
+            const codes = await detector.detect(videoRef.current);
+            const hit = codes.find((c) => c.rawValue)?.rawValue;
+            if (hit) {
+              scanned.current(hit);
+              sheet.current?.close();
+              return;
+            }
+          } catch {
+            // Keep scanning on transient frame errors.
+          }
+          if (!cancelled) rafId = requestAnimationFrame(tick);
+        };
+        rafId = requestAnimationFrame(tick);
+      } catch (err) {
+        if (!cancelled) setCamError(cameraErrorMessage(err));
+      }
+    };
+
+    void start();
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      stopCameraStream(streamRef.current);
+      streamRef.current = null;
+    };
+  }, [open]);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="sm"
+        disabled={disabled}
+        onClick={() => {
+          setCamError(null);
+          setOpen(true);
+          sheet.current?.showModal();
+        }}
+      >
+        {t("send.scanQr")}
+      </button>
+      {/* Closing it, by the button or Escape, stops the camera. */}
+      <dialog
+        ref={sheet}
+        className="xs-sheet"
+        aria-labelledby={titleId}
+        onClose={() => {
+          setOpen(false);
+          setCamError(null);
+        }}
+      >
+        <div className="sh">
+          <h2 id={titleId}>{t("send.scanQrTitle")}</h2>
+          <button type="button" className="sm" onClick={() => sheet.current?.close()}>
+            {t("send.close")}
+          </button>
+        </div>
+        {camError ? (
+          <p className="err" role="alert">
+            {camError}
+          </p>
+        ) : (
+          open && <video ref={videoRef} playsInline muted className="qr-video" />
+        )}
+      </dialog>
     </>
   );
 }
@@ -238,6 +500,7 @@ export function AddressField({
   /** Lines under the field: checks, errors, the memo link. */
   children?: ReactNode | undefined;
 }) {
+  const canScan = useQrScanSupported();
   const [editing, setEditing] = useState(false);
   // Known only in the browser, so the first render matches the server's and the button comes after.
   const [canPaste, setCanPaste] = useState(false);
@@ -255,9 +518,37 @@ export function AddressField({
       t.style.height = `${t.scrollHeight}px`;
     }
   }, [value]);
+  // Why the last pasted payment link was refused, shown while the field it emptied stays empty.
+  const [refusedLink, setRefusedLink] = useState<string | null>(null);
+  // The same address pasted from another link changes no value, but its notes may differ.
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
   const read = value.trim() !== "" && !editing;
   /** Typed, picked from the saved names, or pasted: it all lands here, so the same checks run. */
-  const change = (text: string) => onChange(text.replace(/\s+/g, ""));
+  const change = (text: string) => {
+    setPasteNote(null);
+    if (looksLikePaymentLink(text)) {
+      // A pasted link gives its recipient, never its amount: the notes say the rest.
+      const r = readPaymentLink(text.replace(/\s+/g, ""));
+      if (!r.ok) {
+        // The old address must not stay ready to send after a link that was not taken.
+        forgetLinkNotes();
+        setRefusedLink(r.error);
+        // The field grew to fit the link while it was in it.
+        if (area.current) area.current.style.height = "auto";
+        onChange("");
+        return;
+      }
+      if (r.memo) rememberLinkMemo(r.address, r.memo.base, r.memo.id);
+      keepLinkNotes(r.address, r.notes);
+      setRefusedLink(null);
+      redraw();
+      onChange(r.address);
+      return;
+    }
+    forgetLinkNotes();
+    setRefusedLink(null);
+    onChange(text.replace(/\s+/g, ""));
+  };
   const paste = async () => {
     const pasted = await readPastedAddress(navigator);
     if (pasted.ok) change(pasted.text);
@@ -267,7 +558,10 @@ export function AddressField({
   const saved = useSavedReceiver(receiver?.to ?? "", value);
   useEchoReceiver(receiver?.to, value);
   const refusal = receiver ? receiverRefusal(value, receiver.to) : null;
+  const refused = value.trim() === "" ? refusedLink : null;
+  const linkNotes = linkNotesFor(value.trim());
   const error =
+    refused ??
     refusal ??
     mismatch?.text ??
     (receiver?.error ? friendlyAddressError(receiver.error, chainName(receiver.to)) : null);
@@ -280,9 +574,10 @@ export function AddressField({
     <div className="field">
       <div className="lab">
         <label htmlFor={id}>{label}</label>
-        {(aside || chips) && (
+        {(aside || chips || canScan) && (
           <div className="lab-aside">
             {chips}
+            {canScan && <QrScanButton onScan={change} disabled={disabled} />}
             {aside}
           </div>
         )}
@@ -292,6 +587,7 @@ export function AddressField({
           <textarea
             ref={area}
             id={id}
+            name="recipient"
             rows={1}
             autoComplete="off"
             autoCapitalize="off"
@@ -321,7 +617,7 @@ export function AddressField({
             disabled={disabled}
             onClick={() => void paste()}
           >
-            Paste
+            {t("send.paste")}
           </button>
         )}
       </div>
@@ -334,6 +630,15 @@ export function AddressField({
         <p className="err" id={errId} role="alert">
           {error}
         </p>
+      )}
+      {linkNotes.length > 0 && (
+        <div aria-live="polite">
+          {linkNotes.map((note) => (
+            <p className="hint" key={note}>
+              {note}
+            </p>
+          ))}
+        </div>
       )}
       <AutoTo address={value} receiver={receiver} disabled={disabled} />
       {receiver?.to === "stellar" && (
@@ -355,7 +660,7 @@ export function AddressField({
 
 /** "They get about": an output, not a field. `value` null while it is being worked out. */
 export function TheyGet({
-  label = "They get about",
+  label = t("send.theyGetAbout"),
   value,
   coin = "USDC",
   pending = "…",
@@ -392,7 +697,7 @@ export function SendCta({
   onClick,
   disabled,
   busy,
-  foot = "Nothing is paid yet. Xebra never holds your money.",
+  foot = t("send.notPaidYet"),
   stick = true,
   type = "button",
 }: {
@@ -456,7 +761,7 @@ export function ReviewScreen({
   onBack,
   busy,
   payDisabled,
-  undo = "You cannot undo this after paying.",
+  undo = t("review.noUndo"),
   checks,
   children,
 }: {
@@ -487,16 +792,15 @@ export function ReviewScreen({
   const who = name ?? saved.name;
   // Only once this device's list has been read: before that nobody is new, only not looked up.
   const fresh = saved.ready && !saved.known;
-  const checked =
-    checks && fresh ? [...checks, "You have not sent to this address before."] : checks;
+  const checked = checks && fresh ? [...checks, t("review.neverSent")] : checks;
   return (
     <div className="xs-screen">
       {onBack && (
         <button type="button" className="back" onClick={onBack} disabled={busy}>
-          Back
+          {t("review.back")}
         </button>
       )}
-      <h1 className="screen-title">Review</h1>
+      <h1 className="screen-title">{t("review.title")}</h1>
       <div className="xs-plate">
         <div className="payee">
           <span className="av" aria-hidden="true">
@@ -505,7 +809,15 @@ export function ReviewScreen({
           <div className="to">
             <p>
               <small>
-                {who ? "To" : saved.known ? "To · sent before" : fresh ? "To · new address" : "To"}
+                {t(
+                  who
+                    ? "review.to"
+                    : saved.known
+                      ? "review.toSentBefore"
+                      : fresh
+                        ? "review.toNewAddress"
+                        : "review.to",
+                )}
               </small>
               <b>{who ?? short}</b>
             </p>
@@ -514,14 +826,10 @@ export function ReviewScreen({
           <p className="grp">
             <Grouped value={address} />
           </p>
-          {memo && (
-            <p className="memo-line">
-              Memo <b>{memo}</b>
-            </p>
-          )}
-          {fresh && <p className="caution">You have not sent here before. Check it with them.</p>}
+          {memo && <p className="memo-line">{rich("review.memo", { memo: <b>{memo}</b> })}</p>}
+          {fresh && <p className="caution">{t("review.neverSentHere")}</p>}
           <p className="route">
-            <span className="vh">From </span>
+            <span className="vh">{t("review.fromPrefix")}</span>
             <ChainLogo chain={from} />
             <span>{chainName(from)}</span>
             <svg
@@ -535,7 +843,7 @@ export function ReviewScreen({
             >
               <path d="M4 12h16M14 6l6 6-6 6" />
             </svg>
-            <span className="vh">to </span>
+            <span className="vh">{t("review.toPrefix")}</span>
             <ChainLogo chain={to} />
             <span>{chainName(to)}</span>
           </p>
@@ -549,7 +857,7 @@ export function ReviewScreen({
             </div>
           ))}
           <div className="row total">
-            <span>{receive.label ?? "They get about"}</span>
+            <span>{receive.label ?? t("send.theyGetAbout")}</span>
             <span>
               {receive.amount === null ? (
                 <b>…</b>
@@ -591,7 +899,7 @@ export function ReviewScreen({
         </div>
         {checked && checked.length > 0 && (
           <details className="more">
-            <summary>What we checked</summary>
+            <summary>{t("review.checked")}</summary>
             <ul>
               {checked.map((c, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: positional
@@ -613,17 +921,17 @@ function CopyAddress({ value }: { value: string }) {
       <button
         type="button"
         className="sm"
-        aria-label={said ?? "Copy address"}
+        aria-label={said ?? t("copy.address")}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(value);
-            say("Copied");
+            say(t("copy.copied"));
           } catch {
-            say("Could not copy");
+            say(t("copy.failed"));
           }
         }}
       >
-        {said ?? "Copy"}
+        {said ?? t("copy.copy")}
       </button>
       {/* A changed label is not spoken; this is. */}
       <Announce message={said} />
@@ -631,14 +939,94 @@ function CopyAddress({ value }: { value: string }) {
   );
 }
 
+export const LAYERZERO_MOVING_STEPS: [string, string, string, string] = [
+  "You approve",
+  "It leaves",
+  "It is checked",
+  "They get it",
+];
+
+/**
+ * How long a LayerZero send usually takes, in words, from what was measured on 21 December 2026
+ * (the median of recent sends). Out of Stellar it is about half an hour whatever the destination;
+ * into Stellar it depends on the chain it starts on. A chain we have not measured gets the
+ * cautious figure, never a guess that sounds exact.
+ */
+const LZ_MEASURED: Readonly<Record<string, string>> = {
+  polygon: "about 2 minutes",
+  ethereum: "about 20 minutes",
+  arbitrum: "about 20 minutes",
+  plasma: "about 30 minutes",
+  ink: "about 50 minutes",
+};
+const LZ_FROM_STELLAR = "about half an hour";
+const LZ_UNMEASURED = "up to an hour";
+
+export function layerZeroWindow(from: string, to: string): string {
+  if (from === "stellar") return LZ_FROM_STELLAR;
+  if (to === "stellar") return LZ_MEASURED[from] ?? LZ_UNMEASURED;
+  return LZ_UNMEASURED;
+}
+
+export interface LayerZeroMovingCopyOptions {
+  /** How many of the four stripes are finished. */
+  done: 0 | 1 | 2 | 3 | 4;
+  /** How long it usually takes, in words: `layerZeroWindow`. */
+  takes?: string | undefined;
+  /** This send's page on LayerZero Scan. */
+  scanUrl?: string | undefined;
+}
+
+/**
+ * The words on the "On the way" screen for a send over LayerZero: no Circle, no jargon, the real
+ * usual time, and what to do if it stalls (the coins are never lost; the delivery can be retried).
+ * Pass them to `MovingScreen` as `steps`, `nowLine` and `stuck`: that screen is shared with Circle
+ * sends and is left as it is.
+ */
+export function layerZeroMovingCopy({
+  done,
+  takes = LZ_UNMEASURED,
+  scanUrl = "https://layerzeroscan.com",
+}: LayerZeroMovingCopyOptions): {
+  steps: [string, string, string, string];
+  nowLine: string;
+  stuck: string;
+} {
+  const nowLines: Record<0 | 1 | 2 | 3 | 4, string> = {
+    0: "Confirm the send in your wallet.",
+    1: `Sent. It usually arrives in ${takes}.`,
+    2: `It is being checked on the way. It usually arrives in ${takes}.`,
+    3: "Checked. It is being handed to the receiver now.",
+    4: "It has arrived.",
+  };
+  return {
+    steps: LAYERZERO_MOVING_STEPS,
+    nowLine: nowLines[done],
+    stuck: `Your coins are not lost. If it has not arrived after an hour, open it on LayerZero Scan (${scanUrl}): the receiver or anyone else can retry the delivery there.`,
+  };
+}
+
 /**
  * On the way: four stripes that fill as the transfer moves, bottom to top on phones and left to
  * right on desktop; the coin sits on the stripe in progress. `done` is how many are finished.
  */
+/**
+ * The on-the-way screen's line about leaving the page. What it says depends on how the route
+ * completes, so each form writes its own; this only keeps them looking the same as the Stellar
+ * form's "Safe to close this tab" line.
+ */
+export function LeaveLine({ children }: { children: ReactNode }) {
+  return (
+    <div className="mt-3 text-center">
+      <p className="mx-auto max-w-[20rem] text-xs leading-relaxed text-bone/35">{children}</p>
+    </div>
+  );
+}
+
 export function MovingScreen({
-  title = "On the way",
+  title = t("moving.title"),
   lede,
-  steps = ["You approve", "It leaves", CHECK_STEP, "They get it"],
+  steps = [t("moving.approve"), t("moving.leaves"), CHECK_STEP, t("moving.receive")],
   done,
   nowLine,
   stuck,
@@ -659,7 +1047,7 @@ export function MovingScreen({
       {lede && <p className="lede">{lede}</p>}
       <div className="xs-plate">
         <div className="road">
-          <ol className="stripes" aria-label="Progress">
+          <ol className="stripes" aria-label={t("moving.progress")}>
             {steps.map((s, i) => (
               <li
                 // biome-ignore lint/suspicious/noArrayIndexKey: positional
@@ -680,7 +1068,7 @@ export function MovingScreen({
         {children}
         {stuck && (
           <details className="more">
-            <summary>If it gets stuck</summary>
+            <summary>{t("moving.stuck")}</summary>
             <ul>
               <li>{stuck}</li>
             </ul>
@@ -704,10 +1092,9 @@ const Glyph = () => (
  * What Share sends, said before it is sent: a short message and a link to the transfer. The link
  * is a page that shows the amount and the receiver's address, so it is not for every group chat.
  */
-const SHARE_SENDS = "a short message and a link that shows the amount and the receiver's address";
-export const SHARE_NOTE = `Share sends ${SHARE_SENDS}.`;
+export const SHARE_NOTE = t("share.note");
 /** The button's name while it says "Share": it starts with the word on it. */
-export const SHARE_NAME = `Share: sends ${SHARE_SENDS}`;
+export const SHARE_NAME = t("share.name");
 
 /**
  * The Share button's words and its accessible name. Idle, the name carries what Share sends; once
@@ -717,14 +1104,14 @@ export function shareButton(state: "copied" | "failed" | null): {
   text: string;
   name: string | undefined;
 } {
-  if (state === "copied") return { text: "Copied", name: undefined };
-  if (state === "failed") return { text: "Could not share", name: undefined };
-  return { text: "Share", name: SHARE_NAME };
+  if (state === "copied") return { text: t("copy.copied"), name: undefined };
+  if (state === "failed") return { text: t("share.failed"), name: undefined };
+  return { text: t("share.share"), name: SHARE_NAME };
 }
 
 /** Done: the boarding pass. */
 export function DonePass({
-  title = "It arrived",
+  title = t("pass.arrivedTitle"),
   from,
   to,
   address,
@@ -734,7 +1121,7 @@ export function DonePass({
   date,
   onAgain,
   actions,
-  stamp = "Arrived",
+  stamp = t("pass.arrived"),
   strip,
   share,
   details,
@@ -764,8 +1151,16 @@ export function DonePass({
   const [shared, flashShared] = useFlash<"copied" | "failed">();
   // A name saved for this receiver on this device: the pass speaks of them by it.
   const who = useSavedReceiver(to, address).name;
-  const heading = who && title === "It arrived" ? `${who} got it` : title;
-  const gotLabel = got ? (got.label ?? "They got").replace(/^They\b/, who ?? "They") : "";
+  const heading =
+    who && title === t("pass.arrivedTitle") ? t("pass.nameGotIt", undefined, { name: who }) : title;
+  // A label the caller wrote keeps its words, with the saved name in place of "They".
+  const gotLabel = !got
+    ? ""
+    : got.label !== undefined
+      ? got.label.replace(/^They\b/, who ?? "They")
+      : who
+        ? t("pass.nameGot", undefined, { name: who })
+        : t("pass.theyGot");
   const doShare = async () => {
     if (!share) return;
     const data = { text: share.text, ...(share.url ? { url: share.url } : {}) };
@@ -788,7 +1183,7 @@ export function DonePass({
       <div className="pass">
         <div className="top">
           <div className="kind">
-            <span>Boarding pass</span>
+            <span>{t("pass.boardingPass")}</span>
             <span>
               {address
                 ? `${who ? `${who} · ` : ""}${address.slice(0, 4)}…${address.slice(-4)}`
@@ -799,15 +1194,15 @@ export function DonePass({
             <div className="leg">
               <ChainLogo chain={from} />
               <b>{chainName(from)}</b>
-              <small>From</small>
+              <small>{t("pass.from")}</small>
             </div>
             <div className="path" aria-hidden="true">
               <Glyph />
             </div>
             <div className="leg">
               {to ? <ChainLogo chain={to} /> : <span className="lg" aria-hidden="true" />}
-              <b>{to ? chainName(to) : "Not recorded"}</b>
-              <small>To</small>
+              <b>{to ? chainName(to) : t("pass.notRecorded")}</b>
+              <small>{t("review.to")}</small>
             </div>
           </div>
           <div className="got">
@@ -827,9 +1222,9 @@ export function DonePass({
           <dl className="strip">
             {(
               strip ?? [
-                { label: "You paid", value: paid ?? "—" },
-                { label: "Fees", value: fees ?? "—" },
-                { label: "Date", value: date },
+                { label: t("pass.youPaid"), value: paid ?? "—" },
+                { label: t("pass.fees"), value: fees ?? "—" },
+                { label: t("pass.date"), value: date },
               ]
             ).map((r) => (
               <div key={r.label}>
@@ -838,6 +1233,25 @@ export function DonePass({
               </div>
             ))}
           </dl>
+          {address && (
+            <div className="to">
+              <div className="to-head">
+                <small>{t("review.to")}</small>
+                <CopyAddress value={address} />
+              </div>
+              <p className="grp">
+                <Grouped value={address} />
+              </p>
+            </div>
+          )}
+          {details && details.length > 0 && (
+            <ul className="links num">
+              {details.map((d, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: positional
+                <li key={i}>{d}</li>
+              ))}
+            </ul>
+          )}
         </div>
         <div className="tear" />
         <div className="stub">
@@ -845,7 +1259,7 @@ export function DonePass({
             {actions ??
               (onAgain && (
                 <button type="button" className="primary" onClick={onAgain}>
-                  Send again
+                  {t("pass.sendAgain")}
                 </button>
               ))}
             {share && (
@@ -863,24 +1277,17 @@ export function DonePass({
           {share && (
             <Announce
               message={
-                shared === "copied" ? "Copied" : shared === "failed" ? "Could not share" : null
+                shared === "copied"
+                  ? t("copy.copied")
+                  : shared === "failed"
+                    ? t("share.failed")
+                    : null
               }
             />
           )}
           {share && <p className="foot">{SHARE_NOTE}</p>}
           {/* The sender's own pass only: a public receipt (`actions`) is not theirs to save from. */}
           {!actions && address && to && <SaveReceiver to={to} address={address} />}
-          {details && details.length > 0 && (
-            <details className="more">
-              <summary>Details</summary>
-              <ul className="num">
-                {details.map((d, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: positional
-                  <li key={i}>{d}</li>
-                ))}
-              </ul>
-            </details>
-          )}
         </div>
       </div>
     </div>

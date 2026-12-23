@@ -1,5 +1,6 @@
 import { isAddress } from "viem";
 import type { EvmChain } from "../chains/evm.js";
+import { OFT_DEPLOYMENTS, type OftChain, type OftCoin } from "../oft/registry.js";
 import type { AddressCheck } from "./solana.js";
 
 /**
@@ -87,15 +88,32 @@ export function checkEvmAddress(input: string, rules: EvmAddressRules): AddressC
   }
   const unsafe = rules.unsafe[lower];
   if (unsafe) {
-    return { ok: false, error: `That is ${unsafe}. USDC minted there could never be recovered.` };
+    return { ok: false, error: `That is ${unsafe}. Dollars sent there could never be recovered.` };
   }
 
   return { ok: true, bytes };
 }
 
+/**
+ * The contracts a LayerZero coin would be delivered *into* on `chain`: each coin's token, and the
+ * OFT contract that moves it. Neither can give a balance back to a person, so a coin sent to one
+ * is gone, and each is a plausible paste from the explorer page of the coin.
+ */
+function oftContractsOn(chainId: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const coin of Object.keys(OFT_DEPLOYMENTS) as OftCoin[]) {
+    const d = OFT_DEPLOYMENTS[coin][chainId as OftChain];
+    if (!d) continue;
+    out[d.token.toLowerCase()] = `the ${coin} token contract itself`;
+    out[d.oft.toLowerCase()] = `the ${coin} LayerZero contract`;
+  }
+  return out;
+}
+
 /** The contracts USDC would be minted *into* on `chain`: the token, and Circle's three. */
 export function unsafeRecipientsFor(chain: EvmChain): Record<string, string> {
   return {
+    ...oftContractsOn(chain.id),
     [chain.usdcAddress.toLowerCase()]: "the USDC token contract itself",
     [chain.tokenMessengerAddress.toLowerCase()]: "Circle's TokenMessenger contract",
     [chain.messageTransmitterAddress.toLowerCase()]: "Circle's MessageTransmitter contract",

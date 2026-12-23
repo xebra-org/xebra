@@ -60,6 +60,40 @@ describe("createXebraClient", () => {
     );
   });
 
+  it("sends the coin on a quote, and on a status only when it is not USDC", async () => {
+    const fetch = vi.fn(async () => json(200, {}));
+    const client = createXebraClient({ baseUrl: "https://example.test", apiKey: "k", fetch });
+    const tx = "ab".repeat(32);
+    await client
+      .quote({ from: "stellar", to: "ethereum", amount: "10", coin: "USDT0" })
+      .catch(() => {});
+    await client.getTransfer("stellar", tx, { coin: "USDT0" }).catch(() => {});
+    await client.getTransfer("stellar", tx, { coin: "USDC" }).catch(() => {});
+    await client.getTransfer("stellar", tx).catch(() => {});
+    const urls = fetch.mock.calls.map((c) => (c as unknown as [string])[0]);
+    expect(urls[0]).toBe(
+      "https://example.test/v1/quote?from=stellar&to=ethereum&amount=10&coin=USDT0",
+    );
+    expect(urls[1]).toBe(`https://example.test/v1/transfers/stellar/${tx}?coin=USDT0`);
+    // USDC is the default, so it adds nothing: the URL is the one every older client sends.
+    expect(urls[2]).toBe(`https://example.test/v1/transfers/stellar/${tx}`);
+    expect(urls[3]).toBe(urls[2]);
+  });
+
+  it("waits on a LayerZero send by asking for its coin each time", async () => {
+    const answers = [STATUS("delivering"), STATUS("delivered")];
+    const fetch = vi.fn(async () => json(200, answers.shift()));
+    const client = createXebraClient({ baseUrl: "https://example.test", apiKey: "k", fetch });
+    const done = await client.waitForDelivery("stellar", "a".repeat(64), {
+      coin: "USDT0",
+      intervalMs: 1,
+    });
+    expect(done.state).toBe("delivered");
+    for (const c of fetch.mock.calls) {
+      expect((c as unknown as [string])[0]).toContain("?coin=USDT0");
+    }
+  });
+
   it("sends the product, so a keyed rebalance can be priced as one", async () => {
     const fetch = vi.fn(async () => json(200, {}));
     const client = createXebraClient({ baseUrl: "https://example.test", apiKey: "k", fetch });

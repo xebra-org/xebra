@@ -26,7 +26,9 @@ import {
   looksLikeAddress,
   shortAddress,
 } from "../../lib/beneficiaries";
-import { applyMemo } from "../../lib/stellar-memo";
+import { t } from "../../lib/i18n";
+import { rich } from "../../lib/i18n/rich";
+import { applyMemo, memoLeftBehind } from "../../lib/stellar-memo";
 import { CHAIN_NAMES, type Chain } from "./chain-glyph";
 import { useBeneficiaries } from "./use-beneficiaries";
 
@@ -76,10 +78,11 @@ export function SavedChips({
     : undefined;
   // One shape whatever is saved, so the sheet stays mounted (and open) while the last name on
   // this chain, or the last of all, is removed in it.
-  const label = named.length > 0 ? "Edit" : book.list.length > 0 ? "Saved receivers" : null;
+  const label =
+    named.length > 0 ? t("saved.edit") : book.list.length > 0 ? t("saved.receivers") : null;
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group of toggle buttons, as in the mockup
-    <div className="saved" role="group" aria-label="Saved receivers, kept on this device">
+    <div className="saved" role="group" aria-label={t("saved.group")}>
       {named.map((b) => (
         <button
           key={b.id}
@@ -127,7 +130,7 @@ function ManageReceivers({
           className="who edit"
           disabled={disabled}
           aria-haspopup="dialog"
-          aria-label={label === "Edit" ? "Edit saved receivers" : undefined}
+          aria-label={label === t("saved.edit") ? t("saved.editName") : undefined}
           onClick={() => sheet.current?.showModal()}
         >
           <b>{label}</b>
@@ -140,13 +143,13 @@ function ManageReceivers({
         onClose={() => setRemoved(null)}
       >
         <div className="sh">
-          <h2 id={titleId}>Saved receivers</h2>
+          <h2 id={titleId}>{t("saved.receivers")}</h2>
           <button type="button" className="sm" onClick={close}>
-            Close
+            {t("send.close")}
           </button>
         </div>
         {book.list.length === 0 ? (
-          <p className="rcv-none">No saved receivers on this device.</p>
+          <p className="rcv-none">{t("saved.none")}</p>
         ) : (
           <ul className="rcv-list">
             {book.list.map((b) => (
@@ -165,7 +168,7 @@ function ManageReceivers({
         {removed ? (
           // biome-ignore lint/a11y/useSemanticElements: a live status line, as in the mockup
           <div className="rcv-undo" role="status">
-            <span>Removed {labelOf(removed)}.</span>
+            <span>{t("saved.removed", undefined, { name: labelOf(removed) })}</span>
             <button
               type="button"
               className="sm"
@@ -174,11 +177,11 @@ function ManageReceivers({
                 setRemoved(null);
               }}
             >
-              Undo
+              {t("saved.undo")}
             </button>
           </div>
         ) : null}
-        <p className="foot">Kept on this device only.</p>
+        <p className="foot">{t("saved.keptHere")}</p>
       </dialog>
     </>
   );
@@ -206,13 +209,13 @@ function ReceiverRow({
       </span>
       <div className="rcv-main">
         <label className="vh" htmlFor={fieldId}>
-          Name for {shortAddress(b.address)}
+          {t("saved.nameFor", undefined, { address: shortAddress(b.address) })}
         </label>
         <input
           id={fieldId}
           maxLength={MAX_NAME_LENGTH}
           autoComplete="off"
-          placeholder="Add a name"
+          placeholder={t("saved.addName")}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           onBlur={commit}
@@ -227,8 +230,13 @@ function ReceiverRow({
           {familyLabel(b.family)} <span title={b.address}>{shortAddress(b.address)}</span>
         </small>
       </div>
-      <button type="button" className="sm" aria-label={`Remove ${labelOf(b)}`} onClick={onRemove}>
-        Remove
+      <button
+        type="button"
+        className="sm"
+        aria-label={t("saved.removeName", undefined, { name: labelOf(b) })}
+        onClick={onRemove}
+      >
+        {t("saved.remove")}
       </button>
     </li>
   );
@@ -288,14 +296,14 @@ export function AutoTo({
   if (!receiver || !pickedHere(address, to)) return null;
   return (
     <p className="auto-to">
-      Sending to {nameOf(to)}.{" "}
+      {t("receiver.sendingTo", undefined, { chain: nameOf(to) })}{" "}
       <button
         type="button"
         className="link"
         disabled={disabled}
         onClick={() => document.getElementById("to-tile")?.click()}
       >
-        Change
+        {t("receiver.change")}
       </button>
     </p>
   );
@@ -331,7 +339,7 @@ export function SwitchChain({
         else document.getElementById("to-tile")?.click();
       }}
     >
-      {direct ? `Switch to ${nameOf(one)}` : "Pick the chain"}
+      {direct ? t("receiver.switchTo", undefined, { chain: nameOf(one) }) : t("receiver.pickChain")}
     </button>
   );
 }
@@ -340,8 +348,7 @@ export function SwitchChain({
 export function NewAddressNote() {
   return (
     <p className="caution">
-      <b>New address.</b> You have not sent here before. Check it with them: a send cannot be
-      undone.
+      <b>{t("receiver.newAddress")}</b> {t("receiver.newAddressNote")}
     </p>
   );
 }
@@ -392,7 +399,7 @@ export function SaveReceiver({ to, address }: { to: string; address: string }) {
           >
             <path d="M5 12.5l4.5 4.5L19 7.5" />
           </svg>
-          <span>Saved as {name}</span>
+          <span>{t("saved.savedAs", undefined, { name })}</span>
         </button>
       ) : (
         <button
@@ -403,7 +410,7 @@ export function SaveReceiver({ to, address }: { to: string; address: string }) {
             field.current?.focus();
           }}
         >
-          Save receiver
+          {t("saved.save")}
         </button>
       )}
       <dialog
@@ -416,20 +423,20 @@ export function SaveReceiver({ to, address }: { to: string; address: string }) {
         }}
       >
         <div className="sh">
-          <h2 id={titleId}>{savedAs ? "Saved" : "Save this receiver"}</h2>
+          <h2 id={titleId}>{t(savedAs ? "saved.saved" : "saved.saveThis")}</h2>
           <button type="button" className="sm" onClick={close}>
-            Close
+            {t("send.close")}
           </button>
         </div>
         {savedAs ? (
           <>
             {/* biome-ignore lint/a11y/useSemanticElements: a live status line, as in the mockup */}
             <div className="saved-ok" role="status">
-              <b>{savedAs} is saved</b>
-              <p>Next time, tap {savedAs} above the address.</p>
+              <b>{t("saved.isSaved", undefined, { name: savedAs })}</b>
+              <p>{t("saved.nextTime", undefined, { name: savedAs })}</p>
             </div>
             <button type="button" className="primary" onClick={close}>
-              Done
+              {t("saved.done")}
             </button>
           </>
         ) : (
@@ -444,7 +451,7 @@ export function SaveReceiver({ to, address }: { to: string; address: string }) {
           >
             <p className="sheet-addr">{address.trim()}</p>
             <label className="sheet-lab" htmlFor={`${titleId}-name`}>
-              Name
+              {t("saved.name")}
             </label>
             <div className="well addr">
               <input
@@ -452,15 +459,15 @@ export function SaveReceiver({ to, address }: { to: string; address: string }) {
                 id={`${titleId}-name`}
                 maxLength={MAX_NAME_LENGTH}
                 autoComplete="off"
-                placeholder="Their name"
+                placeholder={t("saved.theirName")}
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
               />
             </div>
             <button className="primary" type="submit" disabled={typed.trim() === ""}>
-              Save
+              {t("saved.saveButton")}
             </button>
-            <p className="foot">Saved on this device only.</p>
+            <p className="foot">{t("saved.savedHere")}</p>
           </form>
         )}
       </dialog>
@@ -481,6 +488,29 @@ export const SendHold = createContext<((part: string, held: boolean) => void) | 
  * address (what is really paid), and coming back to it (Back from review) shows the memo again.
  */
 const typedMemos = new Map<string, { base: string; memo: string }>();
+
+/** A memo that came with a pasted payment link: the address now holds it, and the box shows it. */
+export function rememberLinkMemo(address: string, base: string, memo: string): void {
+  typedMemos.set(address, { base, memo });
+}
+
+/**
+ * What the last pasted payment link said besides its recipient. Kept outside the field: a paste can
+ * switch the destination chain, which mounts a new form, and the notes must still be there.
+ */
+let linkNotes: { address: string; notes: string[] } | null = null;
+
+export function keepLinkNotes(address: string, notes: string[]): void {
+  linkNotes = { address, notes };
+}
+
+export function forgetLinkNotes(): void {
+  linkNotes = null;
+}
+
+export function linkNotesFor(address: string): string[] {
+  return linkNotes?.address === address ? linkNotes.notes : [];
+}
 
 /**
  * "Add a memo (needed for exchanges)" under a Stellar address (f.html `#memoAdd` / `#memoBox`). A
@@ -512,6 +542,20 @@ export function StellarMemo({
     setMemoBase(base);
     setMemo(typed?.memo ?? "");
     setOpen(Boolean(typed));
+  }
+  // The field went back to the plain account from outside the box: the memo is not in it any more.
+  const [seen, setSeen] = useState(a);
+  if (a !== seen) {
+    setSeen(a);
+    if (memoLeftBehind(a, base, memo)) {
+      setMemo("");
+      setOpen(false);
+    }
+  }
+  // A memo set from outside (a pasted link) is shown, not left behind a closed box.
+  if (typed && typed.memo !== memo.trim()) {
+    setMemo(typed.memo);
+    setOpen(true);
   }
   const result = base ? applyMemo(base, memo) : null;
   const error = result && !result.ok ? result.error : null;
@@ -546,13 +590,13 @@ export function StellarMemo({
           requestAnimationFrame(() => field.current?.focus());
         }}
       >
-        Add a memo (needed for exchanges)
+        {t("memo.add")}
       </button>
     );
   }
   return (
     <div className="memo-box">
-      <label htmlFor={fieldId}>Memo (needed for exchanges)</label>
+      <label htmlFor={fieldId}>{t("memo.label")}</label>
       <div className={`well addr${error ? " bad" : ""}`}>
         <input
           ref={field}
@@ -561,7 +605,7 @@ export function StellarMemo({
           maxLength={28}
           autoComplete="off"
           spellCheck={false}
-          placeholder="From the exchange"
+          placeholder={t("memo.placeholder")}
           value={memo}
           disabled={disabled}
           aria-invalid={error ? true : undefined}
@@ -597,7 +641,7 @@ export function SolanaReceiveLine({
   return (
     <div aria-live="polite">
       {resolving || !recipient ? (
-        <p className="hint">Checking address…</p>
+        <p className="hint">{t("receiver.checking")}</p>
       ) : recipient.status === "exists" ? (
         <p className="ok-line">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -610,18 +654,15 @@ export function SolanaReceiveLine({
               strokeLinejoin="round"
             />
           </svg>
-          Can receive USDC
+          {t("receiver.canReceive")}
         </p>
       ) : recipient.status === "missing" ? (
-        <p className="hint">
-          This wallet has no USDC account yet. Circle opens one as part of delivery, and the fee
-          shown includes it.
-        </p>
+        <p className="hint">{t("receiver.noUsdcAccount")}</p>
       ) : (
         <p className="err">
-          We could not check this Solana address just now
-          {recipient.reason ? ` (${recipient.reason})` : ""}. Sending waits until it can be checked;
-          it tries again by itself.
+          {t("receiver.solanaUnchecked", undefined, {
+            reason: recipient.reason ? ` (${recipient.reason})` : "",
+          })}
         </p>
       )}
     </div>

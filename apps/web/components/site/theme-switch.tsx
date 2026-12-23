@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { t } from "../../lib/i18n";
 import { cn } from "../ui/cn";
 
 type Choice = "system" | "light" | "dark";
@@ -58,6 +59,13 @@ function useTheme() {
   return { choice, dark, pick };
 }
 
+/** The three choices and their messages, written whole so the unused-keys test can see them. */
+const CHOICES = [
+  ["system", "theme.system"],
+  ["light", "theme.light"],
+  ["dark", "theme.dark"],
+] as const;
+
 /** System, Light or Dark, as one quiet pill. */
 export function ThemeSwitch({ className }: { className?: string }) {
   const { choice, pick } = useTheme();
@@ -68,8 +76,8 @@ export function ThemeSwitch({ className }: { className?: string }) {
         className,
       )}
     >
-      <legend className="sr-only">Theme</legend>
-      {(["system", "light", "dark"] as const).map((c) => (
+      <legend className="sr-only">{t("theme.label")}</legend>
+      {CHOICES.map(([c, message]) => (
         <button
           key={c}
           type="button"
@@ -82,7 +90,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
               : "border-transparent text-ink2 hover:text-ink",
           )}
         >
-          {c}
+          {t(message)}
         </button>
       ))}
     </fieldset>
@@ -96,7 +104,7 @@ export function ThemeFlip({ className }: { className?: string }) {
     <button
       type="button"
       onClick={() => pick(dark ? "light" : "dark")}
-      aria-label={`Switch to ${dark ? "light" : "dark"} theme`}
+      aria-label={t(dark ? "theme.switchToLight" : "theme.switchToDark")}
       className={className}
     >
       <svg

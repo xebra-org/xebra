@@ -228,7 +228,7 @@ export async function ethCall(
  */
 export async function sendTransaction(
   provider: Eip1193Provider,
-  tx: { from: string; to: string; data: Hex; chainId?: number },
+  tx: { from: string; to: string; data: Hex; chainId?: number; value?: Hex },
 ): Promise<Hex> {
   const { chainId, ...rest } = tx;
   const sent = await request(provider, "eth_sendTransaction", [

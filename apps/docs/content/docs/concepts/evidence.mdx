@@ -126,3 +126,9 @@ With Xebra that is `GET /v1/quote` and `POST /v1/transfers`, or
   for Stellar USDC through 1Click. Allbridge Core supports Stellar but could not be reached when
   these numbers were taken.
 - **Fees move.** These are one 25-minute window of quotes, not an average.
+
+## The arrival contract
+
+A second contract is being built: USDC burned on another chain arrives on Stellar and is deposited into a vault in the same transaction, or the transfer is cancelled. See [Arrive and act](/docs/concepts/arrive-and-act).
+
+It is **on Stellar testnet only**. It is not deployed on mainnet and not audited, so there is no mainnet contract ID or transaction to list here yet. The testnet contract is `CDYMC2SRSPGUFITWC2GSQUG7YXYJDKX2NPCXRZPWUV7VJHTLUATKJMPS`, and every test transaction is in the [contract's README](https://github.com/xebra-org/xebra/tree/main/contracts/stellar-arrival#proof-on-testnet-21-december-2026) with the Arc burn it completes. Mainnet contracts that exist today are in [Mainnet transfers](/docs/concepts/mainnet-transfers).

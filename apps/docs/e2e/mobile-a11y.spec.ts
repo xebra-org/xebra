@@ -10,22 +10,18 @@ const PAGES = [
   { name: "guide", path: "/docs/guides/send-from-stellar" },
   { name: "api reference", path: "/docs/api/quotes/get-quote" },
   { name: "error", path: "/docs/errors/rate_limited" },
-  { name: "translated guide", path: "/es/docs/guides/claim-a-stuck-transfer" },
 ];
 
 // axe impact levels that fail the build. Moderate and minor findings are reported, not blocking.
 const BLOCKING = new Set(["serious", "critical"]);
 
-test("lists only translated pages under a language", async ({ request }) => {
+test("serves no translation until it has been reviewed", async ({ request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
-  const translated = [...sitemap.matchAll(/\/(?:es|pt)\/docs\/[^<]*/g)].map((m) => m[0]).sort();
-  expect(translated).toEqual([
-    "/es/docs/guides/claim-a-stuck-transfer",
-    "/es/docs/guides/my-transfer-is-stuck",
-    "/pt/docs/guides/claim-a-stuck-transfer",
-    "/pt/docs/guides/my-transfer-is-stuck",
-  ]);
-  expect((await request.get("/es/docs/api/routes/list-routes")).status()).toBe(404);
+  expect(sitemap).not.toMatch(/\/(?:es|pt)\/docs/);
+  for (const lang of ["es", "pt"]) {
+    const res = await request.get(`/${lang}/docs/guides/claim-a-stuck-transfer`);
+    expect(res.status()).toBe(404);
+  }
 });
 
 for (const { name, path } of PAGES) {

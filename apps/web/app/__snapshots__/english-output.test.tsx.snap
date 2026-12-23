@@ -1,0 +1,119 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`English output > error boundaries 1`] = `
+[
+  "Something went wrong",
+  "Something on this page broke. Any USDC you already burned is safe on chain.",
+  "Try again",
+  "Find my transfer",
+]
+`;
+
+exports[`English output > error boundaries 2`] = `
+[
+  "Something went wrong",
+  "Something on this page broke. Any USDC you already burned is safe on chain.",
+  "Try again",
+  "Find my transfer",
+]
+`;
+
+exports[`English output > not found 1`] = `
+[
+  "ERROR 404",
+  "Nothing lives at this address.",
+  "The link may be old or mistyped. Your funds are not affected by a missing page: a transfer you started is still on chain, and you can follow it from the claim page with its hash.",
+  "Open the bridge",
+  "Routes",
+  "Every chain pair we move USDC between.",
+  "Claim a transfer",
+  "Finish a transfer that has not arrived.",
+  "NEAR Intents",
+  "Send USDC into any NEAR Intents asset.",
+  "Docs",
+  "API, SDK and mainnet proof.",
+  "Stellar contract",
+]
+`;
+
+exports[`English output > wallet modal: none detected, listed, waiting, connected 1`] = `
+[
+  "Connect a wallet",
+  "✕",
+  "Stellar",
+  "EVM",
+  "Pays for the transfer and signs it. Required to send.",
+  "No Stellar wallet detected in this browser. Install one and reload this page.",
+  "Veil",
+  "Passkey wallet",
+  "Coming soon",
+  "aria-label: Connect a wallet",
+  "aria-label: Close",
+  "aria-label: Chain",
+]
+`;
+
+exports[`English output > wallet modal: none detected, listed, waiting, connected 2`] = `
+[
+  "Connect a wallet",
+  "✕",
+  "Stellar",
+  "EVM",
+  "Pays for the transfer and signs it. Required to send.",
+  "T",
+  "Test wallet",
+  "Detected",
+  "T",
+  "Test wallet",
+  "Not detected · try anyway",
+  "Get Test wallet",
+  "Veil",
+  "Passkey wallet",
+  "Coming soon",
+  "aria-label: Connect a wallet",
+  "aria-label: Close",
+  "aria-label: Chain",
+]
+`;
+
+exports[`English output > wallet modal: none detected, listed, waiting, connected 3`] = `
+[
+  "Connect a wallet",
+  "✕",
+  "Stellar",
+  "EVM",
+  "Pays for the transfer and signs it. Required to send.",
+  "T",
+  "Test wallet",
+  "Check your wallet…",
+  "Cancel",
+  "Veil",
+  "Passkey wallet",
+  "Coming soon",
+  "aria-label: Connect a wallet",
+  "aria-label: Close",
+  "aria-label: Chain",
+]
+`;
+
+exports[`English output > wallet modal: none detected, listed, waiting, connected 4`] = `
+[
+  "Connect a wallet",
+  "✕",
+  "Stellar",
+  "EVM",
+  "Pays for the transfer and signs it. Required to send.",
+  "Connected · Test wallet",
+  "GABCDE…KLMNOP",
+  "Disconnect",
+  "T",
+  "Test wallet",
+  "Detected",
+  "Veil",
+  "Passkey wallet",
+  "Coming soon",
+  "aria-label: Connect a wallet",
+  "aria-label: Close",
+  "aria-label: Chain",
+]
+`;

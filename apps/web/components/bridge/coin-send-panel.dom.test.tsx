@@ -1,0 +1,65 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CoinSendPanel } from "./coin-send-panel";
+
+const { quote } = vi.hoisted(() => ({ quote: vi.fn() }));
+
+vi.mock("@xebra/sdk", () => ({ createXebraClient: () => ({ quote }) }));
+vi.mock("../../lib/env", () => ({ env: {} }));
+vi.mock("../wallet/wallet-provider", () => ({
+  useWallets: () => ({
+    connections: {
+      stellar: { address: "GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ" },
+    },
+    stellarKit: null,
+    open: () => {},
+  }),
+}));
+
+afterEach(() => {
+  cleanup();
+  quote.mockReset();
+});
+
+async function review(network: { amount: string; token: string }) {
+  quote.mockResolvedValue({
+    amount: "5",
+    recipientGets: "4.99",
+    fees: { xebra: "0.01", total: "0.01", network },
+  });
+  render(
+    <CoinSendPanel
+      from="stellar"
+      to="ethereum"
+      coin="USDT0"
+      coins={["USDC", "USDT0"]}
+      onCoinChange={() => {}}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText("Their Ethereum address"), {
+    target: { value: "0x1111111111111111111111111111111111111111" },
+  });
+  await screen.findByText("4.99");
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+}
+
+/** The text of the review row with this label. */
+function row(label: string) {
+  return screen.getByText(label).parentElement?.textContent;
+}
+
+describe("CoinSendPanel review", () => {
+  it.each(["0.4212", "1.75"])("shows the quoted LayerZero fee of %s XLM", async (amount) => {
+    await review({ amount, token: "XLM" });
+
+    expect(row("LayerZero fee")).toBe(`LayerZero feeabout ${amount} XLM, in your wallet`);
+  });
+
+  it("keeps the LayerZero fee out of the coin total, so the rows add up", async () => {
+    await review({ amount: "0.4212", token: "XLM" });
+
+    expect(row("You pay")).toContain("5 USDT0");
+    expect(row("Xebra fee")).toContain("− 0.01 USDT0");
+    expect(screen.getByText(/^4\.99/)).toBeTruthy();
+  });
+});

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { isPublished } from "../lib/i18n";
 
 const guides = resolve(import.meta.dirname ?? __dirname, "../content/docs/guides");
 const read = (file: string) => readFileSync(resolve(guides, file), "utf-8");
@@ -50,5 +51,13 @@ describe.each(PAGES)("translations of %s", (name) => {
       const prose = translated.replace(/```[\s\S]*?```|`[^`]*`|\]\([^)]*\)/g, "");
       expect(prose).not.toMatch(BANNED[lang] as RegExp);
     });
+  });
+});
+
+describe("publishing", () => {
+  it("serves English only until a translation is listed", () => {
+    expect(isPublished("en")).toBe(true);
+    expect(isPublished("es")).toBe(false);
+    expect(isPublished("es", ["es"])).toBe(true);
   });
 });

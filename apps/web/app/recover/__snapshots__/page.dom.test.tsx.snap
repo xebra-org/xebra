@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`recover page in English > reads the same before a wallet is found 1`] = `
+[
+  "Recover a stranded transferFor a CCTP transfer burned to a wallet address instead of a token account. Paste a transaction produced by recover-stranded-mint.mjs, sign it with the wallet that owns the stranded address, and submit.WalletPhantom not detectedOpen this page inside Phantom's browser, or install the extension.Transaction (base64)Sign and submitThe recovery script has already signed for the fee and rent. Your wallet only adds the signature for the stranded address. If anything fails, no funds move — the rent is refunded when the temporary account is closed in the final step.",
+  "Paste the base64 printed by the recovery script",
+]
+`;

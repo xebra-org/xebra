@@ -21,6 +21,7 @@ import {
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { takeCarriedAddress } from "../../lib/address-family";
+import { friendlyAmountError } from "../../lib/amount-error";
 import {
   type BridgeChainConfig,
   type BridgeQuote,
@@ -110,6 +111,7 @@ import {
   TheyGet,
   today,
 } from "./send-ui";
+import { useDebouncedAmountError } from "./use-debounced-error";
 import { useSuiRecipient } from "./use-sui-name";
 import { VeilSource } from "./veil-source";
 
@@ -653,8 +655,8 @@ export function StellarBridgeForm({
     try {
       const parsed = parseUsdc(amountInput);
       return parsed <= 0n ? "Enter an amount greater than zero." : null;
-    } catch (err) {
-      return formatError(err);
+    } catch {
+      return friendlyAmountError(amountInput, 7);
     }
   }, [amountInput]);
 
@@ -840,6 +842,7 @@ export function StellarBridgeForm({
 
   const amountProblem =
     amountError ?? (sendsWithVeil ? veilAmountProblem(amount) : null) ?? routeMinimumProblem;
+  const amountShown = useDebouncedAmountError(amountInput, amountProblem, amount === null);
 
   // Quote is debounced: every keystroke would otherwise be a Soroban simulation.
   useEffect(() => {
@@ -2055,7 +2058,8 @@ export function StellarBridgeForm({
                 setAmountInput(v);
                 setSubmitError(null);
               }}
-              error={amountProblem}
+              error={amountShown.shown}
+              onBlur={amountShown.onBlur}
               balance={
                 maxInput !== null
                   ? { text: maxInput, onMax: () => setAmountInput(maxInput) }

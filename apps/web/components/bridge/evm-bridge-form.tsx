@@ -16,6 +16,7 @@ import {
   evmSendsToStellar,
   evmSendsToSui,
   explorerTxUrl,
+  feeRuleFor,
   flatFeeFor,
   formatUsdc6,
   parseUsdc6,
@@ -28,6 +29,7 @@ import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bytesToHex } from "viem";
 import { takeCarriedAddress } from "../../lib/address-family";
+import { friendlyAmountError } from "../../lib/amount-error";
 import { type DeliveryView, getDelivery, getRouteHealth } from "../../lib/circle-status";
 import { env } from "../../lib/env";
 import {
@@ -68,6 +70,7 @@ import {
   AmountField,
   CoinLogo,
   DonePass,
+  LeaveLine,
   MovingScreen,
   ReviewScreen,
   SendBody,
@@ -76,6 +79,7 @@ import {
   today,
 } from "./send-ui";
 import { type Speed, SpeedPicker } from "./speed-picker";
+import { useDebouncedAmountError } from "./use-debounced-error";
 
 /**
  * Moving USDC between Arc and another EVM chain, or from Arc to Solana, by calling Circle's
@@ -279,8 +283,8 @@ export function EvmBridgeForm({
     if (amountInput.trim() === "") return null;
     try {
       return parseUsdc6(amountInput) <= 0n ? "Enter an amount greater than zero." : null;
-    } catch (err) {
-      return formatError(err);
+    } catch {
+      return friendlyAmountError(amountInput, 6);
     }
   }, [amountInput]);
 
@@ -410,6 +414,7 @@ export function EvmBridgeForm({
   const minimumProblem =
     plan && !plan.ok && (plan.kind === "minimum" || plan.kind === "maximum") ? plan.reason : null;
   const amountProblem = amountError ?? minimumProblem;
+  const amountShown = useDebouncedAmountError(amountInput, amountProblem, amount === null);
   const quoteError =
     plan && !plan.ok && plan.kind === "cap"
       ? plan.reason
@@ -654,7 +659,12 @@ export function EvmBridgeForm({
         via: wrapperAddress ? { address: wrapperAddress, maxWrapperFee: priced.fee } : null,
         xebraFee:
           !wrapperAddress && priced.xebraFee > 0n && env.feeAddresses.evm
-            ? { address: env.feeAddresses.evm, amount: priced.xebraFee }
+            ? {
+                address: env.feeAddresses.evm,
+                amount: priced.xebraFee,
+                // The rule `flatFeeFor` priced it with, named in the fee's tag.
+                rule: feeRuleFor({ to: destination.cctpDomainId }).id,
+              }
             : null,
         onStep: (s) => setStep(EVM_STEP_LABEL[s](source.name)),
         // An approval can take minutes on a busy chain; the fee is asked for again after it.
@@ -998,6 +1008,11 @@ export function EvmBridgeForm({
               </a>
               <CopyButton value={txHash} label="transaction hash" />
             </p>
+            {/* Circle's Forwarding Service mints on these routes; nothing here takes part in it. */}
+            <LeaveLine>
+              Safe to close this tab: Circle delivers it without this page. To check on it later,
+              look up the transaction above on the claim page.
+            </LeaveLine>
             {shownDelivery &&
               (shownDelivery.status === "unknown" ||
                 shownDelivery.state === "failed" ||
@@ -1110,7 +1125,8 @@ export function EvmBridgeForm({
                 setAmountInput(v);
                 setSubmitError(null);
               }}
-              error={amountProblem}
+              error={amountShown.shown}
+              onBlur={amountShown.onBlur}
               balance={
                 balance !== null
                   ? {
