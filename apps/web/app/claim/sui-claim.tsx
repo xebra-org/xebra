@@ -167,9 +167,7 @@ export function SuiClaim({
           >
             {busy ?? t("claim.sui.relayButton")}
           </button>
-          <p className="-mt-2 text-center text-xs text-bone/35">
-            {t("claim.sui.relayNote")}
-          </p>
+          <p className="-mt-2 text-center text-xs text-bone/35">{t("claim.sui.relayNote")}</p>
         </>
       )}
 

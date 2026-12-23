@@ -120,9 +120,7 @@ export function mapAttestationResponse(status: number, body: unknown): Attestati
     return {
       kind: "input-error",
       message:
-        typeof message === "string" && message.length > 0
-          ? message
-          : t("claim.notUnderstood"),
+        typeof message === "string" && message.length > 0 ? message : t("claim.notUnderstood"),
     };
   }
   if (status === 502 || status === 503) {

@@ -229,10 +229,7 @@ export function EvmClaim({
 
   return (
     <>
-      <Notice
-        tone="signal"
-        title={t("claim.evm.ready.title", undefined, { chain: target.name })}
-      >
+      <Notice tone="signal" title={t("claim.evm.ready.title", undefined, { chain: target.name })}>
         {t("claim.evm.ready.body", undefined, { chain: target.name, cost: target.claimCost })}
       </Notice>
 

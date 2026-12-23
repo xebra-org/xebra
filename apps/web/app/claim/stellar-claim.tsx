@@ -110,9 +110,7 @@ export function StellarClaim({ sourceDomain, tx }: { sourceDomain: number; tx: s
             </button>
           )}
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-bone/35">
-          {t("claim.stellar.payerNote")}
-        </p>
+        <p className="mt-2 text-xs leading-relaxed text-bone/35">{t("claim.stellar.payerNote")}</p>
       </section>
 
       <button

@@ -59,9 +59,7 @@ function ClaimIntro() {
         <h1 className="text-2xl font-semibold tracking-tight text-bone [text-wrap:balance]">
           {t("claim.title")}
         </h1>
-        <p className="mt-3 text-[0.8125rem] leading-relaxed text-bone/50">
-          {t("claim.intro")}
-        </p>
+        <p className="mt-3 text-[0.8125rem] leading-relaxed text-bone/50">{t("claim.intro")}</p>
       </header>
     </main>
   );
