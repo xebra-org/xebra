@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { HUB_TEMPLATES, SEO_LOCALES, renderLocalizedRoute } from "./i18n";
+import { HUBS } from "./hub-list";
+import {
+  HUB_TEMPLATES,
+  SEO_LOCALES,
+  renderLocalizedHub,
+  renderLocalizedRoute,
+} from "./i18n";
 import type { RouteInfo } from "./routes";
 
 const SAMPLE_ROUTE: RouteInfo = {
@@ -25,6 +31,19 @@ describe("localized route and hub templates", () => {
     expect(renderLocalizedRoute(SAMPLE_ROUTE, "pt-BR").path).toBe(
       "/pt-BR/bridge/stellar-to-solana",
     );
+    expect(renderLocalizedRoute(SAMPLE_ROUTE, "fr").path).toBe("/fr/bridge/stellar-to-solana");
+  });
+
+  it("renders a hub page with localized route links in each supported locale", () => {
+    const fromStellar = HUBS.find((h) => h.path === "/usdc-from-stellar")!;
+    for (const locale of SEO_LOCALES) {
+      const hub = renderLocalizedHub(fromStellar, [SAMPLE_ROUTE], locale);
+      expect(hub.title).toContain("Stellar");
+      expect(hub.markdown).toContain("Stellar → Solana");
+      expect(hub.markdown).toContain(
+        locale === "en" ? "/bridge/stellar-to-solana" : `/${locale}/bridge/stellar-to-solana`,
+      );
+    }
   });
 
   it("leaves no section empty, and says a claim-only route does not arrive by itself", () => {

@@ -1,8 +1,9 @@
-import { ENDPOINT_NAMES, type RouteInfo } from "./routes";
+import type { Hub } from "./hub-list";
+import { ENDPOINT_NAMES, type RouteInfo, isIndexedRoute } from "./routes";
 
-export type SeoLocale = "en" | "es" | "pt-BR";
+export type SeoLocale = "en" | "es" | "pt-BR" | "fr";
 
-export const SEO_LOCALES: readonly SeoLocale[] = ["en", "es", "pt-BR"] as const;
+export const SEO_LOCALES: readonly SeoLocale[] = ["en", "es", "pt-BR", "fr"] as const;
 
 export interface RouteTemplateStrings {
   title: (from: string, to: string) => string;
@@ -107,6 +108,33 @@ export const ROUTE_TEMPLATES: Record<SeoLocale, RouteTemplateStrings> = {
     stuckClaimed: (to) =>
       `Ela não chega sozinha. Depois que a Circle a atesta, conclua na rede ${to} com o hash da transação.`,
   },
+  fr: {
+    title: (from, to) => `Transférer de l'USDC de ${from} vers ${to}`,
+    description: (from, to) =>
+      `Envoyez de l'USDC natif de ${from} vers ${to} avec Xebra via CCTP de Circle. Sans jeton enveloppé et sans conservation.`,
+    intro: (from, to) =>
+      `Envoyez de l'USDC de ${from} vers ${to} avec Xebra. Circle brûle l'USDC sur ${from} et émet le même montant d'USDC natif sur ${to}.`,
+    atAGlance: "En bref",
+    howToSend: "Comment envoyer",
+    ifStuck: "Si le transfert n'arrive pas",
+    claimLink: "réclamer",
+    glance: (from, to) => [
+      `Origine\u00A0: ${from}`,
+      `Destination\u00A0: ${to}`,
+      "Devise\u00A0: USDC natif, via CCTP de Circle",
+    ],
+    steps: (from, to) => [
+      `Connectez votre portefeuille ${from}.`,
+      `Saisissez le montant et l'adresse ${to} du destinataire.`,
+      "Vérifiez les frais et le montant reçu, puis signez.",
+    ],
+    stuck: (to) =>
+      `Le transfert n'est pas perdu. Une fois attesté par Circle, n'importe qui peut le finaliser sur ${to} avec le hash de la transaction.`,
+    stuckStellar:
+      "Le transfert n'est pas perdu. Vérifiez que le compte Stellar destinataire a ajouté l'USDC, puis n'importe qui peut le finaliser avec le hash de la transaction.",
+    stuckClaimed: (to) =>
+      `Il n'arrive pas automatiquement. Une fois attesté par Circle, finalisez-le sur ${to} avec le hash de la transaction.`,
+  },
 };
 
 export const HUB_TEMPLATES: Record<SeoLocale, HubTemplateStrings> = {
@@ -129,6 +157,13 @@ export const HUB_TEMPLATES: Record<SeoLocale, HubTemplateStrings> = {
       `Todas as rotas ativas da Xebra para enviar USDC nativo de e para ${chain}.`,
     heading: (chain) => `Rotas de USDC para ${chain}`,
     routesLabel: "Rotas disponíveis",
+  },
+  fr: {
+    title: (chain) => `Transférer de l'USDC depuis et vers ${chain}`,
+    description: (chain) =>
+      `Toutes les routes actives de Xebra pour envoyer de l'USDC natif depuis et vers ${chain}.`,
+    heading: (chain) => `Routes USDC pour ${chain}`,
+    routesLabel: "Routes disponibles",
   },
 };
 
@@ -176,3 +211,32 @@ export function renderLocalizedRoute(
     markdown: `${markdown}\n`,
   };
 }
+
+/** Renders a hub page's localized title, description, and Markdown from the locale template. */
+export function renderLocalizedHub(
+  hub: Hub,
+  routes: readonly RouteInfo[],
+  locale: SeoLocale,
+): { path: string; title: string; description: string; markdown: string } {
+  const t = HUB_TEMPLATES[locale];
+  const chain = ENDPOINT_NAMES[hub.chain];
+  const matching = routes.filter((r) => r[hub.end] === hub.chain);
+  const links = matching.map(
+    (r) =>
+      `- [${ENDPOINT_NAMES[r.from]} → ${ENDPOINT_NAMES[r.to]}](${localePath(`/bridge/${r.slug}`, locale)})`,
+  );
+  const title = t.title(chain);
+  const markdown = [
+    `# ${t.heading(chain)}`,
+    t.description(chain),
+    `## ${t.routesLabel}`,
+    links.join("\n"),
+  ].join("\n\n");
+  return {
+    path: localePath(hub.path, locale),
+    title,
+    description: t.description(chain),
+    markdown: `${markdown}\n`,
+  };
+}
+
