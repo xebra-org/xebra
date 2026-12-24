@@ -265,10 +265,10 @@ export const ru = {
   "transfers.lookup.unreadable": "Сейчас не удалось прочитать реестр. ",
   "transfers.lookup.claim": "Проверьте или завершите на /claim",
   "transfers.unreadable": "Сейчас не удалось прочитать реестр. Попробуйте через несколько минут.",
-  "transfers.stat.transfers": "Переводов",
+  "transfers.stat.transfers": "Переводы",
   "transfers.stat.moved": "USDC переведено",
-  "transfers.stat.chains": "Сетей",
-  "transfers.stat.routes": "Маршрутов",
+  "transfers.stat.chains": "Сети",
+  "transfers.stat.routes": "Маршруты",
   "transfers.empty":
     "Переводов пока нет в записи. Перевод появится здесь при следующем обновлении, это может занять несколько часов.",
   "transfers.counted.listedOne":
@@ -490,11 +490,11 @@ export const ru = {
   "receive.noTrustline":
     "Этот адрес Stellar пока не может получать {token}. Попросите получателя сначала добавить {token} в кошелёк.",
   "receive.askXlm":
-    "Привет! Активируй свой кошелёк Stellar (ему нужно немного XLM), чтобы я мог отправить тебе деньги через Xebra.",
+    "Привет! Активируй свой кошелёк Stellar (ему нужно немного XLM), и я отправлю тебе деньги через Xebra.",
   "receive.askActivateAdd":
-    "Привет! Активируй свой кошелёк Stellar (ему нужно немного XLM) и добавь {token}, чтобы я мог отправить тебе деньги через Xebra.",
+    "Привет! Активируй свой кошелёк Stellar (ему нужно немного XLM) и добавь {token}, и я отправлю тебе деньги через Xebra.",
   "receive.askAdd":
-    "Привет! Добавь {token} в свой кошелёк Stellar, чтобы я мог отправить тебе деньги через Xebra.",
+    "Привет! Добавь {token} в свой кошелёк Stellar, и я отправлю тебе деньги через Xebra.",
   "stellarFinish.stillWaiting": "Перевод всё ещё ждёт завершения в Stellar.",
   "stellarFinish.step": "Завершите его, когда будете готовы.",
   "stellarFinish.title": "Не удалось завершить в Stellar",
@@ -590,7 +590,7 @@ export const ru = {
   "claim.wouldFail": "{chain} сообщает, что этот выпуск не пройдёт: {reason}",
   "claim.confirmWallet": "Подтвердите в кошельке…",
   "claim.waitingFor": "Ждём {chain}…",
-  "claim.reverted": "транзакция {hash} была отменена в сети",
+  "claim.reverted": "транзакция {hash} не выполнилась в сети",
   "claim.askingResign": "Просим Circle подписать снова…",
   "claim.reattestRefused": "Circle не приняла запрос: {reason}.",
   "claim.viewExplorer": "Открыть в обозревателе {chain}",
@@ -795,7 +795,7 @@ export const ru = {
   "evmForm.shortArc":
     "В этом кошельке {balance} USDC в {chain}, из них можно отправить {spendable}, если оставить на комиссию сети. Для этого перевода нужно {needed}.",
   "evmForm.notSent": "Не отправлено",
-  "evmForm.revertedTitle": "{chain} отменила перевод",
+  "evmForm.revertedTitle": "{chain}: перевод не выполнен",
   "evmForm.reverted":
     "Транзакция попала в блок и не выполнилась, поэтому ничего не сожжено и ваши USDC не покидали кошелёк. Комиссия сети за неё потрачена.",
   "evmForm.startAgain": "Начать заново",
@@ -871,7 +871,7 @@ export const ru = {
   "form.upTo": "До {max} USDC за перевод.",
   "form.limit": "Лимит: {max} USDC за перевод.",
   "form.amountFormat": "Введите сумму в USDC, не более 6 знаков после точки.",
-  "form.badAddress": "Это неверный адрес.",
+  "form.badAddress": "Это не похоже на адрес.",
   "form.theirSolanaWallet": "Кошелёк Solana получателя",
   "form.noneIntoStellar": "Нет при отправке в Stellar",
   "form.xebraFinishes": "Xebra завершит его за получателя",

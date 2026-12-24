@@ -395,7 +395,7 @@ export const ptBR = {
   "userError.onchain.body":
     "A rede conferiu a transferência e a recusou antes que algo fosse movido.",
   "userError.onchain.step": "Espere um minuto e envie de novo.",
-  "userError.network.title": "Perdemos a conexão antes de a confirmação",
+  "userError.network.title": "Perdemos a conexão antes da confirmação",
   "userError.network.body":
     "Não recebemos resposta da rede, então ainda não sabemos se a transferência saiu.",
   "userError.timeout.title": "Não conseguimos confirmar a transferência a tempo",
@@ -435,7 +435,7 @@ export const ptBR = {
     "Peça ao destinatário que adicione {coin} à carteira dele, ou que crie a conta.",
   "userError.oft.badRecipient.title": "Esse endereço não funciona aqui",
   "userError.oft.badRecipient.body":
-    "O endereço não é um que {to} possa pagar. Nada saiu da sua carteira.",
+    "Esse endereço não pode receber na {to}. Nada saiu da sua carteira.",
   "userError.oft.badRecipient.step":
     "Confira o endereço, ou peça ao destinatário que o copie de novo.",
   "userError.oft.noRoute.title": "{coin} não pode ir para {to}",
