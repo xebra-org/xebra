@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Notice } from "../../components/ui/notice";
 import { browserConnection } from "../../lib/claim";
+import { t } from "../../lib/i18n";
+import { rich } from "../../lib/i18n/rich";
 import { waitForSignature } from "../../lib/solana-confirm";
 import { type ClassifiedError, classifyWalletError } from "../../lib/wallet-error";
 
@@ -99,20 +101,19 @@ export default function RecoverPage() {
   return (
     <main id="content" className="mx-auto flex w-full max-w-lg flex-col gap-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-bone">
-          Recover a stranded transfer
-        </h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-bone">{t("recover.title")}</h1>
         <p className="mt-2 text-[0.8125rem] leading-relaxed text-bone/50">
-          For a CCTP transfer burned to a wallet address instead of a token account. Paste a
-          transaction produced by{" "}
-          <code className="font-mono text-xs">recover-stranded-mint.mjs</code>, sign it with the
-          wallet that owns the stranded address, and submit.
+          {rich("recover.lede", {
+            script: <code className="font-mono text-xs">recover-stranded-mint.mjs</code>,
+          })}
         </p>
       </header>
 
       <section className="rounded-tray bg-bone/[0.03] px-4 py-4">
         <div className="flex items-center justify-between gap-4">
-          <span className="text-xs font-medium uppercase tracking-wider text-bone/40">Wallet</span>
+          <span className="text-xs font-medium uppercase tracking-wider text-bone/40">
+            {t("recover.wallet")}
+          </span>
           {wallet ? (
             <span className="break-all font-mono text-xs text-signal">{wallet}</span>
           ) : (
@@ -122,15 +123,11 @@ export default function RecoverPage() {
               disabled={!provider}
               className="rounded-lg px-3 py-1.5 text-sm font-medium text-bone ring-1 ring-inset ring-bone/20 transition-colors hover:bg-bone/5 disabled:opacity-40"
             >
-              {provider ? "Connect Phantom" : "Phantom not detected"}
+              {provider ? t("recover.connect") : t("recover.noPhantom")}
             </button>
           )}
         </div>
-        {!provider && (
-          <p className="mt-2 text-xs text-bone/40">
-            Open this page inside Phantom&apos;s browser, or install the extension.
-          </p>
-        )}
+        {!provider && <p className="mt-2 text-xs text-bone/40">{t("recover.openInPhantom")}</p>}
       </section>
 
       <div>
@@ -138,7 +135,7 @@ export default function RecoverPage() {
           htmlFor="payload"
           className="mb-2 block text-xs font-medium uppercase tracking-wider text-bone/40"
         >
-          Transaction (base64)
+          {t("recover.payloadLabel")}
         </label>
         <textarea
           id="payload"
@@ -146,18 +143,18 @@ export default function RecoverPage() {
           spellCheck={false}
           value={payload}
           onChange={(e) => setPayload(e.target.value)}
-          placeholder="Paste the base64 printed by the recovery script"
+          placeholder={t("recover.payloadPlaceholder")}
           className="w-full rounded-tray bg-obsidian-sunken px-3 py-3 font-mono text-xs text-bone/80 ring-1 ring-inset ring-bone/10 placeholder:font-sans placeholder:text-bone/25 focus:ring-bone/30"
         />
       </div>
 
       {error &&
         (error.kind === "declined" || error.kind === "popup" ? (
-          <Notice tone="info" title="Wallet request cancelled">
+          <Notice tone="info" title={t("recover.cancelled")}>
             {error.message}
           </Notice>
         ) : (
-          <Notice tone="alarm" title="That did not go through">
+          <Notice tone="alarm" title={t("recover.failed")}>
             <p className="text-[0.8125rem] text-bone/80">{error.message}</p>
             {error.raw && error.raw !== error.message && (
               <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-[0.75rem] leading-relaxed text-bone/50">
@@ -168,7 +165,7 @@ export default function RecoverPage() {
         ))}
 
       {signature ? (
-        <Notice tone="signal" title="Submitted">
+        <Notice tone="signal" title={t("recover.submitted")}>
           <p className="break-all font-mono text-[0.75rem] text-bone/60">{signature}</p>
           <a
             href={`https://solscan.io/tx/${signature}`}
@@ -176,7 +173,7 @@ export default function RecoverPage() {
             rel="noreferrer"
             className="mt-2 inline-block text-[0.8125rem] text-signal underline underline-offset-2"
           >
-            View on Solscan
+            {t("recover.viewSolscan")}
           </a>
         </Notice>
       ) : (
@@ -187,18 +184,14 @@ export default function RecoverPage() {
           className="w-full rounded-tray bg-bone px-4 py-3 font-semibold text-obsidian transition-all duration-200 hover:bg-bone/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-bone/10 disabled:text-bone/30"
         >
           {step === "signing"
-            ? "Confirm in your wallet…"
+            ? t("recover.confirm")
             : step === "confirming"
-              ? "Waiting for the network…"
-              : "Sign and submit"}
+              ? t("recover.waiting")
+              : t("recover.submit")}
         </button>
       )}
 
-      <p className="text-xs leading-relaxed text-bone/35">
-        The recovery script has already signed for the fee and rent. Your wallet only adds the
-        signature for the stranded address. If anything fails, no funds move — the rent is refunded
-        when the temporary account is closed in the final step.
-      </p>
+      <p className="text-xs leading-relaxed text-ink2">{t("recover.note")}</p>
     </main>
   );
 }

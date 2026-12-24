@@ -1,0 +1,621 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`English output of the send card: parts > amount, address, they get, pay button 1`] = `
+[
+  "You send",
+  "Balance ",
+  "42.50",
+  " ·",
+  "Max",
+  "USDC",
+  "Receiver",
+  "K",
+  "Kofi",
+  "Edit",
+  "Saved receivers",
+  "Close",
+  "K",
+  "Name for GAAZI4…CWN7",
+  "Stellar ",
+  "GAAZI4…CWN7",
+  "Remove",
+  "Kept on this device only.",
+  "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
+  "GAAZ",
+  "I4TC",
+  "R3TY",
+  "5OJH",
+  "CTJC",
+  "2A4Q",
+  "SY6C",
+  "JWJH",
+  "5IAJ",
+  "TGKI",
+  "N2ER",
+  "7LBN",
+  "VKOC",
+  "CWN7",
+  "Add a memo (needed for exchanges)",
+  "They get about",
+  "…",
+  "USDC",
+  "Next",
+  "Nothing is paid yet. Xebra never holds your money.",
+  "placeholder: 0.00",
+  "aria-label: Saved receivers, kept on this device",
+  "title: GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
+  "aria-label: Edit saved receivers",
+  "placeholder: Add a name",
+  "title: GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
+  "aria-label: Remove Kofi",
+]
+`;
+
+exports[`English output of the send card: parts > done pass 1`] = `
+[
+  "It arrived",
+  "Boarding pass",
+  "GAAZ…CWN7",
+  "Base",
+  "From",
+  "Stellar",
+  "To",
+  "They got",
+  "9.98 USDC",
+  "Arrived",
+  "You paid",
+  "—",
+  "Fees",
+  "—",
+  "Date",
+  "4 Dec",
+  "To",
+  "Copy",
+  "GAAZ",
+  "I4TC",
+  "R3TY",
+  "5OJH",
+  "CTJC",
+  "2A4Q",
+  "SY6C",
+  "JWJH",
+  "5IAJ",
+  "TGKI",
+  "N2ER",
+  "7LBN",
+  "VKOC",
+  "CWN7",
+  "Send again",
+  "Share",
+  "Share sends a short message and a link that shows the amount and the receiver's address.",
+  "Save receiver",
+  "Save this receiver",
+  "Close",
+  "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
+  "Name",
+  "Save",
+  "Saved on this device only.",
+  "aria-label: Copy address",
+  "aria-label: Share: sends a short message and a link that shows the amount and the receiver's address",
+  "placeholder: Their name",
+]
+`;
+
+exports[`English output of the send card: parts > done pass 2`] = `
+[
+  "Kofi got it",
+  "Boarding pass",
+  "Kofi · GAAZ…CWN7",
+  "Base",
+  "From",
+  "Stellar",
+  "To",
+  "Kofi got",
+  "9.98 USDC",
+  "Arrived",
+  "You paid",
+  "—",
+  "Fees",
+  "—",
+  "Date",
+  "4 Dec",
+  "To",
+  "Copy",
+  "GAAZ",
+  "I4TC",
+  "R3TY",
+  "5OJH",
+  "CTJC",
+  "2A4Q",
+  "SY6C",
+  "JWJH",
+  "5IAJ",
+  "TGKI",
+  "N2ER",
+  "7LBN",
+  "VKOC",
+  "CWN7",
+  "Send again",
+  "Share",
+  "Share sends a short message and a link that shows the amount and the receiver's address.",
+  "Saved as Kofi",
+  "Save this receiver",
+  "Close",
+  "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
+  "Name",
+  "Save",
+  "Saved on this device only.",
+  "aria-label: Copy address",
+  "aria-label: Share: sends a short message and a link that shows the amount and the receiver's address",
+  "placeholder: Their name",
+]
+`;
+
+exports[`English output of the send card: parts > done pass 3`] = `
+[
+  "Kofi got it",
+  "Boarding pass",
+  "Kofi · GAAZ…CWN7",
+  "Base",
+  "From",
+  "Stellar",
+  "To",
+  "Kofi get about",
+  "1 USDC",
+  "Arrived",
+  "You paid",
+  "—",
+  "Fees",
+  "—",
+  "Date",
+  "4 Dec",
+  "To",
+  "Copy",
+  "GAAZ",
+  "I4TC",
+  "R3TY",
+  "5OJH",
+  "CTJC",
+  "2A4Q",
+  "SY6C",
+  "JWJH",
+  "5IAJ",
+  "TGKI",
+  "N2ER",
+  "7LBN",
+  "VKOC",
+  "CWN7",
+  "Send again",
+  "Share",
+  "Share sends a short message and a link that shows the amount and the receiver's address.",
+  "Saved as Kofi",
+  "Save this receiver",
+  "Close",
+  "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
+  "Name",
+  "Save",
+  "Saved on this device only.",
+  "aria-label: Copy address",
+  "aria-label: Share: sends a short message and a link that shows the amount and the receiver's address",
+  "placeholder: Their name",
+]
+`;
+
+exports[`English output of the send card: parts > done pass 4`] = `
+[
+  "It arrived",
+  "Boarding pass",
+  "Base",
+  "From",
+  "Not recorded",
+  "To",
+  "They got",
+  "9.98 USDC",
+  "Arrived",
+  "You paid",
+  "—",
+  "Fees",
+  "—",
+  "Date",
+  "4 Dec",
+  "Send again",
+  "Share",
+  "Share sends a short message and a link that shows the amount and the receiver's address.",
+  "aria-label: Share: sends a short message and a link that shows the amount and the receiver's address",
+]
+`;
+
+exports[`English output of the send card: parts > on the way 1`] = `
+[
+  "On the way",
+  "You approve",
+  "It leaves",
+  "Being checked",
+  "They get it",
+  "now",
+  "If it gets stuck",
+  "wait",
+  "aria-label: Progress",
+]
+`;
+
+exports[`English output of the send card: parts > review: new, saved, sent before 1`] = `
+[
+  "Back",
+  "Review",
+  "To · new address",
+  "GAAZ…CWN7",
+  "Copy",
+  "GAAZ",
+  "I4TC",
+  "R3TY",
+  "5OJH",
+  "CTJC",
+  "2A4Q",
+  "SY6C",
+  "JWJH",
+  "5IAJ",
+  "TGKI",
+  "N2ER",
+  "7LBN",
+  "VKOC",
+  "CWN7",
+  "You have not sent here before. Check it with them.",
+  "From ",
+  "Base",
+  "to ",
+  "Stellar",
+  "They get about",
+  "9.98 USDC",
+  "Pay",
+  "You cannot undo this after paying.",
+  "What we checked",
+  "Address is valid.",
+  "You have not sent to this address before.",
+  "aria-label: Copy address",
+]
+`;
+
+exports[`English output of the send card: parts > review: new, saved, sent before 2`] = `
+[
+  "Back",
+  "Review",
+  "K",
+  "To",
+  "Kofi",
+  "Copy",
+  "GAAZ",
+  "I4TC",
+  "R3TY",
+  "5OJH",
+  "CTJC",
+  "2A4Q",
+  "SY6C",
+  "JWJH",
+  "5IAJ",
+  "TGKI",
+  "N2ER",
+  "7LBN",
+  "VKOC",
+  "CWN7",
+  "From ",
+  "Base",
+  "to ",
+  "Stellar",
+  "They get about",
+  "…",
+  "Pay",
+  "You cannot undo this after paying.",
+  "What we checked",
+  "Address is valid.",
+  "aria-label: Copy address",
+]
+`;
+
+exports[`English output of the send card: parts > review: new, saved, sent before 3`] = `
+[
+  "Back",
+  "Review",
+  "To · sent before",
+  "GAAZ…CWN7",
+  "Copy",
+  "GAAZ",
+  "I4TC",
+  "R3TY",
+  "5OJH",
+  "CTJC",
+  "2A4Q",
+  "SY6C",
+  "JWJH",
+  "5IAJ",
+  "TGKI",
+  "N2ER",
+  "7LBN",
+  "VKOC",
+  "CWN7",
+  "From ",
+  "Base",
+  "to ",
+  "Stellar",
+  "They get about",
+  "9.98 USDC",
+  "Pay",
+  "You cannot undo this after paying.",
+  "What we checked",
+  "Address is valid.",
+  "aria-label: Copy address",
+]
+`;
+
+exports[`English output of the send card: parts > share words and camera errors 1`] = `
+[
+  "Share sends a short message and a link that shows the amount and the receiver's address.",
+  "Share: sends a short message and a link that shows the amount and the receiver's address",
+  {
+    "name": "Share: sends a short message and a link that shows the amount and the receiver's address",
+    "text": "Share",
+  },
+  {
+    "name": undefined,
+    "text": "Copied",
+  },
+  {
+    "name": undefined,
+    "text": "Could not share",
+  },
+  "Camera access was blocked. Allow camera permission in your browser settings to scan a QR code.",
+  "No camera was found on this device.",
+  "The camera is already in use by another app. Close it and try again.",
+  "Could not open the camera. You can still paste the address instead.",
+]
+`;
+
+exports[`English output of the send card: receiver > Stellar receive check 1`] = `
+[
+  "Checking address…",
+]
+`;
+
+exports[`English output of the send card: receiver > Stellar receive check 2`] = `
+[
+  "We could not check this address just now. It is checked again before anything is sent.",
+]
+`;
+
+exports[`English output of the send card: receiver > Stellar receive check 3`] = `
+[
+  "m",
+  "Copy a message for them",
+]
+`;
+
+exports[`English output of the send card: receiver > memo and Solana check 1`] = `
+[
+  "Add a memo (needed for exchanges)",
+]
+`;
+
+exports[`English output of the send card: receiver > memo and Solana check 2`] = `
+[
+  "Memo (needed for exchanges)",
+  "placeholder: From the exchange",
+]
+`;
+
+exports[`English output of the send card: receiver > memo and Solana check 3`] = `
+[
+  "Checking address…",
+]
+`;
+
+exports[`English output of the send card: receiver > memo and Solana check 4`] = `
+[
+  "Can receive USDC",
+]
+`;
+
+exports[`English output of the send card: receiver > memo and Solana check 5`] = `
+[
+  "This wallet has no USDC account yet. Circle opens one as part of delivery, and the fee shown includes it.",
+]
+`;
+
+exports[`English output of the send card: receiver > memo and Solana check 6`] = `
+[
+  "We could not check this Solana address just now (timeout). Sending waits until it can be checked; it tries again by itself.",
+]
+`;
+
+exports[`English output of the send card: receiver > memo and Solana check 7`] = `
+[
+  "We could not check this Solana address just now. Sending waits until it can be checked; it tries again by itself.",
+]
+`;
+
+exports[`English output of the send card: receiver > saved names and the edit sheet 1`] = `
+[
+  "K",
+  "Kofi",
+  "Edit",
+  "Saved receivers",
+  "Close",
+  "K",
+  "Name for GAAZI4…CWN7",
+  "Stellar ",
+  "GAAZI4…CWN7",
+  "Remove",
+  "Kept on this device only.",
+  "aria-label: Saved receivers, kept on this device",
+  "title: GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
+  "aria-label: Edit saved receivers",
+  "placeholder: Add a name",
+  "title: GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
+  "aria-label: Remove Kofi",
+]
+`;
+
+exports[`English output of the send card: receiver > saved names and the edit sheet 2`] = `
+[
+  "Saved receivers",
+  "Close",
+  "No saved receivers on this device.",
+  "Removed Kofi.",
+  "Undo",
+  "Kept on this device only.",
+  "aria-label: Saved receivers, kept on this device",
+]
+`;
+
+exports[`English output of the send card: receiver > switching chain, new address, save receiver 1`] = `
+[
+  "Switch to Solana",
+  "Pick the chain",
+  "New address.",
+  " You have not sent here before. Check it with them: a send cannot be undone.",
+]
+`;
+
+exports[`English output of the send card: receiver > switching chain, new address, save receiver 2`] = `
+[
+  "Save receiver",
+  "Save this receiver",
+  "Close",
+  "0x1111111111111111111111111111111111111111",
+  "Name",
+  "Save",
+  "Saved on this device only.",
+  "placeholder: Their name",
+]
+`;
+
+exports[`English output of the send card: receiver > switching chain, new address, save receiver 3`] = `
+[
+  "Saved as Ama",
+  "Saved",
+  "Close",
+  "Ama is saved",
+  "Next time, tap Ama above the address.",
+  "Done",
+]
+`;
+
+exports[`English output of the send card: route and recent > recent transfers: no wallet, none yet, some 1`] = `
+[
+  "Recent transfers",
+  "Connect your wallet to see your transfers.",
+  "Connect wallet",
+]
+`;
+
+exports[`English output of the send card: route and recent > recent transfers: no wallet, none yet, some 2`] = `
+[
+  "Recent transfers",
+  "No transfers yet. What you send shows up here.",
+]
+`;
+
+exports[`English output of the send card: route and recent > recent transfers: no wallet, none yet, some 3`] = `
+[
+  "Recent transfers",
+  "5 USDC",
+  " ",
+  "to GAAZ…CWN7",
+  "Base to Stellar",
+  " ",
+  "· 3 min ago",
+  "On the way",
+  "5 USDC",
+  " ",
+  "to GAAZ…CWN7",
+  "Base to Stellar",
+  " ",
+  "· 3 min ago",
+  "Arrived",
+  "5 USDC",
+  " ",
+  "to GAAZ…CWN7",
+  "Base to Stellar",
+  " ",
+  "· 3 min ago",
+  "On the way",
+  "5 USDC",
+  " ",
+  "to GAAZ…CWN7",
+  "Base to Stellar",
+  " ",
+  "· 3 min ago",
+  "Arrived",
+]
+`;
+
+exports[`English output of the send card: route and recent > tiles and network list 1`] = `
+[
+  "From",
+  "Base",
+  "To",
+  "Stellar",
+  "Send to",
+  "Close",
+  "No network with that name.",
+  "aria-label: Send to",
+  "aria-label: Search networks",
+  "placeholder: Search networks",
+]
+`;
+
+exports[`English output of the send card: route and recent > tiles and network list 2`] = `
+[
+  "From",
+  "Base",
+  "To",
+  "Stellar",
+  "Send from",
+  "Close",
+  "Your money",
+  "Base",
+  "12.00 USDC",
+  "Popular",
+  "Stellar",
+  "Swaps with To",
+  "aria-label: Send from",
+  "aria-label: Search networks",
+  "placeholder: Search networks",
+  "aria-label: Your money",
+  "aria-label: Popular",
+]
+`;
+
+exports[`English output of the send card: route and recent > tiles and network list 3`] = `
+[
+  "From",
+  "Base",
+  "To",
+  "Stellar",
+  "Send to",
+  "Close",
+  "Popular",
+  "Stellar",
+  "Base",
+  "Swaps with From",
+  "Solana",
+  "aria-label: Send to",
+  "aria-label: Search networks",
+  "placeholder: Search networks",
+  "aria-label: Popular",
+]
+`;
+
+exports[`English output of the send card: route and recent > tiles and network list 4`] = `
+[
+  "From",
+  "Base",
+  "To",
+  "Stellar",
+  "Send to",
+  "Close",
+  "No network with that name.",
+  "aria-label: Send to",
+  "aria-label: Search networks",
+  "placeholder: Search networks",
+]
+`;

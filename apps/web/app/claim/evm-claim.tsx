@@ -13,6 +13,7 @@ import {
   waitForClaim,
 } from "../../lib/evm-claim";
 import { reportError } from "../../lib/format-error";
+import { t } from "../../lib/i18n";
 import type { ClassifiedError } from "../../lib/wallet-error";
 import { classifyClaimError } from "./claim-error";
 
@@ -20,23 +21,21 @@ import { classifyClaimError } from "./claim-error";
 function ClaimErrorNotice({ error }: { error: ClassifiedError }) {
   if (error.kind === "declined" || error.kind === "popup") {
     return (
-      <Notice tone="info" title="Wallet request cancelled">
-        You cancelled. Your USDC is still waiting to be claimed; try again any time.
+      <Notice tone="info" title={t("recover.cancelled")}>
+        {t("claim.cancelled.body")}
       </Notice>
     );
   }
   if (error.maybeSent) {
     return (
-      <Notice tone="alarm" title="Could not confirm claim">
+      <Notice tone="alarm" title={t("claim.maybeSent.title")}>
         <p>{error.message}</p>
-        <p className="mt-2 text-bone/35">
-          Your claim may have gone out. Check your wallet or explorer before trying again.
-        </p>
+        <p className="mt-2 text-bone/35">{t("claim.maybeSent.bodyExplorer")}</p>
       </Notice>
     );
   }
   return (
-    <Notice tone="alarm" title="That did not go through">
+    <Notice tone="alarm" title={t("recover.failed")}>
       <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-[0.75rem] leading-relaxed text-bone/60">
         {error.message}
       </pre>
@@ -96,10 +95,10 @@ export function EvmClaim({
     try {
       // First, always. Circle's transmitter has the same address on every chain, so every question
       // below would be answered, wrongly, by whichever chain the wallet happened to be on.
-      setBusy(`Switching to ${target.name}…`);
+      setBusy(t("claim.switching", undefined, { chain: target.name }));
       await ensureClaimNetwork(provider, target);
 
-      setBusy("Checking the transfer…");
+      setBusy(t("claim.checking"));
       // The likeliest reason to be here with a valid attestation is that Circle's forwarding
       // service already delivered it. Say so, instead of letting the wallet warn that a transaction "will fail".
       if (await isAlreadyMinted(provider, target, message)) {
@@ -112,18 +111,22 @@ export function EvmClaim({
         return;
       }
       if (!check.ok) {
-        throw new Error(`${target.name} says this mint would fail: ${check.reason}`);
+        throw new Error(
+          t("claim.wouldFail", undefined, { chain: target.name, reason: check.reason }),
+        );
       }
 
-      setBusy("Confirm in your wallet…");
+      setBusy(t("claim.confirmWallet"));
       handedToWallet = true;
       const sentHash = await sendClaim(provider, target, wallet, message, attestation);
       setSent(sentHash);
 
-      setBusy(`Waiting for ${target.name}…`);
+      setBusy(t("claim.waitingFor", undefined, { chain: target.name }));
       try {
         const outcome = await waitForClaim(provider, sentHash);
-        if (outcome !== "success") throw new Error(`the transaction ${sentHash} reverted on chain`);
+        if (outcome !== "success") {
+          throw new Error(t("claim.reverted", undefined, { hash: sentHash }));
+        }
         setHash(sentHash);
       } catch (waitErr) {
         const message = waitErr instanceof Error ? waitErr.message : String(waitErr);
@@ -145,11 +148,11 @@ export function EvmClaim({
   async function refresh() {
     if (!eventNonce) return;
     setError(null);
-    setBusy("Asking Circle to sign again…");
+    setBusy(t("claim.askingResign"));
     const result = await requestReattest(eventNonce);
     setBusy(null);
     if (!result.ok) {
-      const message = `Circle did not accept the request: ${result.reason}.`;
+      const message = t("claim.reattestRefused", undefined, { reason: result.reason });
       setError({ kind: "unknown", message, maybeSent: false, raw: result.reason });
       return;
     }
@@ -159,16 +162,15 @@ export function EvmClaim({
 
   if (alreadyMinted) {
     return (
-      <Notice tone="signal" title="Already minted">
-        Circle has already delivered this transfer — most likely its forwarding service got there
-        first. Nothing is owed and there is nothing to claim.
+      <Notice tone="signal" title={t("claim.alreadyMinted.title")}>
+        {t("claim.alreadyMinted.body")}
       </Notice>
     );
   }
 
   if (hash) {
     return (
-      <Notice tone="signal" title="Minted">
+      <Notice tone="signal" title={t("claim.minted")}>
         <p className="break-all font-mono text-[0.75rem] text-bone/60">{hash}</p>
         <a
           href={`${target.explorerUrl}/tx/${hash}`}
@@ -176,7 +178,7 @@ export function EvmClaim({
           rel="noreferrer"
           className="mt-2 inline-block text-[0.8125rem] text-signal underline underline-offset-2"
         >
-          View on the {target.name} explorer
+          {t("claim.viewExplorer", undefined, { chain: target.name })}
         </a>
       </Notice>
     );
@@ -184,7 +186,7 @@ export function EvmClaim({
 
   if (confirming && sent) {
     return (
-      <Notice tone="info" title="Your claim was sent and is still confirming">
+      <Notice tone="info" title={t("claim.confirming.title")}>
         <p className="break-all font-mono text-[0.75rem] text-bone/60">{sent}</p>
         <a
           href={`${target.explorerUrl}/tx/${sent}`}
@@ -192,7 +194,7 @@ export function EvmClaim({
           rel="noreferrer"
           className="mt-2 inline-block text-[0.8125rem] text-bone/70 underline underline-offset-2 hover:text-bone"
         >
-          View on the {target.name} explorer
+          {t("claim.viewExplorer", undefined, { chain: target.name })}
         </a>
       </Notice>
     );
@@ -201,16 +203,9 @@ export function EvmClaim({
   if (expired) {
     return (
       <>
-        <Notice tone="info" title="This attestation has run out">
-          This was a Fast transfer, and Circle&rsquo;s signature on one is good for about a day.
-          Nothing is lost: the USDC is still burned and still owed. Circle signs it again on
-          request, and the new signature can be claimed here in the usual way.
-          {refreshed && (
-            <p className="mt-2 text-bone/60">
-              Circle has been asked. A fresh attestation usually takes a minute or two; look the
-              transaction up again when it has.
-            </p>
-          )}
+        <Notice tone="info" title={t("claim.expired.title")}>
+          {t("claim.expired.body")}
+          {refreshed && <p className="mt-2 text-bone/60">{t("claim.expired.asked")}</p>}
         </Notice>
         {!refreshed &&
           (eventNonce ? (
@@ -220,12 +215,11 @@ export function EvmClaim({
               disabled={Boolean(busy)}
               className="w-full rounded-tray bg-bone px-4 py-3 font-semibold text-obsidian transition-all duration-200 ease-haptic hover:bg-bone/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-bone/10 disabled:text-bone/30"
             >
-              {busy ?? "Ask Circle for a fresh attestation"}
+              {busy ?? t("claim.askFresh")}
             </button>
           ) : (
-            <Notice tone="alarm" title="Cannot ask from here">
-              Circle did not report the identifier a fresh attestation is requested by. Look the
-              transaction up again in a moment.
+            <Notice tone="alarm" title={t("claim.cannotAsk.title")}>
+              {t("claim.cannotAsk.body")}
             </Notice>
           ))}
         {error && <ClaimErrorNotice error={error} />}
@@ -235,15 +229,14 @@ export function EvmClaim({
 
   return (
     <>
-      <Notice tone="signal" title={`Attested and claimable on ${target.name}`}>
-        The funds are waiting. Submitting the mint costs you gas on {target.name}:{" "}
-        {target.claimCost}. This is the cost Circle&rsquo;s delivery fee normally covers.
+      <Notice tone="signal" title={t("claim.evm.ready.title", undefined, { chain: target.name })}>
+        {t("claim.evm.ready.body", undefined, { chain: target.name, cost: target.claimCost })}
       </Notice>
 
       <section className="rounded-tray bg-bone/[0.03] px-4 py-4">
         <div className="flex items-center justify-between gap-4">
           <span className="text-xs font-medium uppercase tracking-wider text-bone/40">
-            Paying wallet
+            {t("claim.payingWallet")}
           </span>
           {wallet ? (
             <span className="break-all font-mono text-xs text-signal">{wallet}</span>
@@ -253,14 +246,15 @@ export function EvmClaim({
               onClick={() => open(["evm"])}
               className="rounded-lg px-3 py-1.5 text-sm font-medium text-bone ring-1 ring-inset ring-bone/20 transition-colors duration-200 hover:bg-bone/5 disabled:opacity-40"
             >
-              Connect wallet
+              {t("claim.connectWallet")}
             </button>
           )}
         </div>
         <p className="mt-2 text-xs leading-relaxed text-bone/35">
-          This wallet pays the gas and needs a little {target.nativeCurrency.symbol} on{" "}
-          {target.name} for it. The USDC goes to whoever the burn named, which may be someone else
-          entirely — that is how a stuck transfer can be rescued by a third party.
+          {t("claim.evm.payerNote", undefined, {
+            symbol: target.nativeCurrency.symbol,
+            chain: target.name,
+          })}
         </p>
       </section>
 
@@ -270,7 +264,7 @@ export function EvmClaim({
         disabled={!wallet || Boolean(busy)}
         className="w-full rounded-tray bg-bone px-4 py-3 font-semibold text-obsidian transition-all duration-200 ease-haptic hover:bg-bone/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-bone/10 disabled:text-bone/30"
       >
-        {busy ?? "Claim it"}
+        {busy ?? t("claim.claimIt")}
       </button>
 
       {error && <ClaimErrorNotice error={error} />}

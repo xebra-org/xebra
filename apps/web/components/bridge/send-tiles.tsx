@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { formatUsdcDisplay } from "../../lib/format-locale";
+import { t } from "../../lib/i18n";
 import { type Ends, type RouteMap, chainGroups, choose, pickable } from "../../lib/route-map";
 import { usePageVisible } from "../../lib/use-page-visible";
 import { CHAIN_NAMES, type Chain, ChainGlyph } from "./chain-glyph";
@@ -193,7 +195,7 @@ export function SendTiles({
   const tile = (which: "from" | "to") => (
     <div className="min-w-0">
       <p id={`${which}-label`} className="mb-1.5 text-sm font-medium leading-5 text-ink2">
-        {which === "from" ? "From" : "To"}
+        {t(which === "from" ? "route.from" : "route.to")}
       </p>
       <button
         type="button"
@@ -237,7 +239,7 @@ export function SendTiles({
       <dialog
         ref={dialog}
         className={`net-list${pop ? " pop" : ""}`}
-        aria-label={side === "from" ? "Send from" : "Send to"}
+        aria-label={t(side === "from" ? "route.sendFrom" : "route.sendTo")}
         tabIndex={-1}
         onKeyDown={onKey}
         onPointerDown={(e) => {
@@ -248,13 +250,15 @@ export function SendTiles({
         }}
       >
         <div className="net-head flex items-center justify-between px-2 pb-3">
-          <h2 className="text-lg font-semibold">{side === "from" ? "Send from" : "Send to"}</h2>
+          <h2 className="text-lg font-semibold">
+            {t(side === "from" ? "route.sendFrom" : "route.sendTo")}
+          </h2>
           <button
             type="button"
             onClick={close}
             className="min-h-10 rounded-full border border-line bg-field px-4 text-sm font-medium hover:bg-line"
           >
-            Close
+            {t("send.close")}
           </button>
         </div>
         <div className="mx-1 flex flex-none items-center gap-2.5 rounded-[1.125rem] border border-line bg-field px-3.5 focus-within:border-accent">
@@ -275,8 +279,8 @@ export function SendTiles({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search networks"
-            aria-label="Search networks"
+            placeholder={t("route.search")}
+            aria-label={t("route.search")}
             autoComplete="off"
             spellCheck={false}
             enterKeyHint="go"
@@ -286,7 +290,7 @@ export function SendTiles({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-[calc(10px+env(safe-area-inset-bottom))]">
           {groups.length === 0 ? (
             <output className="block px-2.5 py-6 text-center text-sm text-ink2">
-              No network with that name.
+              {t("route.noMatch")}
             </output>
           ) : (
             groups.map((g) => (
@@ -310,17 +314,15 @@ export function SendTiles({
                             {nameOf(k)}
                             {swaps && (
                               <small className="block text-xs font-medium text-ink2">
-                                Swaps with {side === "from" ? "To" : "From"}
+                                {t(side === "from" ? "route.swapsWithTo" : "route.swapsWithFrom")}
                               </small>
                             )}
                           </span>
                           {g.title === "Your money" && balances?.[k] !== undefined && (
                             <span className="tabular whitespace-nowrap text-sm text-ink2">
-                              {balances[k]?.toLocaleString("en-US", {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}{" "}
-                              USDC
+                              {t("send.usdcAmount", undefined, {
+                                amount: formatUsdcDisplay(balances[k]),
+                              })}
                             </span>
                           )}
                           <span className="w-4 flex-none text-accent">{here && <Tick />}</span>

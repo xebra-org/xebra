@@ -3,6 +3,7 @@ import {
   type ClaimBuild,
   ClaimBuildSchema,
   type ClaimRequest,
+  type Coin,
   type Health,
   HealthSchema,
   type Problem,
@@ -176,6 +177,16 @@ export interface XebraCallOptions {
    * @defaultValue the client's `timeoutMs`
    */
   timeoutMs?: number;
+}
+
+/** What `getTransfer` and `waitForDelivery` take: the call options, and the coin sent. */
+export interface TransferCallOptions extends XebraCallOptions {
+  /**
+   * The coin the transfer sent, for one that went over LayerZero (USDT0, PYUSD or USDe): its hash
+   * is looked up on LayerZero Scan, not as a Circle burn. Leave it out for USDC.
+   * @defaultValue "USDC"
+   */
+  coin?: Coin;
 }
 
 /** `getTransfer` took a bare signal before it took options; it still takes either. */
@@ -362,13 +373,16 @@ export function createXebraClient(opts: XebraClientOptions = {}) {
     chain: ChainId,
     tx: string,
     /** Options, or only a signal, which is what this argument used to be. */
-    o?: XebraCallOptions | AbortSignal,
-  ): Promise<TransferStatus> =>
-    call(
-      `/v1/transfers/${encodeURIComponent(chain)}/${encodeURIComponent(tx)}`,
+    o?: TransferCallOptions | AbortSignal,
+  ): Promise<TransferStatus> => {
+    const opts = isAbortSignal(o) ? { signal: o } : o;
+    const coin = opts?.coin && opts.coin !== "USDC" ? `?coin=${encodeURIComponent(opts.coin)}` : "";
+    return call(
+      `/v1/transfers/${encodeURIComponent(chain)}/${encodeURIComponent(tx)}${coin}`,
       TransferStatusSchema,
-      passed(isAbortSignal(o) ? { signal: o } : o),
+      passed(opts),
     );
+  };
 
   return {
     /** Every route Xebra sends on right now. */
@@ -381,7 +395,7 @@ export function createXebraClient(opts: XebraClientOptions = {}) {
     quote: async (q: QuoteRequest, o?: XebraCallOptions): Promise<Quote> => {
       checkInput(QuoteRequestSchema, q);
       return call(
-        `/v1/quote?${query({ from: q.from, to: q.to, amount: q.amount, speed: q.speed, recipient: q.recipient, product: q.product })}`,
+        `/v1/quote?${query({ from: q.from, to: q.to, amount: q.amount, speed: q.speed, recipient: q.recipient, sender: q.sender, product: q.product, coin: q.coin })}`,
         QuoteSchema,
         passed(o),
       );
@@ -412,7 +426,7 @@ export function createXebraClient(opts: XebraClientOptions = {}) {
     async waitForDelivery(
       chain: ChainId,
       tx: string,
-      o: { intervalMs?: number; timeoutMs?: number; signal?: AbortSignal } = {},
+      o: { intervalMs?: number; timeoutMs?: number; signal?: AbortSignal; coin?: Coin } = {},
     ): Promise<TransferStatus> {
       const interval = o.intervalMs ?? 5_000;
       const deadline = Date.now() + (o.timeoutMs ?? 30 * 60_000);
@@ -424,7 +438,10 @@ export function createXebraClient(opts: XebraClientOptions = {}) {
         // How long to leave it before the next poll: the interval, unless the API asked for longer.
         let wait = interval;
         try {
-          const status = await getTransfer(chain, tx, o.signal);
+          const status = await getTransfer(chain, tx, {
+            ...(o.signal ? { signal: o.signal } : {}),
+            ...(o.coin ? { coin: o.coin } : {}),
+          });
           lastStatus = status;
           lastFailure = undefined;
           if (SETTLED.has(status.state)) return status;

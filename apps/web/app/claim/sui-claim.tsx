@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Notice } from "../../components/ui/notice";
 import { useWallets } from "../../components/wallet/wallet-provider";
 import { reportError } from "../../lib/format-error";
+import { t } from "../../lib/i18n";
+import { rich } from "../../lib/i18n/rich";
 import { relayToSui, suiRelayAvailable } from "../../lib/stellar-sui-relay";
 import { signAndExecuteSui } from "../../lib/wallets/sui";
 
@@ -67,7 +69,7 @@ export function SuiClaim({
   async function relay() {
     if (!stellarTx) return;
     setError(null);
-    setBusy("Xebra is finishing it on Sui…");
+    setBusy(t("claim.sui.relaying"));
     try {
       const r = await relayToSui(stellarTx);
       if (r.status === "known" && r.state === "delivered") {
@@ -77,11 +79,11 @@ export function SuiClaim({
         setRelayOffered(false);
         setError(
           r.reason
-            ? `${r.reason} You can still finish it with your own Sui wallet below.`
-            : "Xebra could not finish this one. You can still finish it with your own Sui wallet below.",
+            ? t("claim.sui.relayFailedReason", undefined, { reason: r.reason })
+            : t("claim.sui.relayFailed"),
         );
       } else {
-        setError("Xebra could not reach Sui just now. Try again in a moment.");
+        setError(t("claim.sui.unreachable"));
       }
     } finally {
       setBusy(null);
@@ -92,7 +94,7 @@ export function SuiClaim({
     if (!signer || !account) return;
     setError(null);
     try {
-      setBusy("Checking the transfer…");
+      setBusy(t("claim.checking"));
       const res = await fetch("/api/sui-mint/build", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -104,14 +106,16 @@ export function SuiClaim({
         return;
       }
       if (body.status !== "ready" || !body.transaction) {
-        throw new Error(body.error ?? `the server answered ${res.status}`);
+        throw new Error(
+          body.error ?? t("claim.serverAnswered", undefined, { status: String(res.status) }),
+        );
       }
       // The recipient Circle signed for, read again by the server. Never sign a mint that says
       // anything different from what this page showed.
       if (body.recipient !== target.recipient) {
-        throw new Error("the transfer's recipient does not match what this page showed");
+        throw new Error(t("claim.recipientMismatch"));
       }
-      setBusy("Confirm in your wallet…");
+      setBusy(t("claim.confirmWallet"));
       setDigest(await signAndExecuteSui(signer.wallet, account, body.transaction));
     } catch (err) {
       setError(reportError("claim failed", err));
@@ -122,15 +126,15 @@ export function SuiClaim({
 
   if (alreadyMinted) {
     return (
-      <Notice tone="signal" title="Already minted">
-        This transfer is already on Sui. Nothing is owed and there is nothing to claim.
+      <Notice tone="signal" title={t("claim.alreadyMinted.title")}>
+        {t("claim.sui.already")}
       </Notice>
     );
   }
 
   if (digest) {
     return (
-      <Notice tone="signal" title="Minted">
+      <Notice tone="signal" title={t("claim.minted")}>
         <p className="break-all font-mono text-[0.75rem] text-bone/60">{digest}</p>
         <a
           href={`https://suiscan.xyz/mainnet/tx/${digest}`}
@@ -138,7 +142,7 @@ export function SuiClaim({
           rel="noreferrer"
           className="mt-2 inline-block text-[0.8125rem] text-signal underline underline-offset-2"
         >
-          View on Suiscan
+          {t("claim.viewSuiscan")}
         </a>
       </Notice>
     );
@@ -146,11 +150,11 @@ export function SuiClaim({
 
   return (
     <>
-      <Notice tone="signal" title="Ready to claim on Sui">
-        {target.receivedUsdc} USDC is waiting for{" "}
-        <span className="break-all font-mono text-[0.75rem]">{target.recipient}</span>. Circle does
-        not deliver to Sui by itself, so one Sui transaction finishes it. It costs a little SUI for
-        gas, usually under 0.01 SUI.
+      <Notice tone="signal" title={t("claim.sui.ready.title")}>
+        {rich("claim.sui.ready.body", {
+          amount: target.receivedUsdc,
+          recipient: <span className="break-all font-mono text-[0.75rem]">{target.recipient}</span>,
+        })}
       </Notice>
 
       {relayOffered && (
@@ -161,18 +165,16 @@ export function SuiClaim({
             disabled={Boolean(busy)}
             className="w-full rounded-tray bg-bone px-4 py-3 font-semibold text-obsidian transition-all duration-200 ease-haptic hover:bg-bone/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-bone/10 disabled:text-bone/30"
           >
-            {busy ?? "Let Xebra finish it and pay the gas"}
+            {busy ?? t("claim.sui.relayButton")}
           </button>
-          <p className="-mt-2 text-center text-xs text-bone/35">
-            Free, nothing to sign. Or claim it with your own Sui wallet:
-          </p>
+          <p className="-mt-2 text-center text-xs text-bone/35">{t("claim.sui.relayNote")}</p>
         </>
       )}
 
       <section className="rounded-tray bg-bone/[0.03] px-4 py-4">
         <div className="flex items-center justify-between gap-4">
           <span className="text-xs font-medium uppercase tracking-wider text-bone/40">
-            Paying wallet
+            {t("claim.payingWallet")}
           </span>
           {account ? (
             <span className="break-all font-mono text-xs text-signal">{account.address}</span>
@@ -182,14 +184,11 @@ export function SuiClaim({
               onClick={() => open(["sui"])}
               className="rounded-lg px-3 py-1.5 text-sm font-medium text-bone ring-1 ring-inset ring-bone/20 transition-colors duration-200 hover:bg-bone/5 disabled:opacity-40"
             >
-              Connect Sui wallet
+              {t("claim.connectSui")}
             </button>
           )}
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-bone/35">
-          This wallet pays the gas. The USDC goes to the address above, whichever wallet signs, so
-          anyone can finish a transfer for someone else.
-        </p>
+        <p className="mt-2 text-xs leading-relaxed text-bone/35">{t("claim.sui.payerNote")}</p>
       </section>
 
       <button
@@ -202,11 +201,11 @@ export function SuiClaim({
             : "w-full rounded-tray bg-bone px-4 py-3 font-semibold text-obsidian transition-all duration-200 ease-haptic hover:bg-bone/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-bone/10 disabled:text-bone/30"
         }
       >
-        {relayOffered ? "Claim with my Sui wallet" : (busy ?? "Claim on Sui")}
+        {relayOffered ? t("claim.sui.claimWithMine") : (busy ?? t("claim.sui.claim"))}
       </button>
 
       {error && (
-        <Notice tone="alarm" title="That did not go through">
+        <Notice tone="alarm" title={t("recover.failed")}>
           <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-[0.75rem] leading-relaxed text-bone/60">
             {error}
           </pre>

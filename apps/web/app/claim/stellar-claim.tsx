@@ -6,6 +6,7 @@ import { Notice } from "../../components/ui/notice";
 import { useWallets } from "../../components/wallet/wallet-provider";
 import { env } from "../../lib/env";
 import { reportError } from "../../lib/format-error";
+import { t } from "../../lib/i18n";
 import { claimOnStellar } from "../../lib/sui-stellar/claim-client";
 import type { UserError } from "../../lib/user-error";
 import { stellarClaimRoute } from "./claim-kind";
@@ -32,9 +33,8 @@ export function StellarClaim({ sourceDomain, tx }: { sourceDomain: number; tx: s
 
   if (!route) {
     return (
-      <Notice tone="alarm" title="This page cannot finish this one on Stellar">
-        Circle signed this transfer to Stellar, but it was sent from a network this page does not
-        finish Stellar transfers for. The transfer is still waiting and nothing is lost.
+      <Notice tone="alarm" title={t("claim.stellar.noRoute.title")}>
+        {t("claim.stellar.noRoute.body")}
       </Notice>
     );
   }
@@ -63,9 +63,8 @@ export function StellarClaim({ sourceDomain, tx }: { sourceDomain: number; tx: s
 
   if (done && "already" in done) {
     return (
-      <Notice tone="signal" title="Already finished">
-        This transfer is already in its Stellar account. Nothing is owed and there is nothing to
-        finish.
+      <Notice tone="signal" title={t("claim.stellar.already.title")}>
+        {t("claim.stellar.already.body")}
       </Notice>
     );
   }
@@ -73,8 +72,8 @@ export function StellarClaim({ sourceDomain, tx }: { sourceDomain: number; tx: s
   if (done) {
     const network = env.stellarNetworkPassphrase.includes("Test SDF") ? "testnet" : "public";
     return (
-      <Notice tone="signal" title="Finished on Stellar">
-        <p>The USDC is in the recipient&rsquo;s Stellar account.</p>
+      <Notice tone="signal" title={t("claim.stellar.finished.title")}>
+        <p>{t("claim.stellar.finished.body")}</p>
         <p className="mt-2 break-all font-mono text-[0.75rem] text-bone/60">{done.hash}</p>
         <a
           href={`https://stellar.expert/explorer/${network}/tx/${done.hash}`}
@@ -82,7 +81,7 @@ export function StellarClaim({ sourceDomain, tx }: { sourceDomain: number; tx: s
           rel="noreferrer"
           className="mt-2 inline-block text-[0.8125rem] text-signal underline underline-offset-2"
         >
-          View on stellar.expert
+          {t("claim.viewStellarExpert")}
         </a>
       </Notice>
     );
@@ -90,16 +89,14 @@ export function StellarClaim({ sourceDomain, tx }: { sourceDomain: number; tx: s
 
   return (
     <>
-      <Notice tone="signal" title="Ready to finish on Stellar">
-        Circle has signed this transfer to Stellar. One Stellar transaction finishes it. You pay
-        Stellar&rsquo;s small network fee in XLM, usually a few hundredths of an XLM, and nothing
-        else. The USDC goes to the Stellar account the transfer named, whoever signs.
+      <Notice tone="signal" title={t("claim.stellar.ready.title")}>
+        {t("claim.stellar.ready.body")}
       </Notice>
 
       <section className="rounded-tray bg-bone/[0.03] px-4 py-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <span className="text-xs font-medium uppercase tracking-wider text-bone/40">
-            Paying wallet
+            {t("claim.payingWallet")}
           </span>
           {connection ? (
             <span className="break-all font-mono text-xs text-signal">{connection.address}</span>
@@ -109,14 +106,11 @@ export function StellarClaim({ sourceDomain, tx }: { sourceDomain: number; tx: s
               onClick={() => open(["stellar"])}
               className="inline-flex min-h-10 items-center rounded-full border border-line bg-field px-4 text-sm font-semibold transition-colors duration-400 ease-haptic hover:bg-line active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
             >
-              Connect a Stellar wallet
+              {t("claim.connectStellar")}
             </button>
           )}
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-bone/35">
-          This wallet pays the XLM fee. It needs a little XLM. Anyone can finish a transfer for
-          someone else this way.
-        </p>
+        <p className="mt-2 text-xs leading-relaxed text-bone/35">{t("claim.stellar.payerNote")}</p>
       </section>
 
       <button
@@ -127,10 +121,10 @@ export function StellarClaim({ sourceDomain, tx }: { sourceDomain: number; tx: s
         className="w-full rounded-tray bg-bone px-4 py-3 font-semibold text-obsidian transition-all duration-200 ease-haptic hover:bg-bone/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-bone/10 disabled:text-bone/30"
       >
         {busy
-          ? "Confirm in your wallet, then wait for Stellar…"
+          ? t("claim.stellar.busy")
           : connection
-            ? "Finish on Stellar"
-            : "Connect a Stellar wallet to finish"}
+            ? t("claim.stellar.finish")
+            : t("claim.stellar.connectToFinish")}
       </button>
 
       {error && <ErrorNotice error={error} />}

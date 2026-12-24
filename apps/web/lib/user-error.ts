@@ -1,22 +1,30 @@
+import type { OftErrorCode } from "@xebra/sdk/core";
 import { formatError } from "./format-error";
+import { t } from "./i18n";
 import { type ClassifiedError, classifyWalletError } from "./wallet-error";
 
 /**
  * What a person sees when something they started does not finish.
  *
+ * Tone and wording rules (shared with UI copy and translations in `docs/i18n/glossary.md`).
  * Every failure on the site is written the same way, following NN/g's error-message guidelines and
  * the GOV.UK design system:
  *
  * 1. `title`: what happened, in a few plain words. Never "Error" or "Something went wrong" alone.
  * 2. `body`: one or two sentences on why, in the person's terms. No codes, no JSON, no stack.
- * 3. `steps`: what to do now, as instructions ("Open Freighter and unlock it."), in order.
+ * 3. `steps`: what to do now, as direct imperative instructions ("Open Freighter and unlock it."),
+ *    in order.
  * 4. `funds`: where their money is. This is the question everyone has after a failed transfer,
  *    so it is always answered, and never more confidently than we know.
  * 5. `detail`: the raw text, kept out of sight behind "Technical details" with a copy button, so
  *    support can read it without anyone opening a browser console.
  *
- * Words we do not use: "invalid", "illegal", "oops", "sorry", "please", "console", "error code".
- * A cancel in the wallet is the person's choice, not a failure, so it is shown calmly (`info`).
+ * Tone rules:
+ * - Use the canonical terms from `docs/i18n/glossary.md` (`USDC`, `send`, `receiver`, `wallet`,
+ *   `network`, `fee`, `claim`); never drift to "digital dollar".
+ * - Words we do not use: "invalid", "illegal", "oops", "sorry", "please", "console", "error code"
+ *   (or their equivalents in any target language — see `docs/i18n/glossary.md`).
+ * - A cancel in the wallet is the person's choice, not a failure, so it is shown calmly (`info`).
  */
 export interface UserError {
   tone: "info" | "alarm";
@@ -47,9 +55,9 @@ export interface ErrorContext {
 
 /** Where to ask for help. Shown with the copyable details on failures we cannot explain. */
 export const SUPPORT_URL = "https://x.com/xebra_exchange";
-export const SUPPORT_LABEL = "message us on X";
+export const SUPPORT_LABEL = t("userError.supportLabel");
 
-const ASK_FOR_HELP = "If it keeps happening, copy the technical details below and message us.";
+const ASK_FOR_HELP = t("userError.askForHelp");
 
 /** The wallet could not be reached at all: missing, locked, or not allowed on this site. */
 const NOT_CONNECTED = [
@@ -82,17 +90,17 @@ const BRIDGE_REFUSALS = [
  * a Soroban diagnostic log or a library's `TypeError` does not.
  */
 export function isReadable(text: string): boolean {
-  const t = text.trim();
-  if (t.length === 0 || t.length > 220) return false;
-  if (t.includes("\n")) return false;
-  if (/[{}[\]]/.test(t)) return false;
-  if (/\b(TypeError|ReferenceError|SyntaxError|undefined|null|NaN)\b/.test(t)) return false;
-  if (/\bError\(|HostError|at \S+ \(|0x[0-9a-f]{24,}/i.test(t)) return false;
+  const trimmed = text.trim();
+  if (trimmed.length === 0 || trimmed.length > 220) return false;
+  if (trimmed.includes("\n")) return false;
+  if (/[{}[\]]/.test(trimmed)) return false;
+  if (/\b(TypeError|ReferenceError|SyntaxError|undefined|null|NaN)\b/.test(trimmed)) return false;
+  if (/\bError\(|HostError|at \S+ \(|0x[0-9a-f]{24,}/i.test(trimmed)) return false;
   return true;
 }
 
 function walletName(ctx: ErrorContext): string {
-  return ctx.wallet?.trim() || "your wallet";
+  return ctx.wallet?.trim() || t("userError.yourWallet");
 }
 
 /** Capitalises the first letter, for a wallet name that starts a title ("your wallet" → "Your wallet"). */
@@ -137,6 +145,7 @@ export function fromClassified(
 ): UserError {
   const wallet = walletName(ctx);
   const Wallet = sentence(wallet);
+  const names = { wallet, Wallet };
   const own = ownMessage(c);
   const detail = c.raw === own ? "" : c.raw;
 
@@ -145,65 +154,64 @@ export function fromClassified(
     case "popup":
       return {
         tone: "info",
-        title: `You cancelled in ${wallet}`,
-        body: "Nothing was signed.",
-        steps: ["Send again whenever you're ready."],
+        title: t("userError.cancelled.title", undefined, names),
+        body: t("userError.cancelled.body"),
+        steps: [t("userError.cancelled.step")],
         funds: "unmoved",
         detail: "",
       };
     case "pending":
       return {
         tone: "alarm",
-        title: `${Wallet} already has a request open`,
-        body: `${Wallet} is still waiting on an earlier request, so it couldn't show this one.`,
-        steps: [`Open ${wallet} and approve or reject the waiting request.`, "Send again."],
+        title: t("userError.pending.title", undefined, names),
+        body: t("userError.pending.body", undefined, names),
+        steps: [t("userError.pending.step", undefined, names), t("userError.sendAgain")],
         funds: "unmoved",
         detail,
       };
     case "wrong_network":
       return {
         tone: "alarm",
-        title: `${Wallet} is on the wrong network`,
+        title: t("userError.wrongNetwork.title", undefined, names),
         body: ctx.chain
-          ? `This transfer runs on ${ctx.chain} Mainnet, and ${wallet} is set to a different network.`
-          : `${Wallet} is set to a different network than this transfer uses.`,
-        steps: [`Switch ${wallet} to ${ctx.chain ? `${ctx.chain} ` : ""}Mainnet.`, "Send again."],
+          ? t("userError.wrongNetwork.body", undefined, { ...names, chain: ctx.chain })
+          : t("userError.wrongNetwork.bodyNoChain", undefined, names),
+        steps: [
+          ctx.chain
+            ? t("userError.wrongNetwork.step", undefined, { ...names, chain: ctx.chain })
+            : t("userError.wrongNetwork.stepNoChain", undefined, names),
+          t("userError.sendAgain"),
+        ],
         funds: "unmoved",
         detail,
       };
     case "funds":
       return {
         tone: "alarm",
-        title: "Not enough in your wallet",
-        body: `The wallet needs the USDC you're sending, plus a little ${ctx.feeToken ?? "of the network's own token"} to pay the network fee.`,
-        steps: ["Add funds to the wallet, or send a smaller amount.", "Send again."],
+        title: t("userError.funds.title"),
+        body:
+          ctx.feeToken !== undefined
+            ? t("userError.funds.body", undefined, { token: ctx.feeToken })
+            : t("userError.funds.bodyNoToken"),
+        steps: [t("userError.funds.step"), t("userError.sendAgain")],
         funds: "unmoved",
         detail,
       };
     case "onchain":
       return {
         tone: "alarm",
-        title: "The network turned this transfer down",
-        body:
-          own ??
-          (isReadable(c.raw)
-            ? c.raw
-            : "The network checked the transfer and refused it before anything moved."),
-        steps: ["Wait a minute, then send again.", ASK_FOR_HELP],
+        title: t("userError.onchain.title"),
+        body: own ?? (isReadable(c.raw) ? c.raw : t("userError.onchain.body")),
+        steps: [t("userError.onchain.step"), ASK_FOR_HELP],
         funds: "unmoved",
         detail,
       };
     case "network":
       return {
         tone: "alarm",
-        title: "We lost the connection before it was confirmed",
-        body:
-          own ??
-          "We couldn't hear back from the network, so we can't tell yet whether the transfer went out.",
-        steps: [
-          `Check the activity in ${wallet} for this transfer.`,
-          "Send again only if it isn't there, so you don't pay twice.",
-        ],
+        title: t("userError.network.title"),
+        body: own ?? t("userError.network.body"),
+        steps: [t("userError.checkActivity", undefined, names), t("userError.sendAgainIfMissing")],
         funds: "uncertain",
         txHash,
         detail,
@@ -211,14 +219,9 @@ export function fromClassified(
     case "timeout":
       return {
         tone: "alarm",
-        title: "We couldn't confirm the transfer in time",
-        body:
-          own ??
-          "The network is taking longer than usual to answer, so the transfer may still go through.",
-        steps: [
-          `Check the activity in ${wallet} for this transfer.`,
-          "Send again only if it isn't there, so you don't pay twice.",
-        ],
+        title: t("userError.timeout.title"),
+        body: own ?? t("userError.timeout.body"),
+        steps: [t("userError.checkActivity", undefined, names), t("userError.sendAgainIfMissing")],
         funds: "uncertain",
         txHash,
         detail,
@@ -226,11 +229,9 @@ export function fromClassified(
     default:
       return {
         tone: "alarm",
-        title: "The transfer didn't go through",
-        body:
-          own ??
-          (isReadable(c.raw) ? c.raw : "Something unexpected stopped it before it finished."),
-        steps: ["Send again.", ASK_FOR_HELP],
+        title: t("userError.default.title"),
+        body: own ?? (isReadable(c.raw) ? c.raw : t("userError.default.body")),
+        steps: [t("userError.sendAgain"), ASK_FOR_HELP],
         funds: "unless-shown",
         txHash,
         detail: own || !isReadable(c.raw) ? detail : "",
@@ -247,6 +248,7 @@ export function describeError(err: unknown, ctx: ErrorContext = {}): UserError {
   const raw = formatError(err);
   const wallet = walletName(ctx);
   const Wallet = sentence(wallet);
+  const names = { wallet, Wallet };
   const txHash = hashIn(err, raw);
 
   // Signed and handed over, but no answer came back: the one case where sending again could pay
@@ -257,13 +259,11 @@ export function describeError(err: unknown, ctx: ErrorContext = {}): UserError {
   ) {
     return {
       tone: "alarm",
-      title: "We couldn't confirm the transfer was sent",
-      body: "It was signed and handed to the network, but we lost touch before the network answered.",
+      title: t("userError.unsure.title"),
+      body: t("userError.unsure.body"),
       steps: [
-        txHash
-          ? "Check the transaction below before doing anything else."
-          : `Check the activity in ${wallet} for this transfer.`,
-        "Send again only if it never arrived, so you don't pay twice.",
+        txHash ? t("userError.unsure.stepWithTx") : t("userError.checkActivity", undefined, names),
+        t("userError.unsure.stepNever"),
       ],
       funds: "uncertain",
       txHash,
@@ -274,12 +274,12 @@ export function describeError(err: unknown, ctx: ErrorContext = {}): UserError {
   if (NOT_CONNECTED.some((p) => p.test(raw))) {
     return {
       tone: "alarm",
-      title: `${Wallet} isn't connected`,
-      body: `We couldn't reach ${wallet}, so nothing was signed.`,
+      title: t("userError.notConnected.title", undefined, names),
+      body: t("userError.notConnected.body", undefined, names),
       steps: [
-        `Open ${wallet} and unlock it.`,
-        `If ${wallet} asks, allow this site to connect.`,
-        "Send again.",
+        t("userError.notConnected.step1", undefined, names),
+        t("userError.notConnected.step2", undefined, names),
+        t("userError.sendAgain"),
       ],
       funds: "unmoved",
       detail: raw,
@@ -304,7 +304,7 @@ export function messageError(
 ): UserError {
   return {
     tone: "alarm",
-    title: opts.title ?? "The transfer wasn't sent",
+    title: opts.title ?? t("userError.notSent.title"),
     body: text,
     steps: opts.steps ?? [],
     funds: /nothing was sent|nothing has moved|no usdc has moved|nothing moved/i.test(text)
@@ -312,4 +312,81 @@ export function messageError(
       : "unmoved",
     detail: "",
   };
+}
+
+/**
+ * A LayerZero send that stops before it leaves the wallet, from the SDK's `OftError` codes. Every
+ * one is raised before anything is signed, so each says nothing left the wallet.
+ */
+export function oftUserError(
+  code: OftErrorCode,
+  ctx: { coin?: string; from?: string; to?: string; feeToken?: string } = {},
+): UserError {
+  const coin = ctx.coin ?? t("userError.oft.thisCoin");
+  const to = ctx.to ?? t("userError.oft.thatNetwork");
+  const feeToken = ctx.feeToken ?? t("userError.oft.theNetworkCoin");
+  const vars = { coin, to, feeToken };
+  const stopped = (title: string, body: string, steps: string[], detail = ""): UserError => ({
+    tone: "alarm",
+    title,
+    body,
+    steps,
+    funds: "unmoved",
+    detail,
+  });
+
+  switch (code) {
+    case "paused":
+      return stopped(
+        t("userError.oft.paused.title", undefined, vars),
+        t("userError.oft.paused.body", undefined, vars),
+        [t("userError.oft.paused.step")],
+      );
+    case "send_limit":
+      return stopped(
+        t("userError.oft.sendLimit.title"),
+        t("userError.oft.sendLimit.body", undefined, vars),
+        [t("userError.oft.sendLimit.step")],
+      );
+    case "insufficient_fee":
+      return stopped(
+        t("userError.oft.insufficientFee.title", undefined, vars),
+        t("userError.oft.insufficientFee.body", undefined, vars),
+        [t("userError.oft.insufficientFee.step", undefined, vars), t("userError.sendAgain")],
+      );
+    case "recipient_cannot_receive":
+      return stopped(
+        t("userError.oft.cannotReceive.title", undefined, vars),
+        t("userError.oft.cannotReceive.body", undefined, vars),
+        [t("userError.oft.cannotReceive.step", undefined, vars), t("userError.sendAgain")],
+      );
+    case "bad_recipient":
+      return stopped(
+        t("userError.oft.badRecipient.title"),
+        t("userError.oft.badRecipient.body", undefined, vars),
+        [t("userError.oft.badRecipient.step")],
+      );
+    case "no_route":
+      return stopped(
+        t("userError.oft.noRoute.title", undefined, vars),
+        t("userError.oft.noRoute.body", undefined, vars),
+        [t("userError.oft.noRoute.step")],
+      );
+    case "insufficient_balance":
+      return stopped(
+        t("userError.oft.insufficientBalance.title", undefined, vars),
+        t("userError.oft.insufficientBalance.body", undefined, vars),
+        [t("userError.oft.insufficientBalance.step")],
+      );
+    case "bad_amount":
+      return stopped(t("userError.oft.badAmount.title"), t("userError.oft.badAmount.body"), [
+        t("userError.oft.badAmount.step"),
+      ]);
+    case "quote_failed":
+      return stopped(
+        t("userError.oft.quoteFailed.title", undefined, vars),
+        t("userError.oft.quoteFailed.body", undefined, vars),
+        [t("userError.oft.quoteFailed.step")],
+      );
+  }
 }

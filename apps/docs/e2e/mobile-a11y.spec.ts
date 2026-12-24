@@ -15,6 +15,15 @@ const PAGES = [
 // axe impact levels that fail the build. Moderate and minor findings are reported, not blocking.
 const BLOCKING = new Set(["serious", "critical"]);
 
+test("serves no translation until it has been reviewed", async ({ request }) => {
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).not.toMatch(/\/(?:es|pt)\/docs/);
+  for (const lang of ["es", "pt"]) {
+    const res = await request.get(`/${lang}/docs/guides/claim-a-stuck-transfer`);
+    expect(res.status()).toBe(404);
+  }
+});
+
 for (const { name, path } of PAGES) {
   test.describe(`${name} (${path})`, () => {
     test.beforeEach(async ({ page }) => {

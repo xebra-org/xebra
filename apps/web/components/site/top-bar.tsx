@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "../../lib/i18n";
 import { type Connection, FAMILIES, FAMILY_LABEL, type Family } from "../../lib/wallets/types";
 import { Badge } from "../ui/badge";
 import { cn } from "../ui/cn";
@@ -32,7 +33,7 @@ export function TopBar({
   const connected = FAMILIES.map((f) => connections[f]).filter((c): c is Connection => Boolean(c));
   return (
     <header className={NAV_HEADER}>
-      <nav aria-label="Site" className={NAV_PILL}>
+      <nav aria-label={t("nav.site")} className={NAV_PILL}>
         <div className="mr-auto flex items-center gap-3 min-[860px]:mr-0">
           <NavBrand />
           {network !== "mainnet" && (
@@ -48,7 +49,7 @@ export function TopBar({
           <button
             type="button"
             onClick={onConnect}
-            aria-label="Manage connected wallets"
+            aria-label={t("topBar.manageWallets")}
             className="flex items-center gap-1.5"
           >
             {connected.map((c) => (
@@ -58,7 +59,9 @@ export function TopBar({
                 className={cn(NAV_SM, "tabular gap-2 px-3.5 font-mono text-xs")}
               >
                 <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ok" />
-                <span className="sr-only">Connected {FAMILY_LABEL[c.family]} wallet </span>
+                <span className="sr-only">
+                  {t("topBar.connectedWallet", undefined, { chain: FAMILY_LABEL[c.family] })}
+                </span>
                 {c.address.slice(0, 4)}…{c.address.slice(-4)}
               </span>
             ))}
@@ -70,7 +73,7 @@ export function TopBar({
             onClick={onConnect}
             className={cn(NAV_SM, "tabular disabled:cursor-wait disabled:text-ink2")}
           >
-            {walletReady ? "Connect" : "Loading"}
+            {t(walletReady ? "topBar.connect" : "topBar.loading")}
           </button>
         )}
       </nav>

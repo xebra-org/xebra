@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { Button } from "../components/ui/button";
 import { Notice } from "../components/ui/notice";
+import { t } from "../lib/i18n";
 
 /**
  * Catches any unhandled error thrown inside the root layout's `children` slot. The root layout
@@ -23,20 +24,20 @@ export default function ErrorPage({
 
   return (
     <main id="content" className="mx-auto w-full max-w-2xl px-4 pt-20 sm:px-5 sm:pt-28">
-      <Notice tone="alarm" title="Something went wrong">
-        <p>Something on this page broke. Any USDC you already burned is safe on chain.</p>
+      <Notice tone="alarm" title={t("error.title")}>
+        <p>{t("error.body")}</p>
       </Notice>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Button variant="primary" size="md" onClick={reset}>
-          Try again
+          {t("error.retry")}
         </Button>
 
         <Link
           href="/claim"
           className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium text-bone/60 transition-colors duration-400 ease-haptic hover:text-bone"
         >
-          Find my transfer
+          {t("error.findTransfer")}
         </Link>
       </div>
     </main>

@@ -151,8 +151,7 @@ export async function GET(_req: Request, { params }: RouteContext<"/og/docs/[...
 }
 
 export function generateStaticParams() {
-  return source.getPages().map((page) => ({
-    lang: page.locale,
+  return source.getPages("en").map((page) => ({
     slug: getPageImageUrl(page).segments,
   }));
 }

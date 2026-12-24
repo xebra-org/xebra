@@ -1,4 +1,5 @@
 import { familyOfChain } from "./beneficiaries";
+import { t } from "./i18n";
 import { STELLAR_USDC } from "./stellar-can-hold";
 
 /**
@@ -60,31 +61,35 @@ export function receiverMismatch(
   const choices = options.filter((c) => c !== to && fits(kind, c));
   if (kind === "evm") {
     return {
-      text: "This looks like an address for Base, Arbitrum or a chain like them.",
+      text: t("address.mismatchEvm"),
       choices,
       group: true,
     };
   }
   if (kind === "hex64") {
-    return { text: "This looks like a Sui or Aptos address.", choices, group: true };
+    return { text: t("address.mismatchHex64"), choices, group: true };
   }
   const chain = kind;
   const named = nameOf(chain);
   if (chain === from) {
     return {
-      text: `This looks like a ${named} address, and you are sending from ${named}. Paste their ${nameOf(to)} address.`,
+      text: t("address.mismatchSame", undefined, { named, to: nameOf(to) }),
       choices: [],
       group: false,
     };
   }
   if (!choices.includes(chain)) {
     return {
-      text: `This looks like a ${named} address. ${nameOf(from)} does not send to ${named} here yet.`,
+      text: t("address.mismatchNotOffered", undefined, { named, from: nameOf(from) }),
       choices: [],
       group: false,
     };
   }
-  return { text: `This looks like a ${named} address.`, choices: [chain], group: false };
+  return {
+    text: t("address.mismatchPlain", undefined, { named }),
+    choices: [chain],
+    group: false,
+  };
 }
 
 /**
@@ -104,13 +109,13 @@ const USDC_ISSUERS = new Set<string>([STELLAR_USDC.mainnet.issuer, STELLAR_USDC.
 export function receiverRefusal(raw: string, to: string): string | null {
   const a = raw.trim();
   if (/^S[A-Z2-7]{55}$/.test(a)) {
-    return "That is a secret key, not an address. Never share it. Ask for the address starting with G or M.";
+    return t("address.secretKey");
   }
   if (to !== "stellar") return null;
   if (/^C[A-Z2-7]{55}$/.test(a)) {
-    return "That is a contract address (starts with C), not someone's wallet. Ask them for the address starting with G or M.";
+    return t("address.contract");
   }
-  if (USDC_ISSUERS.has(a)) return "That address issues USDC. It is not someone's wallet.";
+  if (USDC_ISSUERS.has(a)) return t("address.issuer");
   return null;
 }
 
@@ -124,21 +129,18 @@ export function takeCarriedAddress(to: string): string {
   return c?.to.includes(to) ? c.address : "";
 }
 
-const EMPTY = "That is the empty address. Money sent there is gone for good.";
-
 /**
  * A checker's message, said for people: what is wrong and what to do. The SDK's checks speak in
  * bytes, base58 and hex; this keeps their verdict and changes only the words. Safety refusals
  * (burn, system and token addresses) are already plain and pass through.
  */
 export function friendlyAddressError(raw: string, chainName: string): string {
-  if (/checksum/i.test(raw))
-    return "This address has a typo somewhere. Copy it again from their wallet.";
-  if (/all-zero address|zero address; nobody/i.test(raw)) return EMPTY;
+  if (/checksum/i.test(raw)) return t("address.typo");
+  if (/all-zero address|zero address; nobody/i.test(raw)) return t("address.empty");
   if (
     /base58|decodes to|characters|is not a valid|not a .*account \(G|invalid|must be/i.test(raw)
   ) {
-    return `This isn't a complete ${chainName} address. Copy it again from their wallet, all of it.`;
+    return t("address.incomplete", undefined, { chain: chainName });
   }
   return raw;
 }

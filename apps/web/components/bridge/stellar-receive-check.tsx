@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { env } from "../../lib/env";
+import { t } from "../../lib/i18n";
 import {
   STELLAR_USDC,
   type Verdict,
@@ -69,12 +70,8 @@ export function StellarReceiveLine({ check, id }: { check: ReceiveCheck; id?: st
 
   return (
     <div aria-live="polite" id={id} className="empty:hidden">
-      {check.state === "checking" && <p className="hint">Checking address…</p>}
-      {check.state === "unknown" && (
-        <p className="hint">
-          We could not check this address just now. It is checked again before anything is sent.
-        </p>
-      )}
+      {check.state === "checking" && <p className="hint">{t("receiver.checking")}</p>}
+      {check.state === "unknown" && <p className="hint">{t("receiver.uncheckedStellar")}</p>}
       {check.state === "done" && check.verdict.ok && (
         <p className="ok-line">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -110,10 +107,10 @@ export function StellarReceiveLine({ check, id }: { check: ReceiveCheck; id?: st
               }}
             >
               {copied === "yes"
-                ? "Copied"
+                ? t("copy.copied")
                 : copied === "no"
-                  ? "Could not copy"
-                  : "Copy a message for them"}
+                  ? t("copy.failed")
+                  : t("receiver.copyMessage")}
             </button>
           )}
         </>
