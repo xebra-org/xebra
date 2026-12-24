@@ -19,6 +19,8 @@ export const STELLAR = {
   vault: stellarArrival.vault,
   messageTransmitter: stellarArrival.messageTransmitter,
   tokenMessenger: stellarArrival.tokenMessengerMinter,
+  /** Any account that exists: reads are simulated in its name and nothing is signed. */
+  reader: stellarArrival.feeRecipient,
 } as const;
 
 // https://developers.circle.com/cctp/references/contract-addresses

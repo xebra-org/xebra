@@ -367,6 +367,28 @@ h2 {
   opacity: 0.5;
   cursor: default;
 }
+.todo .second {
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--text);
+}
+.payee {
+  display: grid;
+  gap: 4px;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 1.125rem;
+  background: var(--field);
+  font-size: 0.875rem;
+}
+.payee .mono {
+  overflow-wrap: anywhere;
+}
+.card > h2 + p {
+  margin-top: 6px;
+}
 .err {
   color: var(--error);
   font-weight: 500;
@@ -422,6 +444,16 @@ h2 {
 }
 .how h2 + p {
   margin-top: 12px;
+}
+.how pre {
+  margin: 14px 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 1.125rem;
+  background: var(--card);
+  font-size: 0.8125rem;
+  line-height: 1.6;
 }
 .links {
   display: flex;

@@ -9,22 +9,23 @@ export interface Attested {
 const fromHex = (hex: string) =>
   Uint8Array.from(hex.replace(/^0x/, "").match(/../g) ?? [], (b) => Number.parseInt(b, 16));
 
-/** Circle's signature over a burn, once it has given one. */
+/** Circle's signature over a burn, or undefined if it has not given one yet. */
+export async function readAttested(domain: number, tx: string): Promise<Attested | undefined> {
+  const res = await fetch(`${IRIS}/v2/messages/${domain}?transactionHash=${tx}`);
+  if (res.status === 404) return undefined;
+  if (!res.ok) throw new Error("Circle did not answer. Try again.");
+  const found = (await res.json()).messages?.[0];
+  if (found?.status !== "complete") return undefined;
+  return { message: fromHex(found.message), attestation: fromHex(found.attestation) };
+}
+
+/** The same, waiting for it. */
 export function attested(domain: number, tx: string): Promise<Attested> {
-  return until(
-    async () => {
-      const res = await fetch(`${IRIS}/v2/messages/${domain}?transactionHash=${tx}`);
-      if (!res.ok) return undefined;
-      const found = (await res.json()).messages?.[0];
-      if (found?.status !== "complete") return undefined;
-      return { message: fromHex(found.message), attestation: fromHex(found.attestation) };
-    },
-    {
-      everyMs: 1500,
-      forMs: 240_000,
-      otherwise: "Circle has not signed this transfer yet. Try again in a minute.",
-    },
-  );
+  return until(() => readAttested(domain, tx), {
+    everyMs: 1500,
+    forMs: 240_000,
+    otherwise: "Circle has not signed this transfer yet. Try again in a minute.",
+  });
 }
 
 /** What Circle's Forwarding Service asks to mint on `to`, in USDC with 6 decimals. */

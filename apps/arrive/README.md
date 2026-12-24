@@ -20,6 +20,38 @@ Open <http://localhost:3300>.
    The vault refuses, so the arrival is cancelled and the transfer stays unused.
 4. **Take it as plain USDC.** Only you can sign that.
 
+## The API
+
+Any app can ask for a deposit; the person signs in the wallet they already have. It runs with the page,
+at the same address, and needs no key.
+
+```sh
+curl localhost:3300/v1/deposits -d '{"from":"arc","amount":"5","beneficiary":"G..."}'
+```
+
+| | |
+|---|---|
+| `GET /v1/vaults` | The vaults a deposit can go into. One, on testnet. |
+| `POST /v1/deposits/quote` | `amount`: the fee, the shares expected and the fewest accepted. |
+| `POST /v1/deposits` | `amount` and `beneficiary`: the same, the two Arc transactions to sign in order (`approve`, `burn`), and a `link` to this page for a person to approve instead. |
+| `GET /v1/deposits/arc/{tx}` | `not_found`, `waiting_for_circle`, `ready_to_finish`, `deposited` or `delivered_as_usdc`, from the burn's hash. |
+| `POST /v1/deposits/arc/{tx}/finish` | Submits the arrival. Anyone may, and repeating it is safe. |
+
+Amounts are text, from 1 to 100 USDC. Errors are `{ "error": { "code", "message" } }`. The beneficiary
+must be an ordinary account (`G...`): one that cannot sign could never take plain USDC if the vault kept
+refusing. It also needs a USDC trustline to do that, but not for the deposit itself.
+
+## For assistants (MCP)
+
+The same thing at `/mcp`, with four tools: `list_vaults`, `quote_deposit`, `create_deposit_link` and
+`get_deposit_status`. None can sign or send: the assistant hands over a link and the person approves it.
+
+```sh
+claude mcp add --transport http xebra-testnet http://localhost:3300/mcp
+```
+
+Then ask: *put 5 USDC from Arc into a Stellar vault for G...*
+
 ## What is real
 
 - The transfers are real, on Arc testnet and Stellar testnet, through Circle's CCTP contracts and
@@ -38,12 +70,15 @@ Open <http://localhost:3300>.
 | `src/demo.ts` | The steps, with retry from the one that failed. No React, no network code. |
 | `src/lib/net.ts` | What each step asks of the two networks (`arc.ts`, `stellar.ts`, `circle.ts`). |
 | `src/app.tsx` | The page. |
+| `src/api/deposits.ts` | Pricing, building, following and finishing a deposit. `http.ts` and `mcp.ts` are thin layers over it. |
 | `scripts/live.ts` | The same flow without a browser, checking every promise the page makes. |
 | [`packages/sdk/src/arrival`](../../packages/sdk/src/arrival) | Builds the burn. |
 
 ```sh
 pnpm --filter @xebra/arrive test    # the steps, with the networks faked
-pnpm --filter @xebra/arrive live    # the real thing, about 80 seconds
+pnpm --filter @xebra/arrive live       # the page's flow on the real testnets, about 80 seconds
+pnpm --filter @xebra/arrive live:api   # the API, with the dev server running
 ```
 
-`pnpm --filter @xebra/arrive build` writes a static site to `dist/`.
+`pnpm --filter @xebra/arrive build` writes the page to `dist/`, the API to `dist-api/`, and both to
+`.vercel/output/` for Vercel.

@@ -1,28 +1,34 @@
 import { type ArrivalBurnArgs, buildArrivalBurn } from "@xebra/sdk/arrival";
 import {
+  type Account,
+  type EIP1193Provider,
   type Hex,
+  type Transport,
+  type WalletClient,
   createPublicClient,
   createWalletClient,
+  custom,
   defineChain,
   http,
   parseAbi,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
+import { shown } from "../amount.js";
 import { ARC, STELLAR } from "./config.js";
 
-const chain = defineChain({
+export const chain = defineChain({
   id: ARC.id,
   name: "Arc testnet",
   nativeCurrency: { name: "USDC", symbol: "USDC", decimals: 18 },
   rpcUrls: { default: { http: [ARC.rpc] } },
 });
-const client = createPublicClient({ chain, transport: http() });
+export const client = createPublicClient({ chain, transport: http() });
 
-const usdcAbi = parseAbi([
+export const usdcAbi = parseAbi([
   "function balanceOf(address) view returns (uint256)",
   "function approve(address,uint256) returns (bool)",
 ]);
-const messengerAbi = parseAbi([
+export const messengerAbi = parseAbi([
   "function depositForBurnWithHook(uint256 amount, uint32 destinationDomain, bytes32 mintRecipient, address burnToken, bytes32 destinationCaller, uint256 maxFee, uint32 minFinalityThreshold, bytes hookData)",
 ]);
 
@@ -54,13 +60,32 @@ export function arrivalBurn(p: {
   });
 }
 
-/** Approves Circle's contract, then burns. Returns the burn's transaction hash. */
-export async function burnOnArc(key: Hex, args: ArrivalBurnArgs): Promise<Hex> {
-  const wallet = createWalletClient({
-    account: privateKeyToAccount(key),
-    chain,
-    transport: http(),
+export const testWallet = (key: Hex) =>
+  createWalletClient({ account: privateKeyToAccount(key), chain, transport: http() });
+
+type Wallet = WalletClient<Transport, typeof chain, Account>;
+
+/** The visitor's own wallet, on Arc testnet and holding enough for `amount` (6 decimals). */
+export async function ownWallet(provider: EIP1193Provider, amount: bigint): Promise<Wallet> {
+  const wallet = createWalletClient({ chain, transport: custom(provider) });
+  const [address] = await wallet.requestAddresses();
+  if (!address) throw new Error("Your wallet did not share an account.");
+  await wallet.switchChain({ id: ARC.id }).catch(async () => {
+    await wallet.addChain({ chain });
+    await wallet.switchChain({ id: ARC.id });
   });
+  const held = await arcUsdc(address);
+  // Arc's network fee is paid in USDC too.
+  if (held < amount + 50_000n) {
+    throw new Error(
+      `That wallet holds ${shown(held, 6)} USDC on Arc testnet, not enough for this. Use test money instead, or get some at faucet.circle.com.`,
+    );
+  }
+  return createWalletClient({ account: address, chain, transport: custom(provider) });
+}
+
+/** Approves Circle's contract, then burns. Returns the burn's transaction hash. */
+export async function burnOnArc(wallet: Wallet, args: ArrivalBurnArgs): Promise<Hex> {
   const landed = async (hash: Hex) => {
     const receipt = await client.waitForTransactionReceipt({ hash, timeout: 90_000 });
     if (receipt.status !== "success") throw new Error("Arc testnet refused the transfer.");

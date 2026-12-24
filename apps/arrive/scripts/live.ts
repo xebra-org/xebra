@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { Keypair } from "@stellar/stellar-sdk";
 import { generatePrivateKey, privateKeyToAddress } from "viem/accounts";
-import { arcUsdc, arrivalBurn, burnOnArc } from "../src/lib/arc.js";
+import { arcUsdc, arrivalBurn, burnOnArc, testWallet } from "../src/lib/arc.js";
 import { attested } from "../src/lib/circle.js";
 import { ARC } from "../src/lib/config.js";
 import * as stellar from "../src/lib/stellar.js";
@@ -38,10 +38,10 @@ const held = await until(
 say("on Arc:", held);
 
 const amount = 2_000_000n;
-const quote = await stellar.sharesFor(you.publicKey(), amount * 10n);
+const quote = await stellar.sharesFor(amount * 10n);
 say("vault gives", quote);
 const burn = await burnOnArc(
-  arcKey,
+  testWallet(arcKey),
   arrivalBurn({ beneficiary: you.publicKey(), amount, minShares: (quote * 98n) / 100n }),
 );
 say("burned on Arc", burn);
@@ -59,7 +59,7 @@ await assert.rejects(stellar.arrive(stranger, message), stellar.Refused);
 say("replay refused");
 
 const bad = await burnOnArc(
-  arcKey,
+  testWallet(arcKey),
   arrivalBurn({ beneficiary: you.publicKey(), amount, minShares: quote * 1000n }),
 );
 const second = await attested(ARC.domain, bad);

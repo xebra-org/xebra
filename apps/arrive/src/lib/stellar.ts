@@ -1,4 +1,5 @@
 import {
+  Account,
   Address,
   Asset,
   Contract,
@@ -48,21 +49,22 @@ async function post(tx: Transaction, signer: Keypair): Promise<string> {
   return sent.hash;
 }
 
+async function ask<T>(method: string, params: object): Promise<T> {
+  const res = await fetch(STELLAR.rpc, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  const { result } = await res.json();
+  if (!result) throw new Error(`${method} gave no answer`);
+  return result as T;
+}
+
 /** Raw JSON-RPC: the SDK's own reader breaks on transaction meta newer than it knows. */
 async function settled(hash: string): Promise<void> {
   const status = await until(
     async () => {
-      const res = await fetch(STELLAR.rpc, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "getTransaction",
-          params: { hash },
-        }),
-      });
-      const found = (await res.json()).result?.status as string | undefined;
+      const { status: found } = await ask<{ status: string }>("getTransaction", { hash });
       return found === "NOT_FOUND" ? undefined : found;
     },
     {
@@ -74,13 +76,11 @@ async function settled(hash: string): Promise<void> {
   if (status !== "SUCCESS") throw new Error("The transaction failed on Stellar testnet.");
 }
 
-async function builder(source: string) {
-  const account = await server.getAccount(source);
-  return new TransactionBuilder(account, {
+const builder = (account: Account) =>
+  new TransactionBuilder(account, {
     fee: "1000000",
     networkPassphrase: STELLAR.passphrase,
   }).setTimeout(300);
-}
 
 function failedCalls(sim: rpc.Api.SimulateTransactionErrorResponse): string[] {
   return (sim.events ?? []).flatMap((e) => {
@@ -92,8 +92,8 @@ function failedCalls(sim: rpc.Api.SimulateTransactionErrorResponse): string[] {
   });
 }
 
-async function simulate(source: string, contract: string, method: string, args: xdr.ScVal[]) {
-  const tx = (await builder(source))
+async function simulate(source: Account, contract: string, method: string, args: xdr.ScVal[]) {
+  const tx = builder(source)
     .addOperation(new Contract(contract).call(method, ...args))
     .build();
   const sim = await server.simulateTransaction(tx);
@@ -102,13 +102,18 @@ async function simulate(source: string, contract: string, method: string, args: 
 }
 
 async function call(signer: Keypair, contract: string, method: string, args: xdr.ScVal[]) {
-  const { tx, sim } = await simulate(signer.publicKey(), contract, method, args);
+  const { tx, sim } = await simulate(
+    await server.getAccount(signer.publicKey()),
+    contract,
+    method,
+    args,
+  );
   const hash = await post(rpc.assembleTransaction(tx, sim).build(), signer);
   return { hash, value: sim.result ? scValToNative(sim.result.retval) : undefined };
 }
 
-async function read<T>(source: string, contract: string, method: string, args: xdr.ScVal[]) {
-  const { sim } = await simulate(source, contract, method, args);
+async function read<T>(contract: string, method: string, args: xdr.ScVal[]) {
+  const { sim } = await simulate(new Account(STELLAR.reader, "0"), contract, method, args);
   if (!sim.result) throw new Error(`${method} gave no answer`);
   return scValToNative(sim.result.retval) as T;
 }
@@ -122,12 +127,12 @@ export async function friendbot(who: string): Promise<void> {
 
 /** Buys test USDC with free test XLM on Stellar's own testnet exchange. `amount` has 7 decimals. */
 export async function buyUsdc(signer: Keypair, amount: bigint): Promise<string> {
-  const tx = (await builder(signer.publicKey()))
+  const tx = builder(await server.getAccount(signer.publicKey()))
     .addOperation(Operation.changeTrust({ asset: USDC }))
     .addOperation(
       Operation.pathPaymentStrictReceive({
         sendAsset: Asset.native(),
-        sendMax: "2000",
+        sendMax: "9000",
         destination: signer.publicKey(),
         destAsset: USDC,
         destAmount: `${amount / 10_000_000n}.${String(amount % 10_000_000n).padStart(7, "0")}`,
@@ -175,18 +180,18 @@ export async function sendToArc(
 }
 
 /** What `amount` USDC (7 decimals) buys in the vault now. Holds while the vault has no strategy. */
-export async function sharesFor(who: string, amount: bigint): Promise<bigint> {
+export async function sharesFor(amount: bigint): Promise<bigint> {
   const [supply, held] = await Promise.all([
-    read<bigint>(who, STELLAR.vault, "total_supply", []),
-    read<bigint>(who, STELLAR.usdc, "balance", [address(STELLAR.vault)]),
+    read<bigint>(STELLAR.vault, "total_supply", []),
+    read<bigint>(STELLAR.usdc, "balance", [address(STELLAR.vault)]),
   ]);
   return held === 0n ? amount : (amount * supply) / held;
 }
 
 export async function balances(who: string): Promise<{ usdc: bigint; shares: bigint }> {
   const [usdc, shares] = await Promise.all([
-    read<bigint>(who, STELLAR.usdc, "balance", [address(who)]),
-    read<bigint>(who, STELLAR.vault, "balance", [address(who)]),
+    read<bigint>(STELLAR.usdc, "balance", [address(who)]),
+    read<bigint>(STELLAR.vault, "balance", [address(who)]),
   ]);
   return { usdc, shares };
 }
@@ -219,7 +224,7 @@ export async function arrivePlain(beneficiary: Keypair, m: Attested) {
 /** A stranger goes straight to Circle's contract with the signed transfer. Must be refused. */
 export async function tryToTake(stranger: string, m: Attested): Promise<Refused> {
   try {
-    await simulate(stranger, STELLAR.messageTransmitter, "receive_message", [
+    await simulate(new Account(stranger, "0"), STELLAR.messageTransmitter, "receive_message", [
       address(stranger),
       bytes(m.message),
       bytes(m.attestation),
@@ -229,4 +234,59 @@ export async function tryToTake(stranger: string, m: Attested): Promise<Refused>
     throw e;
   }
   throw new Error("The stranger was accepted. This must never happen.");
+}
+
+export interface Arrival extends Receipt {
+  hash: string;
+  beneficiary: string;
+}
+
+const LEDGER_SECONDS = 5;
+
+/**
+ * The arrival of one CCTP message, from the contract's own event, or undefined if it has not
+ * arrived. `since` is when it was burned (Unix seconds). Testnet nodes keep about a week of events.
+ */
+export async function findArrival(
+  message: Uint8Array,
+  since: number,
+): Promise<Arrival | undefined> {
+  const nonce = bytes(message.slice(12, 44));
+  const { latestLedger, oldestLedger } = await ask<{ latestLedger: number; oldestLedger: number }>(
+    "getHealth",
+    {},
+  );
+  const age = Math.ceil((Date.now() / 1000 - since) / LEDGER_SECONDS) + 60;
+  const filters = [
+    {
+      type: "contract",
+      contractIds: [STELLAR.arrival],
+      topics: [[xdr.ScVal.scvSymbol("arrived").toXDR("base64"), "*", nonce.toXDR("base64")]],
+    },
+  ];
+  let page: object = { startLedger: Math.max(latestLedger - age, oldestLedger + 10) };
+  for (;;) {
+    const found = await ask<{
+      events: { txHash: string; topic: string[]; value: string }[];
+      cursor?: string;
+      latestLedger: number;
+    }>("getEvents", { filters, ...page });
+    const event = found.events[0];
+    if (event) {
+      const value = scValToNative(xdr.ScVal.fromXDR(event.value, "base64")) as Receipt;
+      return {
+        hash: event.txHash,
+        beneficiary: String(scValToNative(xdr.ScVal.fromXDR(event.topic[1] ?? "", "base64"))),
+        outcome: value.outcome,
+        amount: value.amount,
+        fee: value.fee,
+        shares: value.shares,
+      };
+    }
+    // One answer covers a limited stretch of ledgers; the cursor's top 32 bits say where it stopped.
+    if (!found.cursor) return undefined;
+    const stopped = Number(BigInt(found.cursor.split("-")[0] ?? "0") >> 32n);
+    if (stopped >= found.latestLedger - 1) return undefined;
+    page = { pagination: { cursor: found.cursor } };
+  }
 }

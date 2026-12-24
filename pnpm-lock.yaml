@@ -124,6 +124,9 @@ importers:
 
   apps/arrive:
     dependencies:
+      '@stellar/stellar-base':
+        specifier: ^14.0.0
+        version: 14.1.0
       '@stellar/stellar-sdk':
         specifier: ^14.0.0
         version: 14.6.1

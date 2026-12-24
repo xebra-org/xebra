@@ -1,20 +1,25 @@
 import { describe, expect, it, vi } from "vitest";
-import { ACTS, Demo, SEND, type Store } from "./demo.js";
+import { ACTS, Demo, type Store } from "./demo.js";
 import type { Keys, Net } from "./lib/net.js";
+import { DEFAULT_ORDER, type Order } from "./order.js";
+
+const SEND = DEFAULT_ORDER.amount;
 
 const KEYS: Keys = { arc: "0x01", you: "you", stranger: "stranger" };
 const receipt = { outcome: "deposited" as const, amount: 20n, fee: 1n, shares: 19n };
 
-function setup(over: Partial<Net> = {}, saved: Keys | null = null) {
+function setup(over: Partial<Net> = {}, saved: Keys | null = null, order?: Order) {
   const net = {
     newKeys: vi.fn(() => KEYS),
     accounts: () => ({ arc: "0xarc", you: "G" }),
     open: vi.fn(async () => {}),
+    openStranger: vi.fn(async () => {}),
     buyUsdc: vi.fn(async () => "buy"),
     sendToArc: vi.fn(async () => "move"),
     landedOnArc: vi.fn(async () => {}),
     balances: vi.fn(async () => ({ arc: SEND, usdc: 0n, shares: 0n })),
     burn: vi.fn(async () => "0xburn"),
+    burnFromWallet: vi.fn(async () => "0xwallet"),
     attested: vi.fn(async () => ({ message: new Uint8Array(1), attestation: new Uint8Array(1) })),
     tryToTake: vi.fn(async () => {}),
     arrive: vi.fn(async () => ({ hash: "arrive", receipt })),
@@ -23,7 +28,7 @@ function setup(over: Partial<Net> = {}, saved: Keys | null = null) {
     ...over,
   } as unknown as Net;
   const store: Store = { load: () => saved, save: vi.fn() };
-  return { demo: new Demo(async () => net, store), net, store };
+  return { demo: new Demo(async () => net, store, order), net, store };
 }
 
 describe("Demo", () => {
@@ -71,6 +76,33 @@ describe("Demo", () => {
     const { demo } = setup({ balances });
     await demo.run("fund");
     expect(demo.get()).toMatchObject({ error: null, running: false, balances: null });
+  });
+
+  it("gets the money an order needs, and sends exactly that order", async () => {
+    const order = { amount: 7_500_000n, beneficiary: "GFRIEND" };
+    const { demo, net } = setup({}, null, order);
+    await demo.run("fund");
+    await demo.run("send");
+    expect(vi.mocked(net.buyUsdc).mock.calls[0]?.[1]).toBe(85_000_000n);
+    expect(vi.mocked(net.burn).mock.calls[0]?.[1]).toEqual(order);
+  });
+
+  it("asks for no test money when the visitor signs with their own wallet", async () => {
+    const { demo, net } = setup({}, null, { amount: SEND, beneficiary: "GFRIEND" });
+    await demo.run("wallet");
+    expect(demo.get()).toMatchObject({ error: null, shares: 19n });
+    expect(net.buyUsdc).not.toHaveBeenCalled();
+    expect(net.attested).toHaveBeenCalledWith("0xwallet");
+  });
+
+  it("can go back to test money after a no in the wallet", async () => {
+    const burnFromWallet = vi.fn().mockRejectedValue(new Error("You said no"));
+    const { demo } = setup({ burnFromWallet });
+    await demo.run("wallet");
+    expect(demo.get().error).toBe("You said no");
+    await demo.run("fund");
+    await demo.run("send");
+    expect(demo.get()).toMatchObject({ error: null, act: "send", shares: 19n });
   });
 
   it("runs one act at a time", async () => {

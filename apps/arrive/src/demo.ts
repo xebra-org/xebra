@@ -6,18 +6,23 @@ import type { Hex } from "viem";
 import type { Attested } from "./lib/circle.js";
 import { arcTx, stellarTx } from "./lib/config.js";
 import type { Accounts, Balances, Keys, Net } from "./lib/net.js";
+import { DEFAULT_ORDER, type Order } from "./order.js";
 
-export const FUND = 50_000_000n; // 5 USDC, 7 decimals
-export const SEND = 2_000_000n; // 2 USDC, 6 decimals
+/** Test USDC to get, with 7 decimals: enough for both acts, or for the one an order needs, and fees. */
+export const funding = (order: Order) =>
+  (order.beneficiary ? order.amount : order.amount * 2n) * 10n + 10_000_000n;
 
-export type Act = "fund" | "send" | "break" | "take";
+/** `wallet` is `fund` and `send` for somebody signing with their own wallet and money. */
+export type Act = "fund" | "send" | "wallet" | "break" | "take";
 
 export type StepId =
   | "open"
   | "buy"
   | "move"
   | "land"
+  | "helper"
   | "sign"
+  | "signWallet"
   | "circle"
   | "steal"
   | "arrive"
@@ -29,6 +34,7 @@ export type StepId =
 export const ACTS: Record<Act, readonly StepId[]> = {
   fund: ["open", "buy", "move", "land"],
   send: ["sign", "circle", "steal", "arrive"],
+  wallet: ["helper", "signWallet", "circle", "steal", "arrive"],
   break: ["signGreedy", "circleAgain", "refuse"],
   take: ["takePlain"],
 };
@@ -73,6 +79,7 @@ export class Demo {
   constructor(
     private readonly loadNet: () => Promise<Net>,
     private readonly store: Store,
+    private readonly order: Order = DEFAULT_ORDER,
   ) {}
 
   subscribe = (fn: () => void) => {
@@ -96,7 +103,7 @@ export class Demo {
     try {
       const net = await this.ready();
       const balances = await net.balances(keys);
-      if (balances.arc < SEND) throw new Error("spent");
+      if (balances.arc < this.order.amount) throw new Error("spent");
       this.keys = keys;
       this.set({ act: "fund", done: new Set(ACTS.fund), accounts: net.accounts(keys), balances });
     } catch {
@@ -132,7 +139,8 @@ export class Demo {
       // The act is over: the next one can start, and an unread balance is not a failed transfer.
       this.set({ running: false, balances: null });
       const keys = this.keys;
-      const balances = keys ? await net.balances(keys).catch(() => null) : null;
+      const balances =
+        keys && this.state.accounts ? await net.balances(keys).catch(() => null) : null;
       if (balances && keys === this.keys) this.set({ balances });
     } catch (e) {
       this.set({
@@ -155,20 +163,29 @@ export class Demo {
       this.set({ accounts: net.accounts(keys) });
       return undefined;
     }
+    if (id === "helper") {
+      const keys = net.newKeys();
+      await net.openStranger(keys);
+      this.keys = keys;
+      return undefined;
+    }
     const keys = this.keys;
     if (!keys) throw new Error("The test accounts are gone. Start over.");
     switch (id) {
       case "buy":
-        return stellarTx(await net.buyUsdc(keys, FUND));
+        return stellarTx(await net.buyUsdc(keys, funding(this.order)));
       case "move":
-        return stellarTx(await net.sendToArc(keys, FUND));
+        return stellarTx(await net.sendToArc(keys, funding(this.order)));
       case "land":
         await net.landedOnArc(keys);
         this.store.save(keys);
         return undefined;
       case "sign":
       case "signGreedy":
-        this.burned = await net.burn(keys, SEND, { greedy: id === "signGreedy" });
+        this.burned = await net.burn(keys, this.order, { greedy: id === "signGreedy" });
+        return arcTx(this.burned);
+      case "signWallet":
+        this.burned = await net.burnFromWallet(keys, this.order);
         return arcTx(this.burned);
       case "circle":
       case "circleAgain":

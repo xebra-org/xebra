@@ -6,14 +6,16 @@
   "description": "Testnet demo of contracts/stellar-arrival: USDC sent from another chain lands in a Stellar vault, or nothing moves.",
   "scripts": {
     "dev": "vite --port 3300",
-    "build": "vite build",
+    "build": "vite build && vite build --ssr src/api/node.ts --outDir dist-api && node scripts/vercel-output.mjs",
     "preview": "vite preview --port 3300",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "clean": "rm -rf dist .turbo",
-    "live": "vite-node scripts/live.ts"
+    "clean": "rm -rf dist dist-api .vercel .turbo",
+    "live": "vite-node scripts/live.ts",
+    "live:api": "vite-node scripts/live-api.ts"
   },
   "dependencies": {
+    "@stellar/stellar-base": "^14.0.0",
     "@stellar/stellar-sdk": "^14.0.0",
     "@xebra/sdk": "workspace:*",
     "react": "^19.0.0",
