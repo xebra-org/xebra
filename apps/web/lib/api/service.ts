@@ -1,7 +1,7 @@
 import { StrKey } from "@stellar/stellar-sdk";
-import type { Coin } from "@xebra/sdk";
 import { type CircleHealth, IrisUnavailable } from "@xebra/cctp-client";
 import { type BurnRecipient, FINALITY, encodeReceiveMessage } from "@xebra/cctp-evm";
+import type { Coin } from "@xebra/sdk";
 import {
   InsufficientUsdcError,
   StellarSimulationError,
