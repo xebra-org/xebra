@@ -18,8 +18,12 @@
 version, where a relay paid for the mint; Circle's Forwarding Service does that now.</sub>
 
 **Bridge native USDC between Stellar, Sui, Solana, Aptos, Arc and EVM chains** (Ethereum, Base,
-Arbitrum, OP Mainnet, Polygon, Avalanche, Monad and more) over Circle's CCTP. One asset, no wrapped
-token, no pool, **mainnet only**. Live routes: [xebra.exchange/routes](https://xebra.exchange/routes).
+Arbitrum, OP Mainnet, Polygon, Avalanche, Monad and more) over Circle's CCTP. Circle burns the USDC on
+one chain and mints it on the other, so there is no wrapped token and no pool. The app runs on
+**mainnet only**. Live routes: [xebra.exchange/routes](https://xebra.exchange/routes).
+
+USDT0, PYUSD and USDe also move between Stellar and some EVM chains, over LayerZero
+([guide](https://docs.xebra.exchange/docs/guides/send-other-stablecoins)).
 
 For developers and AI agents: [API](https://api.xebra.exchange/v1/openapi.json),
 [`@xebra/sdk`](https://www.npmjs.com/package/@xebra/sdk), an [MCP server](https://xebra.exchange/mcp)
@@ -74,13 +78,14 @@ First mainnet runs: Stellar to NEAR on 2026-11-12, 36 seconds
 
 ## Status
 
-*Checked against [`/v1/routes`](https://api.xebra.exchange/v1/routes), `deployments/mainnet.json`, `.env.production.example`, and `.github/workflows/ci.yml` on **2026-12-18**.*
+*Checked against [`/v1/routes`](https://api.xebra.exchange/v1/routes), `deployments/mainnet.json`, `.env.production.example`, and `.github/workflows/ci.yml` on **2026-12-24**.*
 
 | | |
 |---|---|
-| Live routes | **706 routes** across **29 source chains** and **28 destination chains** ([`/v1/routes`](https://api.xebra.exchange/v1/routes)) |
+| Live routes | **713 routes** ([`/v1/routes`](https://api.xebra.exchange/v1/routes)). **706 carry USDC**, across **29 source chains** and **28 destination chains** |
+| Other stablecoins | **22 routes** between Stellar and 11 EVM chains, over LayerZero: USDT0 on all of them, PYUSD and USDe with Ethereum only. 15 of the 22 also carry USDC |
 | Wrapper contract | **v2 live on Stellar mainnet** — `CCPVTWII2TW6VVSVA4JQ2KFHICGBG4QVAHPIGUPSIW3E4VNPUI4Y2WQR` ([`deployments/mainnet.json`](./deployments/mainnet.json), `cctpWrapperV2`). v1 (`CCNWLGFM…`) is retired |
-| Stellar corridors | **8 destinations out of Stellar** (`arbitrum`, `arc`, `base`, `monad`, `optimism`, `polygon`, `solana`, `sui`) and **28 source chains into Stellar** (including `sui`, `solana`, `aptos`, `arc`, and 24 EVM chains). One early v1 burn is unrecoverable forever — see [`writeups/01-the-lost-dollar.md`](./writeups/01-the-lost-dollar.md) |
+| Stellar corridors | **8 USDC destinations out of Stellar** (`arbitrum`, `arc`, `base`, `monad`, `optimism`, `polygon`, `solana`, `sui`) and **28 source chains into Stellar** (including `sui`, `solana`, `aptos`, `arc`, and 24 EVM chains). One early v1 burn is unrecoverable forever — see [`writeups/01-the-lost-dollar.md`](./writeups/01-the-lost-dollar.md) |
 | Delivery | Circle's Forwarding Service delivers to supported EVM chains and Solana. Because Circle does not forward into Stellar or Sui, Xebra runs relayers to finish transfers into Stellar and Sui; any unforwarded or failed delivery can also be finished at `/claim` |
 | Sui corridors | **Live** — **24 destinations from Sui** (including `sui → stellar` and `sui → arc`) and **26 sources into Sui** in `/v1/routes`. Historical mainnet pilot notes remain in [`docs/sui.md`](./docs/sui.md#first-real-transfer-2026-11-06-finished-by-hand) |
 | Routes around Arc | **27 destinations from Arc** (`solana`, `stellar`, `sui`, and 24 EVM chains) and **4 sources into Arc** (`aptos`, `solana`, `stellar`, `sui`) are live in `/v1/routes`. EVM chains → Arc are built (`NEXT_PUBLIC_ARC_RECEIVES_FROM`) and currently switched off |
@@ -148,14 +153,22 @@ Two build-time lists control the EVM directions around Arc: `NEXT_PUBLIC_ARC_SEN
 
 ## Stellar to the EVM chains
 
-The same twenty-one chains can be reached from Stellar through wrapper v2, which needs no code change
-for them: each chain's CCTP domain is proposed in `/admin`, and committed 48 hours later. The
-wrapper holds one pending domain at a time, so they are added one by one. The page reads the
-wrapper's committed domains and offers a chain only when it is committed *and* named in
-`NEXT_PUBLIC_STELLAR_SENDS_TO` (chain names, or `all`), so a chain appears by itself when its commit
-lands. Today it has Solana and Arc; Base is proposed (committable 2026-10-17) and Monad is next.
-`pnpm check:evm` reads back, for each chain, that
-Circle's contracts know Stellar both ways and that Iris prices forwarding under the cap.
+USDC goes from Stellar to Arc and five other EVM chains: Arbitrum, Base, Monad, OP Mainnet and Polygon
+(2026-12-24). Adding another needs no change to wrapper v2: its CCTP domain is proposed in `/admin` and
+committed 48 hours later. The wrapper holds one pending domain at a time, so chains are added one by
+one. The page reads the wrapper's committed domains and offers a chain only when it is committed *and*
+named in `NEXT_PUBLIC_STELLAR_SENDS_TO` (chain names, or `all`). `pnpm check:evm` reads back, for each
+chain, that Circle's contracts know Stellar both ways and that Iris prices forwarding under the cap.
+
+## Contracts not on mainnet
+
+These are built and tested, but no mainnet transfer uses them. None has had an external audit.
+
+| Contract | What it does | Where it is |
+|---|---|---|
+| [`stellar-arrival`](./contracts/stellar-arrival/README.md) | USDC burned on another chain is minted on Stellar and deposited into a vault in the same transaction. If the deposit fails, the mint is cancelled too, and the burn can be submitted again | Stellar testnet, at [`CDYMC2SR…KJMPS`](https://stellar.expert/explorer/testnet/contract/CDYMC2SRSPGUFITWC2GSQUG7YXYJDKX2NPCXRZPWUV7VJHTLUATKJMPS). Real burns from Arc testnet, refusals and an attack included, are [listed with their transactions](./contracts/stellar-arrival/README.md#proof-on-testnet-21-december-2026). How it works: [Arrive and act](https://docs.xebra.exchange/docs/concepts/arrive-and-act) |
+| [`stellar-batch-router`](./contracts/stellar-batch-router/README.md) | Up to 5 transfers out of Stellar with one signature. If one fails, none go | Stellar testnet |
+| [`sui-wrapper`](./contracts/sui-wrapper/README.md) | Takes Xebra's fee on transfers that start on Sui | Not published on any network |
 
 ## For search engines and assistants
 
@@ -177,7 +190,9 @@ contracts/stellar-cctp-wrapper-v2/  XebraCctpWrapper v2, live: Circle mints on t
 contracts/stellar-cctp-wrapper/  v1, retired — fee-taking front door to CCTP V2 (41 tests)
 contracts/arc-evm/           XebraCctpWrapper.sol, the Arc fee wrapper, on Arc mainnet (44 Foundry tests);
                                also XebraEscrow.sol, which is not on the deployment path
+apps/docs/                   docs.xebra.exchange (Fumadocs)
 packages/
+  sdk/                         @xebra/sdk on npm: API client, transaction builders, NEAR Intents router
   cctp-solana/                 receiveMessage instruction, for /claim
   cctp-evm/                    EVM calldata: receiveMessage for /claim; approve, depositForBurnWithHook and the wrapper's bridge for the Arc routes
   network-config/              pinned mainnet constants + a validator that refuses an incoherent mix; the EVM chain table
@@ -198,6 +213,15 @@ scripts/
   cctp-mint-solana.mjs         manual mint, used for the first live transfer
 ```
 
+Built, but not on mainnet ([what each one does](#contracts-not-on-mainnet)):
+
+```
+contracts/stellar-arrival/       the arrival contract, its DeFindex adapter and a mock vault, on testnet
+contracts/stellar-batch-router/  several transfers in one signature, on testnet (16 tests)
+contracts/sui-wrapper/           Move fee package for Sui, not published
+scripts/arrival/                 builds, sends and completes arrival transfers on testnet
+```
+
 Not on the deployment path — the Arc↔Stellar intent/escrow corridor and the self-hosted container
 stack. They stay in the repo, and build and test in CI, for anyone who wants to run the container
 version; nothing Vercel or Convex serves depends on them being up:
@@ -205,7 +229,7 @@ version; nothing Vercel or Convex serves depends on them being up:
 ```
 apps/            api · solver · arbiter-service · projector · indexer-{arc,stellar,solana}
 packages/        intent-schema · router-core · chain-adapters · arbiter-signer · db · event-bus
-contracts/       arc-evm (XebraEscrow.sol, 17 tests) · stellar-soroban (14 tests)
+contracts/       arc-evm (XebraEscrow.sol, 27 tests) · stellar-soroban (14 tests)
 infra/terraform  ECS Fargate, RDS, ElastiCache, Redpanda, KMS
 docker-compose.yml  anvil, Stellar quickstart, solana-test-validator, Postgres, Redis, Redpanda
 ```
@@ -252,10 +276,15 @@ typecheck before anyone has run `npx convex dev`.
 ## Deployment
 
 Two services, both with free tiers: **Vercel** serves the UI and its server routes, **Convex**
-holds one counter that keeps our calls to Circle's Iris API under its rate limit. No AWS, no
-Docker, no Redis, no Kafka, no Postgres.
+holds the counter that keeps our calls to Circle's Iris API under its rate limit, and hashes of issued
+API keys. No AWS, no Docker, no Redis, no Kafka, no Postgres.
 
-There is no relay and no hot wallet. Before anyone signs, the page asks `/api/circle-health` and
+Where Circle delivers, there is no relay of ours. Circle does not deliver into Stellar or Sui, so the
+server holds one funded key for each (`SUI_STELLAR_RELAYER_SECRET`, `SUI_RELAYER_SECRET`) that pays the
+network fee to finish those transfers. The burn fixes who receives the USDC, so neither key can redirect
+it, and without a key the transfer can still be finished at `/claim`.
+
+Before anyone signs, the page asks `/api/circle-health` and
 will not start a transfer while Circle's fee quote or attestation keys look unhealthy; after the
 burn, the receipt reads Circle's forward state from `/api/delivery` and sends the owner to `/claim`
 if it failed.
