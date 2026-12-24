@@ -186,6 +186,7 @@ export const es = {
   "route.swapsWithTo": "Se intercambia con Hacia",
   "route.swapsWithFrom": "Se intercambia con Desde",
   "send.usdcAmount": "{amount} USDC",
+  "send.coin": "Moneda que envías",
   "saved.edit": "Editar",
   "saved.receivers": "Destinatarios guardados",
   "saved.group": "Destinatarios guardados, en este dispositivo",

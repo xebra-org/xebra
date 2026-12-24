@@ -37,12 +37,12 @@ import { GlassCard } from "../ui/glass-card";
 import { Notice } from "../ui/notice";
 import { useWallets } from "../wallet/wallet-provider";
 import type { AptosSource } from "./aptos-bridge-form";
+import { COIN_PICK_ID, SendCoins } from "./coin-picker";
 import { CoinSendPanel } from "./coin-send-panel";
 import type { HyperliquidSourceConfig } from "./hyperliquid-bridge-form";
 import { MyTransfers } from "./my-transfers";
 import { ReceiverEcho, useSavedReceiver } from "./send-receiver";
 import { SendTiles } from "./send-tiles";
-import { CoinChooser } from "./send-ui";
 import type { SolanaSourceConfig } from "./solana-bridge-form";
 
 /** Fixed-height card placeholder while a chain's send form chunk loads, preventing layout jump. */
@@ -162,6 +162,25 @@ function FailedConfigNotice({
         </a>
       </p>
     </Notice>
+  );
+}
+
+/** What the send card's forms share with the page: the receiver on screen, and the route's coins. */
+function SendCardContext({
+  onReceiver,
+  coins,
+  onPickCoin,
+  children,
+}: {
+  onReceiver: React.ContextType<typeof ReceiverEcho>;
+  coins: readonly string[];
+  onPickCoin: (coin: string, amount: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <ReceiverEcho.Provider value={onReceiver}>
+      <SendCoins.Provider value={{ coins, onPick: onPickCoin }}>{children}</SendCoins.Provider>
+    </ReceiverEcho.Provider>
   );
 }
 
@@ -511,7 +530,11 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
   // set it); it reports it here, and the To tile sends picks back down.
   const [to, setTo] = useState<string>(() => routeMap.stellar?.[0] ?? "solana");
   const ends: Ends = { from, to };
+  // The amount and receiver typed before another coin was chosen. Each coin has its own form, so
+  // they are handed to the next one the way a link's are. Only for the route they were typed on.
+  const [typed, setTyped] = useState<DeepLink | null>(null);
   const onEnds = (next: Ends) => {
+    setTyped(null);
     linkSettled.current = true;
     if (next.from !== from) {
       fromChosen.current = true;
@@ -578,6 +601,24 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
   const [coin, setCoin] = useState("USDC");
   const coins = coinsFor(routeCoins, from, to);
   const sendCoin = coins.includes(coin) && isOftCoin(coin) ? coin : null;
+  const pickCoin = (next: string, amount: string) => {
+    setTyped({
+      to: to as NonNullable<DeepLink["to"]>,
+      ...(amount.trim() ? { amount: amount.trim() } : {}),
+      ...(echoed?.address ? { recipient: echoed.address } : {}),
+    });
+    setCoin(next);
+  };
+  // The button that was pressed went with the old form: focus goes to the new form's.
+  const drawnCoin = useRef(coin);
+  useEffect(() => {
+    if (drawnCoin.current === coin) return;
+    drawnCoin.current = coin;
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(COIN_PICK_ID)?.focus({ preventScroll: true }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [coin]);
 
   const sourcePicker = (
     <div className="mb-6">
@@ -586,6 +627,7 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
         ends={ends}
         onChange={onEnds}
         {...(sourceBalances ? { balances: sourceBalances } : {})}
+        coin={sendCoin ?? "USDC"}
         disabled={busy}
       />
     </div>
@@ -607,8 +649,8 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
           </h1>
           <p className="px-2 pt-1 text-sm text-ink2 [text-wrap:pretty] md:text-[0.9375rem]">
             {ends.to === "stellar"
-              ? `${who ? whose : "Their"} Stellar wallet needs to have USDC added.`
-              : `Plain USDC arrives in ${whose} wallet.`}
+              ? `${who ? whose : "Their"} Stellar wallet needs to have ${sendCoin ?? "USDC"} added.`
+              : `Plain ${sendCoin ?? "USDC"} arrives in ${whose} wallet.`}
           </p>
         </header>
 
@@ -622,7 +664,7 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
         )}
 
         <div className="mt-[14px]">
-          <ReceiverEcho.Provider value={setReceiver}>
+          <SendCardContext onReceiver={setReceiver} coins={coins} onPickCoin={pickCoin}>
             <GlassCard id="bridge" labelledBy="bridge-heading" className="scroll-mt-24">
               {/* Only when the link filled something in: a route alone (`?from=…&to=…`, as the
                   route pages link) has nothing to check. */}
@@ -631,11 +673,6 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
                   Check the amount and the recipient address before you sign. Nothing is sent until
                   you approve it in your wallet.
                 </Notice>
-              )}
-              {!sendCoin && coins.length > 1 && (
-                <div className="px-5 pt-5 sm:px-6">
-                  <CoinChooser coin={coin} coins={coins} onChange={setCoin} disabled={busy} />
-                </div>
               )}
               {aptosFailed && aptosTransfer && from !== "aptos" && (
                 <div className="mb-6">
@@ -669,8 +706,8 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
                   from={from}
                   to={to}
                   coin={sendCoin}
-                  coins={coins}
-                  onCoinChange={setCoin}
+                  {...(typed?.amount ? { initialAmount: typed.amount } : {})}
+                  {...(typed?.recipient ? { initialRecipient: typed.recipient } : {})}
                   header={sourcePicker}
                   onBusyChange={setBusy}
                 />
@@ -679,7 +716,7 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
                   {...formRoute}
                   sourcePicker={sourcePicker}
                   onBusyChange={setBusy}
-                  prefill={prefill}
+                  prefill={typed ?? prefill}
                 />
               ) : from === "sui" && sui ? (
                 <SuiTransfer
@@ -759,11 +796,11 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
                   routes={env.evmRoutes}
                   sourcePicker={sourcePicker}
                   onBusyChange={setBusy}
-                  prefill={prefill}
+                  prefill={typed ?? prefill}
                 />
               )}
             </GlassCard>
-          </ReceiverEcho.Provider>
+          </SendCardContext>
         </div>
 
         <div className="xs">

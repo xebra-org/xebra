@@ -1,14 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  AddressField,
-  AmountField,
-  CoinChooser,
-  DonePass,
-  ReviewScreen,
-  SendBody,
-} from "./send-ui";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { SendCoins } from "./coin-picker";
+import { AddressField, AmountField, DonePass, ReviewScreen, SendBody } from "./send-ui";
 
 afterEach(() => {
   cleanup();
@@ -62,34 +56,91 @@ describe("AmountField", () => {
 });
 
 describe("AmountField coin picker", () => {
-  const field = (props: Record<string, unknown> = {}) => (
+  // jsdom has no layout, no media queries and no modal dialogs.
+  beforeAll(() => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    vi.stubGlobal("scrollBy", () => {});
+    HTMLDialogElement.prototype.showModal = function showModal() {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function close() {
+      this.open = false;
+      this.dispatchEvent(new Event("close"));
+    };
+  });
+
+  const field = (
+    coins: string[] | null,
+    onPick: (coin: string, amount: string) => void = () => {},
+    props: Record<string, unknown> = {},
+  ) => (
     <SendBody>
-      <AmountField id="send-amount" value="5" onChange={() => {}} {...props} />
+      <SendCoins.Provider value={coins && { coins, onPick }}>
+        <AmountField id="send-amount" value="7.5" onChange={() => {}} {...props} />
+      </SendCoins.Provider>
     </SendBody>
   );
+  const button = (coin = "USDC") =>
+    screen.getByRole("button", { name: `Coin you send: ${coin}` }) as HTMLButtonElement;
+  const rows = () => screen.getAllByRole("listitem").map((r) => r.querySelector("button"));
 
   it("is a plain label, not a control, while a route carries one coin", () => {
-    render(field({ coins: ["USDC"], onCoinChange: () => {} }));
-    expect(screen.queryByRole("combobox")).toBeNull();
+    render(field(["USDC"]));
+    expect(screen.queryByRole("button")).toBeNull();
+    cleanup();
+    render(field(null));
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("is a native select of the route's coins when it carries more, and tells the page the choice", () => {
-    const onCoinChange = vi.fn();
-    render(field({ coin: "USDC", coins: ["USDC", "USDT0"], onCoinChange }));
-    const select = screen.getByRole("combobox", { name: "Coin you send" });
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["USDC", "USDT0"]);
-    fireEvent.change(select, { target: { value: "USDT0" } });
-    expect(onCoinChange).toHaveBeenCalledWith("USDT0");
+  it("opens the same list as the network tiles, with the route's coins and their logos", () => {
+    render(field(["USDC", "USDT0"]));
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(button().getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(button());
+    expect(button().getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("dialog", { name: "Coin you send" }).className).toContain("net-list");
+    expect(rows().map((r) => r?.dataset.pick)).toEqual(["USDC", "USDT0"]);
+    expect(rows().map((r) => r?.querySelector("img")?.getAttribute("src"))).toEqual([
+      "/tokens/usdc.svg",
+      "/tokens/usdt0.svg",
+    ]);
+    expect(rows().map((r) => r?.getAttribute("aria-current"))).toEqual(["true", null]);
   });
 
-  it("stays a label when the page does not listen for a change", () => {
-    render(field({ coins: ["USDC", "USDT0"] }));
-    expect(screen.queryByRole("combobox")).toBeNull();
+  it("tells the page the choice with the amount typed, closes, and gives focus back", () => {
+    const onPick = vi.fn();
+    render(field(["USDC", "USDT0"], onPick));
+    fireEvent.click(button());
+    fireEvent.click(rows()[1] as HTMLElement);
+    expect(onPick.mock.calls).toEqual([["USDT0", "7.5"]]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(button());
+  });
+
+  it("only closes when the coin already chosen is picked", () => {
+    const onPick = vi.fn();
+    render(field(["USDC", "USDT0"], onPick));
+    fireEvent.click(button());
+    fireEvent.click(rows()[0] as HTMLElement);
+    expect(onPick).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("moves through the coins with the arrow keys", () => {
+    render(field(["USDC", "USDT0"]));
+    fireEvent.click(button());
+    const dialog = screen.getByRole("dialog");
+    fireEvent.keyDown(dialog, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rows()[0]);
+    fireEvent.keyDown(dialog, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rows()[1]);
+    fireEvent.keyDown(dialog, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(rows()[0]);
   });
 
   it("can be switched off with the rest of the field", () => {
-    render(field({ coins: ["USDC", "USDT0"], onCoinChange: () => {}, disabled: true }));
-    expect((screen.getByRole("combobox") as HTMLSelectElement).disabled).toBe(true);
+    render(field(["USDC", "USDT0"], undefined, { disabled: true }));
+    expect(button().disabled).toBe(true);
   });
 });
 
@@ -222,18 +273,6 @@ describe("DonePass", () => {
       </SendBody>,
     );
     expect(screen.queryByRole("button", { name: "Send again" })).toBeNull();
-  });
-});
-
-describe("CoinChooser", () => {
-  it("offers the coins the route carries, and nothing when it carries only one", () => {
-    const { container, rerender } = render(
-      <CoinChooser coin="USDC" coins={["USDC", "USDT0", "PYUSD"]} onChange={() => undefined} />,
-    );
-    const select = screen.getByLabelText("Coin you send") as HTMLSelectElement;
-    expect([...select.options].map((o) => o.value)).toEqual(["USDC", "USDT0", "PYUSD"]);
-    rerender(<CoinChooser coin="USDC" coins={["USDC"]} onChange={() => undefined} />);
-    expect(container.querySelector("select")).toBeNull();
   });
 });
 

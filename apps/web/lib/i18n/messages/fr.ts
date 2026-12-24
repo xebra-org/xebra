@@ -189,6 +189,7 @@ export const fr = {
   "route.swapsWithTo": "Échange avec Vers",
   "route.swapsWithFrom": "Échange avec De",
   "send.usdcAmount": "{amount} USDC",
+  "send.coin": "Jeton que vous envoyez",
   "saved.edit": "Modifier",
   "saved.receivers": "Destinataires enregistrés",
   "saved.group": "Destinataires enregistrés, sur cet appareil",

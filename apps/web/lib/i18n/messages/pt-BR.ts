@@ -186,6 +186,7 @@ export const ptBR = {
   "route.swapsWithTo": "Troca com Para",
   "route.swapsWithFrom": "Troca com De",
   "send.usdcAmount": "{amount} USDC",
+  "send.coin": "Moeda que você envia",
   "saved.edit": "Editar",
   "saved.receivers": "Destinatários salvos",
   "saved.group": "Destinatários salvos, neste dispositivo",

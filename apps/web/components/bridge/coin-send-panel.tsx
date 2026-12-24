@@ -28,6 +28,7 @@ import {
   ReviewScreen,
   SendBody,
   SendCta,
+  TheyGet,
   layerZeroMovingCopy,
   layerZeroWindow,
 } from "./send-ui";
@@ -56,16 +57,17 @@ function CoinSendInner({
   from,
   to,
   coin,
-  coins,
-  onCoinChange,
+  initialAmount = "5",
+  initialRecipient = "",
   header,
   onBusyChange,
 }: {
   from: string;
   to: string;
   coin: Exclude<Coin, "USDC">;
-  coins: readonly string[];
-  onCoinChange: (coin: string) => void;
+  /** What was typed before this coin was chosen. */
+  initialAmount?: string;
+  initialRecipient?: string;
   header?: React.ReactNode;
   onBusyChange?: (busy: boolean) => void;
 }) {
@@ -93,8 +95,8 @@ function CoinSendInner({
     [],
   );
 
-  const [amount, setAmount] = useState("5");
-  const [recipient, setRecipient] = useState("");
+  const [amount, setAmount] = useState(initialAmount);
+  const [recipient, setRecipient] = useState(initialRecipient);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [step, setStep] = useState<string | null>(null);
@@ -404,8 +406,6 @@ function CoinSendInner({
         value={amount}
         onChange={setAmount}
         coin={coin}
-        coins={coins}
-        onCoinChange={onCoinChange}
         error={
           amount.trim() !== "" && !amountOk
             ? "Enter an amount greater than zero, with up to 6 decimals."
@@ -444,11 +444,12 @@ function CoinSendInner({
         </p>
       </AddressField>
 
-      {quote && (
-        <p className="hint">
-          They get about <span className="num">{quote.recipientGets}</span> {coin}.
-        </p>
-      )}
+      <TheyGet
+        value={quote ? quote.recipientGets : null}
+        coin={coin}
+        pending={amountOk && !quoteError ? "…" : "—"}
+        htmlFor="coin-send-amount"
+      />
 
       {quoteError && amountOk && (
         <Notice tone="alarm" title="Cannot price this" className="mb-5">

@@ -30,9 +30,11 @@ describe("COINS display data", () => {
     }
   });
 
-  it("has a logo for USDC and PYUSD, and lists USDG and AUSD", () => {
+  it("has a logo for every coin that can be sent, and lists USDG and AUSD", () => {
     expect(coinDisplay("USDC")?.logoPath).toBe("/tokens/usdc.svg");
     expect(coinDisplay("PYUSD")?.logoPath).toBe("/tokens/pyusd.svg");
+    expect(coinDisplay("USDT0")?.logoPath).toBe("/tokens/usdt0.svg");
+    expect(coinDisplay("USDe")?.logoPath).toBe("/tokens/usde.svg");
     expect(coinDisplay("USDG")?.issuerSite).toBe("https://globaldollar.com");
     expect(coinDisplay("AUSD")?.issuerSite).toBe("https://www.agora.finance");
   });
