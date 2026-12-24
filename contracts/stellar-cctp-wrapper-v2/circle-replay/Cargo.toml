@@ -1,0 +1,12 @@
+[package]
+name = "xebra-cctp-wrapper-v2-circle-replay"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Its own workspace and lockfile: Circle's captured state is Protocol 30, which needs the SDK 30 host,
+# while the wrapper stays on SDK 27. The two meet only through the wrapper's built WASM.
+[workspace]
+
+[dev-dependencies]
+kanatoko = { version = "30.1.2", default-features = false, features = ["host-30"] }
