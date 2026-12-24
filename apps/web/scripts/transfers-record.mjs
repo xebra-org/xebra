@@ -9,6 +9,8 @@
  *
  *   - Stellar and Arc: every `BridgeInitiated` event from Xebra's contracts (both Stellar ones).
  *   - Into Stellar: every mint Xebra's relayer accounts signed (Sui, Solana, Aptos to Stellar).
+ *   - From Stellar over LayerZero: every coin payment into Xebra's fee account, joined to its send.
+ *   - Every row's delivery, from Circle's record of the burn (or the chain's, or LayerZero's).
  *   - Solana and Sui: every payment into Xebra's fee address made in the same transaction as
  *     Circle's burn (the transaction also carries the `xebra` memo on Solana).
  *   - Aptos and EVM chains: every USDC payment into Xebra's fee address, marked `tagged` on EVM when

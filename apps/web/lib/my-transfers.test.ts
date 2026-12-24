@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  askArrived,
   MAX_MINE,
   type MyTransfer,
   addSent,
@@ -157,5 +158,36 @@ describe("mergeWithRecord", () => {
 
   it("shows nothing without a connected wallet", () => {
     expect(mergeWithRecord([row()], [rec()], [], 4)).toEqual([]);
+  });
+});
+
+describe("askArrived", () => {
+  const asks = (body: unknown, status = 200) => {
+    const f = vi.fn(async (_url: string) => Response.json(body, { status }));
+    vi.stubGlobal("fetch", f);
+    return f;
+  };
+
+  it("asks Xebra's API about the transfer, naming a coin that is not USDC", async () => {
+    const f = asks({ state: "delivered" });
+    expect(await askArrived({ tx: "ab", from: "stellar", coin: "USDC" })).toBe(true);
+    expect(await askArrived({ tx: "ab", from: "stellar", coin: "USDT0" })).toBe(true);
+    expect(f.mock.calls.map((c) => c[0])).toEqual([
+      "/v1/transfers/stellar/ab",
+      "/v1/transfers/stellar/ab?coin=USDT0",
+    ]);
+    vi.unstubAllGlobals();
+  });
+
+  it("never says it arrived when it is on the way or cannot be told", async () => {
+    asks({ state: "delivering" });
+    expect(await askArrived({ tx: "ab", from: "stellar" })).toBe(false);
+    asks({ state: "delivered" }, 503);
+    expect(await askArrived({ tx: "ab", from: "stellar" })).toBe(false);
+    vi.stubGlobal("fetch", async () => {
+      throw new Error("offline");
+    });
+    expect(await askArrived({ tx: "ab", from: "stellar" })).toBe(false);
+    vi.unstubAllGlobals();
   });
 });

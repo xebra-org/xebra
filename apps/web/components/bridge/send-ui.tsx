@@ -22,6 +22,7 @@ import {
   useState,
 } from "react";
 import { friendlyAddressError, receiverRefusal } from "../../lib/address-family";
+import { coinDisplay } from "../../lib/coins";
 import { formatShortDate } from "../../lib/format-locale";
 import { type Locale, t } from "../../lib/i18n";
 import { rich } from "../../lib/i18n/rich";
@@ -1001,6 +1002,7 @@ export function MovingScreen({
   done,
   nowLine,
   stuck,
+  coin = "USDC",
   children,
 }: {
   title?: string | undefined;
@@ -1010,6 +1012,8 @@ export function MovingScreen({
   nowLine: ReactNode;
   /** What to do if it stalls: shown folded. */
   stuck?: ReactNode | undefined;
+  /** The coin on the way: its logo walks the stripes, in its colour. */
+  coin?: string | undefined;
   children?: ReactNode | undefined;
 }) {
   return (
@@ -1017,7 +1021,7 @@ export function MovingScreen({
       <h1 className="screen-title">{title}</h1>
       {lede && <p className="lede">{lede}</p>}
       <div className="xs-plate">
-        <div className="road">
+        <div className="road" data-coin={coin}>
           <ol className="stripes" aria-label={t("moving.progress")}>
             {steps.map((s, i) => (
               <li
@@ -1029,7 +1033,13 @@ export function MovingScreen({
                 <Tick />
                 <span>{s}</span>
                 {i === done && (
-                  <img className="walker" src="/tokens/usdc.svg" alt="" width={56} height={56} />
+                  <img
+                    className="walker"
+                    src={coinDisplay(coin)?.logoPath ?? "/tokens/usdc.svg"}
+                    alt=""
+                    width={56}
+                    height={56}
+                  />
                 )}
               </li>
             ))}

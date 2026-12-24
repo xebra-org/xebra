@@ -48,7 +48,9 @@ export default async function Page({ params }: { params: Promise<{ tx: string }>
   const t = found.transfer;
 
   const figures = receiptFigures(t);
-  const domain = sourceDomainOf(t.source);
+  // Only USDC goes through Circle; another coin cannot be asked about there, or finished on /claim.
+  const isUsdc = t.coin === "USDC";
+  const domain = isUsdc ? sourceDomainOf(t.source) : null;
   return (
     <>
       <ContentHeader current="/transfers" />
@@ -60,11 +62,13 @@ export default async function Page({ params }: { params: Promise<{ tx: string }>
             sourceTx: t.sourceTx,
             sourceTxUrl: t.sourceTxUrl,
             deliveryTxUrl: t.deliveryTxUrl ?? null,
+            coin: t.coin,
           }}
           figures={figures}
           // `undefined` is Stellar (no src); `null` is a source Circle cannot be asked about.
           domain={domain === undefined ? "stellar" : domain}
-          finish={finishHref(t, sourcesOff())}
+          // The receipt asks Circle itself, so it does not wait for the record to call it unfinished.
+          finish={isUsdc ? finishHref({ ...t, claimable: true }, sourcesOff()) : null}
           shareUrl={`${SITE_URL}${receiptHref(t)}`}
         />
       </main>

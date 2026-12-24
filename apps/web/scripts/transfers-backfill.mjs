@@ -26,7 +26,12 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { STELLAR_RELAYERS, listedTransfer, stellarAccountTransfers } from "./lib/chain-readers.mjs";
+import {
+  STELLAR_RELAYERS,
+  layerZeroTransfer,
+  listedTransfer,
+  stellarAccountTransfers,
+} from "./lib/chain-readers.mjs";
 
 const here = dirname(new URL(import.meta.url).pathname);
 const OUT = resolve(here, "data/transfers-backfill.json");
@@ -47,6 +52,12 @@ const DEPTH = 4;
  * Sui pilot (6 to 8 Nov 2026), and each is checked against Circle before it is written.
  */
 const LISTED = [
+  {
+    chain: "stellar",
+    tx: "bdb78a520cd66f11c691981db563c6c45baac8338a8cf69d92ce1768c888af75",
+    coin: "USDT0",
+    note: "The first USDT0 sent from Stellar. Xebra's fee beside it was never taken, so no payment names it.",
+  },
   {
     chain: "stellar",
     tx: "92421fa248da1b1d4418784d5bd91adc4238dae72120e8f740920db7381905a7",
@@ -108,9 +119,12 @@ try {
 for (const row of kept) rows.set(row.id, row);
 
 for (const item of LISTED) {
-  const row = await listedTransfer(item);
+  const row = await (item.coin ? layerZeroTransfer(item) : listedTransfer(item));
+  if (!row) throw new Error(`no record of ${item.tx}`);
   rows.set(row.id, row);
-  console.log(`listed ${item.chain} ${item.tx}: ${row.amount} USDC to ${row.domain}`);
+  console.log(
+    `listed ${item.chain} ${item.tx}: ${row.amount} ${row.coin ?? "USDC"} to ${row.to ?? row.domain}`,
+  );
 }
 
 const transfers = [...rows.values()].sort((a, b) => a.at.localeCompare(b.at));

@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { coinsFor, isCoinPair, isOftCoin, movingStep, scanUrl, weiToHex } from "./coin-send";
+import { describe, expect, it, vi } from "vitest";
+import {
+  coinsFor,
+  isCoinPair,
+  isOftCoin,
+  movingStep,
+  scanUrl,
+  weiToHex,
+  submitFeeAfter,
+} from "./coin-send";
 
 const routes = [
   { from: "stellar", to: "arbitrum", coins: ["USDC", "USDT0"] },
@@ -48,5 +56,50 @@ describe("helpers", () => {
   });
   it("links the send on LayerZero Scan", () => {
     expect(scanUrl("abc")).toBe("https://layerzeroscan.com/tx/abc");
+  });
+});
+
+describe("submitFeeAfter", () => {
+  it("does not submit the fee until the send is in a ledger", async () => {
+    const order: string[] = [];
+    let land = () => {};
+    const landed = new Promise<void>((r) => {
+      land = () => {
+        order.push("landed");
+        r();
+      };
+    });
+    const paid = submitFeeAfter(
+      () => landed,
+      async () => order.push("fee"),
+    );
+    await Promise.resolve();
+    expect(order).toEqual([]);
+    land();
+    await paid;
+    expect(order).toEqual(["landed", "fee"]);
+  });
+
+  it("tries again when the network turns the fee away, then gives up", async () => {
+    const submit = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("TRY_AGAIN_LATER"))
+      .mockResolvedValue({});
+    await submitFeeAfter(async () => {}, submit, { waitMs: 0 });
+    expect(submit).toHaveBeenCalledTimes(2);
+    const never = vi.fn().mockRejectedValue(new Error("no"));
+    await expect(submitFeeAfter(async () => {}, never, { tries: 3, waitMs: 0 })).rejects.toThrow(
+      "no",
+    );
+    expect(never).toHaveBeenCalledTimes(3);
+  });
+
+  it("takes no fee when the send never landed", async () => {
+    const submit = vi.fn();
+    const failed = async () => {
+      throw new Error("failed");
+    };
+    await expect(submitFeeAfter(failed, submit)).rejects.toThrow("failed");
+    expect(submit).not.toHaveBeenCalled();
   });
 });

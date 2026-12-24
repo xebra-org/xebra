@@ -277,6 +277,42 @@ describe("a build", () => {
   });
 });
 
+describe("a network that cannot be read", () => {
+  const send = {
+    coin: "USDT0",
+    from: "stellar",
+    to: "arbitrum",
+    amount: 5_000_000n,
+    sender: G,
+    recipient: FEE_EVM,
+    pricing: ANYONE,
+  };
+
+  it("is asked once more before the person is told", async () => {
+    const { svc, stellar } = setup();
+    stellar.mockRejectedValueOnce(new Error("socket hang up"));
+    expect((await svc.build(send)).steps.map((x) => x.id)).toEqual(["send", "fee"]);
+    expect(stellar).toHaveBeenCalledTimes(2);
+  });
+
+  it("then says to try again, not that something is wrong on our side", async () => {
+    const { svc, stellar } = setup();
+    stellar.mockRejectedValue(new Error("socket hang up"));
+    await expect(svc.build(send)).rejects.toMatchObject({
+      code: "upstream_unavailable",
+      message: "The network could not be read just now. Nothing was sent. Try again in a moment.",
+    });
+    expect(stellar).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not ask twice when the answer was a refusal", async () => {
+    const { svc, stellar } = setup();
+    stellar.mockRejectedValue(new OftError("insufficient_balance", "Your wallet holds less."));
+    await expect(svc.build(send)).rejects.toMatchObject({ code: "insufficient_balance" });
+    expect(stellar).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("a status", () => {
   const read = (d: OftDelivery) =>
     setup({}, d).svc.status({ chain: "stellar", tx: "ab".repeat(32), coin: "USDT0" });
