@@ -204,3 +204,30 @@ describe("a LayerZero row", () => {
     expect(rec?.totals.usdcSent).toBe(50);
   });
 });
+
+describe("claimable", () => {
+  const raw = (more: object) => ({
+    updatedAt: "2026-12-24T10:00:00Z",
+    transfers: [
+      {
+        id: "stellar:1",
+        source: "stellar",
+        proof: "contract",
+        sourceTx: "t1",
+        sourceTxUrl: "https://x.example/t1",
+        at: "2026-12-24T09:00:00Z",
+        ...more,
+      },
+    ],
+  });
+  const claimable = (more: object) => parseRecord(raw(more))?.transfers[0]?.claimable;
+
+  it("is kept only as true, and never beside a delivery", () => {
+    expect(claimable({ claimable: true })).toBe(true);
+    expect(claimable({})).toBeUndefined();
+    expect(claimable({ claimable: "yes" })).toBeUndefined();
+    expect(
+      claimable({ claimable: true, deliveryTx: "m", deliveryTxUrl: "https://x.example/m" }),
+    ).toBeUndefined();
+  });
+});

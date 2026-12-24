@@ -766,7 +766,19 @@
   color: var(--card);
 }
 .xs .stripe.now::before {
-  background: var(--accent);
+  background: var(--coin, var(--accent));
+}
+/* USDT0's green, a lighter one on the dark theme so the step's dark words stay readable on it. */
+.xs .road[data-coin="USDT0"] {
+  --coin: #00a67a;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .xs .road[data-coin="USDT0"] {
+    --coin: #00805e;
+  }
+}
+:root[data-theme="light"] .xs .road[data-coin="USDT0"] {
+  --coin: #00805e;
 }
 @media (min-width: 720px) {
   .xs .road {

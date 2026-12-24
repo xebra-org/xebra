@@ -3,15 +3,19 @@
 import { rpc } from "@stellar/stellar-sdk";
 import { TransactionBuilder } from "@stellar/stellar-sdk";
 import { type Coin, type Quote, type TransferBuild, createXebraClient } from "@xebra/sdk";
-import { EVM_CHAINS, type EvmChain, checkAddressOn } from "@xebra/sdk/core";
+import { EVM_CHAINS, type EvmChain, checkAddressOn, parseOftAmount } from "@xebra/sdk/core";
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import type { Hex } from "viem";
-import { submitSigned } from "../../lib/cctp-bridge";
-import { movingStep, scanUrl as scanLink, weiToHex } from "../../lib/coin-send";
+import { UncertainSubmitError, submitSigned, waitForTx } from "../../lib/cctp-bridge";
+import { readCoinBalance } from "../../lib/coin-balance";
+import { movingStep, scanUrl as scanLink, submitFeeAfter, weiToHex } from "../../lib/coin-send";
 import { env } from "../../lib/env";
 import { ensureChain, sendTransaction, waitForReceipt } from "../../lib/evm-rpc";
 import { reportError } from "../../lib/format-error";
+import { t } from "../../lib/i18n";
+import { unitsToInput } from "../../lib/max-amount";
+import { noteArrived, noteSent } from "../../lib/my-transfers";
 import {
   STELLAR_RECIPIENT_INVALID,
   STELLAR_RECIPIENT_PLACEHOLDER,
@@ -50,7 +54,8 @@ const POLL_MS = 20_000;
 
 interface Sent {
   tx: string;
-  feePaid: boolean;
+  /** Null while Xebra's fee is still being paid. */
+  feePaid: boolean | null;
 }
 
 function CoinSendInner({
@@ -99,8 +104,14 @@ function CoinSendInner({
   const [recipient, setRecipient] = useState(initialRecipient);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
+  /** Counts the times "Try again" asked for the price. */
+  const [asked, setAsked] = useState(0);
+  /** What the wallet holds of the coin, in 6-decimal units. Null: not read. */
+  const [balance, setBalance] = useState<bigint | null>(null);
   const [step, setStep] = useState<string | null>(null);
-  const [error, setError] = useState<{ text: string; declined: boolean } | null>(null);
+  const [error, setError] = useState<{ text: string; declined: boolean; retry: boolean } | null>(
+    null,
+  );
   const [sent, setSent] = useState<Sent | null>(null);
   const [state, setState] = useState<string>("pending");
   const [reviewing, setReviewing] = useState(false);
@@ -109,7 +120,28 @@ function CoinSendInner({
     ? checkAddressOn(dest, recipient).ok
     : readStellarRecipient(recipient) !== null;
   const amountOk = /^\d{1,12}(\.\d{1,6})?$/.test(amount.trim()) && Number(amount) > 0;
+  const over = amountOk && balance !== null && parseOftAmount(amount.trim(), 6) > balance;
   const busy = step !== null || sent !== null;
+
+  const sentTx = sent?.tx;
+  // Read again after a send: the wallet holds less then.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sentTx is there to read again
+  useEffect(() => {
+    setBalance(null);
+    if (!sender) return;
+    const stop = new AbortController();
+    readCoinBalance({
+      coin,
+      chain: from,
+      owner: sender,
+      horizonUrl: env.horizonUrl,
+      networkPassphrase: env.stellarNetworkPassphrase,
+      signal: stop.signal,
+    }).then((held) => {
+      if (!stop.signal.aborted) setBalance(held);
+    });
+    return () => stop.abort();
+  }, [coin, from, sender, sentTx]);
 
   useEffect(() => {
     onBusyChange?.(busy);
@@ -117,6 +149,7 @@ function CoinSendInner({
   }, [busy, onBusyChange]);
 
   // Priced as the API prices it, a moment after typing stops.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asked is there to ask again
   useEffect(() => {
     setQuote(null);
     setQuoteError(null);
@@ -142,7 +175,7 @@ function CoinSendInner({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [client, from, to, amount, amountOk, coin, sender]);
+  }, [client, from, to, amount, amountOk, coin, sender, asked]);
 
   // After the send: follow it on LayerZero Scan until it arrives.
   useEffect(() => {
@@ -151,6 +184,7 @@ function CoinSendInner({
     const tick = async () => {
       try {
         const status = await client.getTransfer(from as never, sent.tx, { coin });
+        if (status.state === "delivered") noteArrived(sent.tx);
         if (!cancelled) setState(status.state);
       } catch {
         // Not seen yet, or LayerZero Scan cannot be read: neither says the send failed.
@@ -163,6 +197,21 @@ function CoinSendInner({
       clearInterval(timer);
     };
   }, [client, from, coin, sent, state]);
+
+  /** Lists the send under "Recent transfers". */
+  function list(tx: string, address: string) {
+    noteSent({
+      tx,
+      from,
+      to,
+      sender: address,
+      receiver: recipient.trim(),
+      amount: quote?.recipientGets ?? null,
+      coin,
+      at: Date.now(),
+      href: scanLink(tx),
+    });
+  }
 
   async function signAndSendStellar(steps: TransferBuild["steps"], address: string) {
     if (!stellarKit) throw new Error("Connect a Stellar wallet first.");
@@ -187,6 +236,7 @@ function CoinSendInner({
     }
     const server = new rpc.Server(env.sorobanRpcUrl);
     let hash: string | null = null;
+    let landed = Promise.resolve();
     let feePaid = false;
     for (const s of signed) {
       const tx = TransactionBuilder.fromXDR(s.xdr, s.passphrase);
@@ -194,10 +244,28 @@ function CoinSendInner({
         setStep("Sending");
         const r = await submitSigned(server, tx, "send", address, { horizonUrl: env.horizonUrl });
         hash = r.txHash;
-        setSent({ tx: hash, feePaid: false });
-      } else if (s.id === "fee" && hash) {
+        setSent({ tx: hash, feePaid: null });
+        setStep("Waiting for Stellar to confirm it");
+        landed = waitForTx({ horizonUrl: env.horizonUrl }, hash);
         try {
-          await submitSigned(server, tx, "fee", address, { horizonUrl: env.horizonUrl });
+          await landed;
+        } catch (err) {
+          // Refused by the network after all: there is nothing on the way to follow. Any other
+          // failure only means Stellar could not be asked in time, and the send is still followed.
+          if (err instanceof Error && err.message.includes("was included in a ledger but failed")) {
+            setSent(null);
+            throw new Error("Stellar turned the send down. Nothing has moved.", { cause: err });
+          }
+        }
+        list(hash, address);
+      } else if (s.id === "fee" && hash) {
+        const confirmed = landed;
+        setStep("Paying Xebra's fee");
+        try {
+          await submitFeeAfter(
+            () => confirmed,
+            () => submitSigned(server, tx, "fee", address, { horizonUrl: env.horizonUrl }),
+          );
           feePaid = true;
         } catch (err) {
           console.warn("xebra fee not sent", err);
@@ -232,7 +300,8 @@ function CoinSendInner({
         setStep("Confirm the send in your wallet");
         hash = await sendTransaction(provider, tx);
         // From here it is out and cannot be recalled.
-        setSent({ tx: hash, feePaid: false });
+        setSent({ tx: hash, feePaid: null });
+        list(hash, address);
       } else if (s.id === "fee") {
         setStep("Confirm Xebra's fee in your wallet");
         try {
@@ -271,7 +340,12 @@ function CoinSendInner({
       else await signAndSendEvm(build.steps, sender);
     } catch (err) {
       const text = reportError("coin send failed", err);
-      setError({ text, declined: DECLINED.test(text) });
+      // A send that may have gone out is not offered again: a second one would be paid twice.
+      setError({
+        text,
+        declined: DECLINED.test(text),
+        retry: !(err instanceof UncertainSubmitError),
+      });
     } finally {
       setStep(null);
     }
@@ -286,6 +360,7 @@ function CoinSendInner({
     });
     return (
       <MovingScreen
+        coin={coin}
         lede={`${quote?.amount ?? amount.trim()} ${coin} from ${sourceName} to ${destName}.`}
         steps={copy.steps}
         done={movingStep(state)}
@@ -296,7 +371,8 @@ function CoinSendInner({
         }
         stuck={copy.stuck}
       >
-        {!sent.feePaid && (
+        {sent.feePaid === null && step && <p className="hint">{step}</p>}
+        {sent.feePaid === false && (
           <p className="hint">Xebra&rsquo;s fee was not paid. The send is not affected.</p>
         )}
         <p className="hint">
@@ -321,7 +397,7 @@ function CoinSendInner({
     );
   }
 
-  const canSend = amountOk && recipientOk && quote !== null && step === null;
+  const canSend = amountOk && !over && recipientOk && quote !== null && step === null;
   const errorNotice = error && (
     <Notice
       tone={error.declined ? "info" : "alarm"}
@@ -329,6 +405,13 @@ function CoinSendInner({
       className="mt-5"
     >
       {error.text}
+      {error.retry && !error.declined && (
+        <div className="mt-3">
+          <button type="button" className="sm" onClick={send} disabled={!canSend}>
+            {t("error.retry")}
+          </button>
+        </div>
+      )}
     </Notice>
   );
   const gas = quote?.fees.network;
@@ -409,7 +492,19 @@ function CoinSendInner({
         error={
           amount.trim() !== "" && !amountOk
             ? "Enter an amount greater than zero, with up to 6 decimals."
-            : undefined
+            : over && balance !== null
+              ? balance === 0n
+                ? `You have no ${coin} on ${sourceName}.`
+                : `You have ${unitsToInput(balance, 6)} ${coin}. Send that or less.`
+              : undefined
+        }
+        balance={
+          balance === null
+            ? undefined
+            : {
+                text: unitsToInput(balance, 6),
+                onMax: balance > 0n ? () => setAmount(unitsToInput(balance, 6)) : undefined,
+              }
         }
         hint={`Xebra's fee comes out of it. LayerZero's fee is paid on top, in ${
           fromStellar ? "XLM" : (source?.nativeCurrency.symbol ?? "the gas coin")
@@ -440,7 +535,7 @@ function CoinSendInner({
         <p className="hint" id="coin-send-recipient-note">
           {dest
             ? `Any ${destName} wallet address. Check it carefully: a send cannot be reversed.`
-            : `${stellarRecipientHint(recipient)} It must hold a ${coin} trustline: the send is refused otherwise, before you sign.`}
+            : `${stellarRecipientHint(recipient, coin)} Without it the send is refused before you sign.`}
         </p>
       </AddressField>
 
@@ -454,6 +549,11 @@ function CoinSendInner({
       {quoteError && amountOk && (
         <Notice tone="alarm" title="Cannot price this" className="mb-5">
           {quoteError}
+          <div className="mt-3">
+            <button type="button" className="sm" onClick={() => setAsked((n) => n + 1)}>
+              {t("error.retry")}
+            </button>
+          </div>
         </Notice>
       )}
 

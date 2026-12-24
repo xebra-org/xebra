@@ -33,6 +33,14 @@ describe("readDelivery", () => {
     expect(d).toEqual({ state: "delivered", forwardTxHash: "0xfeed", reason: null });
   });
 
+  it("is delivered once Circle names the mint, with no forward or after a failed one", () => {
+    const minted = { state: "delivered", forwardTxHash: "ExZQ", reason: null };
+    expect(readDelivery(msg({ destinationMintTxHash: "ExZQ" }))).toEqual(minted);
+    expect(readDelivery(msg({ destinationMintTxHash: "ExZQ", forwardState: "FAILED" }))).toEqual(
+      minted,
+    );
+  });
+
   it("is delivered even if the attestation field lags behind the forward", () => {
     const d = readDelivery(
       msg({ status: "pending_confirmations", attestation: null, forwardState: "COMPLETE" }),

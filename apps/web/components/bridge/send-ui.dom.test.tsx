@@ -2,7 +2,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SendCoins } from "./coin-picker";
-import { AddressField, AmountField, DonePass, ReviewScreen, SendBody } from "./send-ui";
+import {
+  AddressField,
+  AmountField,
+  DonePass,
+  MovingScreen,
+  ReviewScreen,
+  SendBody,
+} from "./send-ui";
 
 afterEach(() => {
   cleanup();
@@ -273,6 +280,17 @@ describe("DonePass", () => {
       </SendBody>,
     );
     expect(screen.queryByRole("button", { name: "Send again" })).toBeNull();
+  });
+});
+
+describe("MovingScreen coin", () => {
+  it("walks the coin being sent, not always USDC", () => {
+    const { container, rerender } = render(<MovingScreen done={1} nowLine="Sent." coin="USDT0" />);
+    const logo = () => container.querySelector(".walker")?.getAttribute("src");
+    expect(logo()).toBe("/tokens/usdt0.svg");
+    expect(container.querySelector(".road")?.getAttribute("data-coin")).toBe("USDT0");
+    rerender(<MovingScreen done={1} nowLine="Sent." />);
+    expect(logo()).toBe("/tokens/usdc.svg");
   });
 });
 
