@@ -5,6 +5,7 @@ import { SEO_LOCALES, type SeoLocale } from "./i18n";
 import { esFaq, esPages } from "./locales/es";
 import { frFaq, frPages } from "./locales/fr";
 import { ptBrFaq, ptBrPages } from "./locales/pt-BR";
+import { type RouteInfo, isIndexedRoute } from "./routes";
 
 /** The written pages that have a translation, by their English path segment. */
 export const LOCALIZED_PAGES = ["faq", "fees", "how-it-works", "security"] as const;
@@ -57,4 +58,19 @@ export function routeLocales(
   published: readonly Locale[] = PUBLISHED_CONTENT_LOCALES,
 ): SeoLocale[] {
   return SEO_LOCALES.filter((locale) => locale !== "en" && published.includes(locale));
+}
+
+/**
+ * The languages the page at this English path is served in, English first: what its `hreflang`
+ * alternates name. Empty when it has no published translation, so none points at a missing page.
+ */
+export function pageLocales(
+  path: string,
+  route?: Pick<RouteInfo, "from" | "to">,
+  published: readonly Locale[] = PUBLISHED_CONTENT_LOCALES,
+): Locale[] {
+  let translated: Locale[];
+  if (route) translated = isIndexedRoute(route) ? routeLocales(published) : [];
+  else translated = published.filter((locale) => localizedDoc(locale, path.slice(1)));
+  return translated.length > 0 ? ["en", ...translated] : [];
 }

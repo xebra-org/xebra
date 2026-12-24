@@ -1,9 +1,20 @@
 import type { MetadataRoute } from "next";
 import { localePath } from "../lib/seo/i18n";
 import { getDocs } from "../lib/seo/live";
-import { localizedParams, routeLocales } from "../lib/seo/localized";
-import { isIndexedRoute } from "../lib/seo/routes";
-import { CONTENT_UPDATED, absoluteUrl } from "../lib/site";
+import { localizedParams, pageLocales, routeLocales } from "../lib/seo/localized";
+import { type RouteInfo, isIndexedRoute } from "../lib/seo/routes";
+import { CONTENT_UPDATED, absoluteUrl, languageAlternates } from "../lib/site";
+
+/** A page's entry in each of its languages names all of them. Nothing for an untranslated page. */
+function alternates(
+  path: string,
+  route?: RouteInfo,
+): Pick<MetadataRoute.Sitemap[number], "alternates"> {
+  const languages = languageAlternates(path, pageLocales(path, route));
+  if (!languages) return {};
+  const absolute = Object.entries(languages).map(([locale, href]) => [locale, absoluteUrl(href)]);
+  return { alternates: { languages: Object.fromEntries(absolute) } };
+}
 
 /** Every page offered to search engines. Re-read hourly, as a Stellar route can go live between deploys. */
 export const revalidate = 3600;
@@ -30,18 +41,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: CONTENT_UPDATED,
     changeFrequency: d.section === "routes" ? "weekly" : "monthly",
     priority: d.path === "/" ? 1 : d.section === "routes" ? 0.7 : 0.8,
+    ...alternates(d.path, d.route),
   }));
   // Translated pages: none until a language is in `PUBLISHED_CONTENT_LOCALES`.
   const translated: MetadataRoute.Sitemap = [
-    ...localizedParams().map(({ locale, page }) => `/${locale}/${page}`),
+    ...localizedParams().map(({ locale, page }) => ({
+      path: `/${locale}/${page}`,
+      english: `/${page}`,
+      route: undefined,
+    })),
     ...routeLocales().flatMap((locale) =>
-      indexed.flatMap((d) => (d.route ? [localePath(d.path, locale)] : [])),
+      indexed.flatMap((d) =>
+        d.route ? [{ path: localePath(d.path, locale), english: d.path, route: d.route }] : [],
+      ),
     ),
-  ].map((path) => ({
+  ].map(({ path, english, route }) => ({
     url: absoluteUrl(path),
     lastModified: CONTENT_UPDATED,
     changeFrequency: "monthly",
     priority: 0.5,
+    ...alternates(english, route),
   }));
   return [...written, ...screens, ...legal, ...translated];
 }

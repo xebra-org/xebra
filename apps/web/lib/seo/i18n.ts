@@ -1,5 +1,4 @@
-import { SITE_URL } from "../site";
-import { ENDPOINT_NAMES, type RouteInfo, isIndexedRoute } from "./routes";
+import { ENDPOINT_NAMES, type RouteInfo } from "./routes";
 
 export type SeoLocale = "en" | "es" | "pt-BR";
 
@@ -176,22 +175,4 @@ export function renderLocalizedRoute(
     description: t.description(from, to),
     markdown: `${markdown}\n`,
   };
-}
-
-/**
- * Returns `hreflang` alternates ONLY for locales that have a translated page.
- * For route pages, returns an empty map if the route is not indexed (`isIndexedRoute`).
- */
-export function sitemapAlternates(
-  path: string,
-  translatedLocales: readonly SeoLocale[],
-  route?: Pick<RouteInfo, "from" | "to">,
-): Record<string, string> {
-  if (route && !isIndexedRoute(route)) return {};
-  const alternates: Record<string, string> = {};
-  for (const locale of translatedLocales) {
-    if (!Object.hasOwn(ROUTE_TEMPLATES, locale)) continue;
-    alternates[locale] = `${SITE_URL}${localePath(path, locale)}`;
-  }
-  return alternates;
 }
