@@ -982,6 +982,10 @@ export const en = {
   "suiForm.checkingCircle": "Checking with Circle",
   "hlForm.badAddress": "That address is not one this chain takes.",
   "aptosForm.walletLoading": "The Stellar wallet is still loading.",
+  "receipt.loadFailed.title": "We couldn't load this receipt just now",
+  "receipt.loadFailed.body":
+    "The transfer record did not answer in time. This says nothing about the transfer: any USDC that was sent is safe on chain. Try again in a moment.",
+  "receipt.loadFailed.lookUp": "Look it up on the claim page",
 } as const;
 
 export type MessageKey = keyof typeof en;

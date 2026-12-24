@@ -190,9 +190,11 @@ export default async function Page({
                   {c.counted - c.listed === 1
                     ? msg("transfers.counted.otherOne")
                     : msg(
+                        // Exactly one has its own sentence. 21 is "one" in Russian, but it
+                        // still needs its number.
                         pluralKey(
                           c.counted - c.listed,
-                          "transfers.counted.otherOne",
+                          "transfers.counted.otherMany",
                           "transfers.counted.otherFew",
                           "transfers.counted.otherMany",
                         ),

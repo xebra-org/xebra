@@ -395,7 +395,7 @@ export const ptBR = {
   "userError.onchain.body":
     "A rede conferiu a transferência e a recusou antes que algo fosse movido.",
   "userError.onchain.step": "Espere um minuto e envie de novo.",
-  "userError.network.title": "Perdemos a conexão antes de a confirmação",
+  "userError.network.title": "Perdemos a conexão antes da confirmação",
   "userError.network.body":
     "Não recebemos resposta da rede, então ainda não sabemos se a transferência saiu.",
   "userError.timeout.title": "Não conseguimos confirmar a transferência a tempo",
@@ -435,7 +435,7 @@ export const ptBR = {
     "Peça ao destinatário que adicione {coin} à carteira dele, ou que crie a conta.",
   "userError.oft.badRecipient.title": "Esse endereço não funciona aqui",
   "userError.oft.badRecipient.body":
-    "O endereço não é um que {to} possa pagar. Nada saiu da sua carteira.",
+    "Esse endereço não pode receber na {to}. Nada saiu da sua carteira.",
   "userError.oft.badRecipient.step":
     "Confira o endereço, ou peça ao destinatário que o copie de novo.",
   "userError.oft.noRoute.title": "{coin} não pode ir para {to}",
@@ -1007,4 +1007,8 @@ export const ptBR = {
   "suiForm.checkingCircle": "Consultando a Circle",
   "hlForm.badAddress": "Esse endereço não serve nesta rede.",
   "aptosForm.walletLoading": "A carteira da Stellar ainda está carregando.",
+  "receipt.loadFailed.title": "Não conseguimos carregar este recibo agora",
+  "receipt.loadFailed.body":
+    "O registro de transferências não respondeu a tempo. Isso não diz nada sobre a transferência: o USDC enviado está seguro na rede. Tente de novo em instantes.",
+  "receipt.loadFailed.lookUp": "Procurar na página de conclusão",
 } as const satisfies MessageCatalog;

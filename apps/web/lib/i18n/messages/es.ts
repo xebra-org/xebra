@@ -17,8 +17,9 @@ export const es = {
   "walletModal.blurb.stellar": "Paga la transferencia y la firma. Es necesaria para enviar.",
   "walletModal.blurb.solana": "Completa tu dirección de Solana como destinatario.",
   "walletModal.blurb.evmMany":
-    "Paga y firma una transferencia que sale de una red EVM, completa un destinatario y finaliza un reclamo.",
-  "walletModal.blurb.evm": "Completa tu dirección de Arc como destinatario y finaliza un reclamo.",
+    "Paga y firma una transferencia que sale de una red EVM, completa un destinatario y permite reclamar una transferencia.",
+  "walletModal.blurb.evm":
+    "Completa tu dirección de Arc como destinatario y permite reclamar una transferencia.",
   "walletModal.blurb.sui": "Paga y firma una transferencia que sale de Sui.",
   "walletModal.blurb.aptos": "Paga y firma una transferencia que sale de Aptos.",
   "walletModal.connectedWith": "Conectada · {wallet}",
@@ -37,7 +38,7 @@ export const es = {
   "notFound.code": "ERROR 404",
   "notFound.title": "No hay nada en esta dirección.",
   "notFound.body":
-    "Puede que el enlace sea viejo o tenga un error de escritura. Una página que no existe no afecta tus fondos: una transferencia que iniciaste sigue en la cadena, y puedes seguirla desde la página de reclamo con su hash.",
+    "Puede que el enlace sea viejo o tenga un error de escritura. Una página que no existe no afecta tus fondos: una transferencia que iniciaste sigue en la cadena, y puedes seguirla desde la página «Reclamar» con su hash.",
   "notFound.openBridge": "Abrir el puente",
   "notFound.routes": "Rutas",
   "notFound.routesNote": "Todos los pares de redes entre los que movemos USDC.",
@@ -236,7 +237,7 @@ export const es = {
   "receiver.copyMessage": "Copiar un mensaje para esa persona",
   "transfers.metaTitle": "Transferencias",
   "transfers.metaDescription":
-    "Cada transferencia de Xebra que podemos comprobar en la cadena, leída de las propias cadenas. Cada fila enlaza a sus transacciones en los exploradores de cada cadena.",
+    "Cada transferencia de Xebra que podemos comprobar en la cadena, leída de las propias redes. Cada fila enlaza a sus transacciones en los exploradores de cada red.",
   "transfers.proof.layerzero": "Enviada por LayerZero",
   "transfers.proof.contract": "Contrato de Xebra",
   "transfers.proof.feeInBurn": "Comisión en la misma transacción",
@@ -247,13 +248,13 @@ export const es = {
   "transfers.count.transferOne": "{count} transferencia",
   "transfers.count.transferFew": "{count} transferencias",
   "transfers.count.transferMany": "{count} transferencias",
-  "transfers.count.chainOne": "{count} cadena",
-  "transfers.count.chainFew": "{count} cadenas",
-  "transfers.count.chainMany": "{count} cadenas",
+  "transfers.count.chainOne": "{count} red",
+  "transfers.count.chainFew": "{count} redes",
+  "transfers.count.chainMany": "{count} redes",
   "transfers.heading": "{transfers} en {chains}",
   "transfers.headingEmpty": "Transferencias de Xebra, en la cadena",
   "transfers.intro":
-    "Cada transferencia hecha con Xebra que podemos comprobar en la cadena, incluidas las del propio equipo. Cada fila se abre en el explorador de la cadena, así que puedes comprobarla sin confiar en esta página.",
+    "Cada transferencia hecha con Xebra que podemos comprobar en la cadena, incluidas las del propio equipo. Cada fila se abre en el explorador de la red, así que puedes comprobarla sin confiar en esta página.",
   "transfers.lookup.form": "Buscar una transferencia por el hash de la transacción",
   "transfers.lookup.label": "Hash de la transacción",
   "transfers.lookup.placeholder":
@@ -266,7 +267,7 @@ export const es = {
     "No se pudo leer el registro en este momento. Intenta de nuevo en unos minutos.",
   "transfers.stat.transfers": "Transferencias",
   "transfers.stat.moved": "USDC movidos",
-  "transfers.stat.chains": "Cadenas",
+  "transfers.stat.chains": "Redes",
   "transfers.stat.routes": "Rutas",
   "transfers.empty":
     "Aún no hay transferencias registradas. Una transferencia aparece aquí en la próxima actualización, que puede tardar algunas horas.",
@@ -284,7 +285,7 @@ export const es = {
     "Las otras {count} se enviaron desde billeteras que esta lista aún no puede consultar.",
   "transfers.coverage":
     "Las transferencias de {chain} anteriores al {date} UTC aún no están en esta lista.",
-  "transfers.lastRead": "Última lectura de las cadenas: {date} UTC.",
+  "transfers.lastRead": "Última lectura de las redes: {date} UTC.",
   "transfers.proofHeading": "Cómo una fila prueba que fue de Xebra",
   "transfers.explain.contractTerm": "Contrato de Xebra:",
   "transfers.explain.contract":
@@ -302,7 +303,7 @@ export const es = {
   "transfers.explain.listed":
     "enviada antes de que la ruta tuviera un contrato o una comisión de Xebra. El registro de Circle la confirma, y la fila enlaza el envío y la entrega para que puedas comprobar ambos.",
   "transfers.source":
-    "La lista se lee de las cadenas con {code} y también está disponible {file}. Las comisiones se explican en {fees}.",
+    "La lista se lee de las redes con {code} y también está disponible {file}. Las comisiones se explican en {fees}.",
   "transfers.source.code": "código abierto",
   "transfers.source.file": "como archivo",
   "transfers.source.fees": "comisiones",
@@ -340,7 +341,7 @@ export const es = {
   "receipt.failed":
     "Circle no pudo entregarla. Cualquiera puede terminarla desde su propia billetera.",
   "receipt.signed": "Circle la firmó. Si no ha llegado, cualquiera puede terminarla.",
-  "receipt.cannotAsk": "Aquí no se puede consultar a Circle sobre transferencias de esta cadena.",
+  "receipt.cannotAsk": "Aquí no se puede consultar a Circle sobre transferencias de esta red.",
   "receipt.checkFailed": "No pudimos revisar la entrega en este momento.",
   "receipt.lede": "{sent}de {from}, enviada el {date}.",
   "receipt.ledeTo": "{sent}de {from} a {to}, enviada el {date}.",
@@ -348,7 +349,7 @@ export const es = {
   "receipt.step.leaves": "Sale de {chain}",
   "receipt.step.receive": "Lo reciben",
   "receipt.stuck":
-    "Tu USDC no se perdió. Cuando Circle firma una transferencia, cualquiera puede terminarla desde su propia billetera; la página de reclamo lo revisa primero y avisa si ya llegó.",
+    "Tu USDC no se perdió. Cuando Circle firma una transferencia, cualquiera puede terminarla desde su propia billetera; la página «Reclamar» lo revisa primero y avisa si ya llegó.",
   "receipt.finish": "Termínala tú mismo",
   "receipt.retry": "Intentar de nuevo",
   "receipt.details": "Detalles",
@@ -435,7 +436,7 @@ export const es = {
     "Pídele al destinatario que agregue {coin} a su billetera, o que cree la cuenta.",
   "userError.oft.badRecipient.title": "Esa dirección no sirve aquí",
   "userError.oft.badRecipient.body":
-    "La dirección no es una a la que {to} pueda pagar. No salió nada de tu billetera.",
+    "Esa dirección no puede recibir en {to}. No salió nada de tu billetera.",
   "userError.oft.badRecipient.step":
     "Revisa la dirección, o pídele al destinatario que la copie de nuevo.",
   "userError.oft.noRoute.title": "{coin} no se puede enviar a {to}",
@@ -518,7 +519,7 @@ export const es = {
   "claim.title": "Reclama tú mismo una transferencia",
   "claim.intro":
     "La atestación de Circle para una quema es pública, así que cualquiera que la tenga puede completar la emisión, incluido tú y también transferencias que no son tuyas. Úsala cuando la entrega automática de Circle falló.",
-  "claim.how.heading": "Cómo funciona el reclamo",
+  "claim.how.heading": "Cómo reclamar",
   "claim.how.step1": "Elige la red donde se hizo la quema y pega el hash de su transacción.",
   "claim.how.step2": "La página le pide a Circle la atestación de la quema, que es pública.",
   "claim.how.step3":
@@ -565,11 +566,11 @@ export const es = {
   "claim.claimIt": "Reclamar",
   "claim.cancelled.body":
     "Cancelaste. Tu USDC sigue esperando a ser reclamado; vuelve a intentarlo cuando quieras.",
-  "claim.maybeSent.title": "No se pudo confirmar el reclamo",
+  "claim.maybeSent.title": "No pudimos confirmar que se reclamó",
   "claim.maybeSent.bodyStatus":
-    "Puede que tu reclamo ya haya salido. Revisa tu billetera o el estado de la transferencia antes de volver a intentarlo.",
+    "Puede que la transacción para reclamar ya haya salido. Revisa tu billetera o el estado de la transferencia antes de volver a intentarlo.",
   "claim.maybeSent.bodyExplorer":
-    "Puede que tu reclamo ya haya salido. Revisa tu billetera o el explorador antes de volver a intentarlo.",
+    "Puede que la transacción para reclamar ya haya salido. Revisa tu billetera o el explorador antes de volver a intentarlo.",
   "claim.building": "Preparando la transacción…",
   "claim.buildingMint": "Preparando la emisión…",
   "claim.step.openAccount": "Abriendo la cuenta de USDC (1 de 2)",
@@ -596,7 +597,7 @@ export const es = {
   "claim.askingResign": "Pidiéndole a Circle que firme de nuevo…",
   "claim.reattestRefused": "Circle no aceptó la solicitud: {reason}.",
   "claim.viewExplorer": "Ver en el explorador de {chain}",
-  "claim.confirming.title": "Tu reclamo se envió y aún se está confirmando",
+  "claim.confirming.title": "La transacción para reclamar se envió y aún se está confirmando",
   "claim.expired.title": "Esta atestación venció",
   "claim.expired.body":
     "Esta fue una transferencia Rápida, y la firma de Circle en una dura cerca de un día. No se perdió nada: el USDC sigue quemado y sigue pendiente. Circle la firma de nuevo si se lo pides, y la nueva firma se puede reclamar aquí de la manera habitual.",
@@ -630,7 +631,7 @@ export const es = {
   "claim.stellar.busy": "Confirma en tu billetera y espera a Stellar…",
   "claim.stellar.finish": "Terminar en Stellar",
   "claim.stellar.connectToFinish": "Conecta una billetera de Stellar para terminar",
-  "claim.sui.relaying": "Xebra lo está terminando en Sui…",
+  "claim.sui.relaying": "Xebra la está terminando en Sui…",
   "claim.sui.relayFailedReason":
     "{reason} Aún puedes terminarla con tu propia billetera de Sui, más abajo.",
   "claim.sui.relayFailed":
@@ -646,7 +647,7 @@ export const es = {
   "claim.sui.ready.title": "Lista para reclamar en Sui",
   "claim.sui.ready.body":
     "{amount} USDC están esperando a {recipient}. Circle no entrega en Sui por sí sola, así que una transacción de Sui la termina. Cuesta un poco de SUI de gas, normalmente menos de 0,01 SUI.",
-  "claim.sui.relayButton": "Dejar que Xebra lo termine y pague el gas",
+  "claim.sui.relayButton": "Dejar que Xebra la termine y pague el gas",
   "claim.sui.relayNote": "Gratis, sin nada que firmar. O reclámala con tu propia billetera de Sui:",
   "claim.connectSui": "Conectar billetera de Sui",
   "claim.sui.payerNote":
@@ -681,7 +682,7 @@ export const es = {
   "form.circleMovesRest": "Circle la lleva a {chain}. No tienes que hacer nada.",
   "form.delivering": "Circle está entregando en {chain}",
   "form.deliveringSentence": "Circle está entregando en {chain}.",
-  "form.claimPage": "página de reclamo",
+  "form.claimPage": "página «Reclamar»",
   "form.track": "Puedes seguir o completar la transferencia en la {claim}.",
   "form.cantReach": "no se puede contactar el servicio de estado",
   "form.cantReachBody":
@@ -812,9 +813,9 @@ export const es = {
   "evmForm.stuck":
     "{lead} {claim}. Si la aceleraste o cancelaste en tu billetera, busca allí el nuevo hash de la transacción.",
   "evmForm.track":
-    "Puedes seguir o completar la transferencia en la {claim}. Si la aceleraste o cancelaste en tu billetera, busca el nuevo hash de la transacción en la página de reclamo.",
+    "Puedes seguir o completar la transferencia en la {claim}. Si la aceleraste o cancelaste en tu billetera, busca el nuevo hash de la transacción en la página «Reclamar».",
   "evmForm.safeToClose":
-    "Puedes cerrar esta pestaña sin problema: Circle la entrega sin esta página. Para revisarla después, busca la transacción de arriba en la página de reclamo.",
+    "Puedes cerrar esta pestaña sin problema: Circle la entrega sin esta página. Para revisarla después, busca la transacción de arriba en la página «Reclamar».",
   "evmForm.usuallyTakes": "Suele tardar",
   "evmForm.underMinute": "menos de un minuto",
   "evmForm.twoPrompts": "Dos solicitudes en tu billetera: una aprobación y luego la transferencia.",
@@ -843,7 +844,7 @@ export const es = {
   "evmPanel.theyClaimOn": "La reclaman en {chain}",
   "evmPanel.claimOn": "Reclamarla en {chain}",
   "evmPanel.claimSafeToClose":
-    "Puedes cerrar esta pestaña sin problema: nada en esta página la termina. El destinatario la reclama en {chain} desde la página de reclamo cuando quiera, con la transacción de arriba.",
+    "Puedes cerrar esta pestaña sin problema: nada en esta página la termina. El destinatario la reclama en {chain} desde la página «Reclamar» cuando quiera, con la transacción de arriba.",
   "evmPanel.finishing": "Xebra la está terminando en {chain}",
   "evmPanel.needsHand": "La emisión necesita ayuda",
   "evmPanel.keepOpen":
@@ -906,7 +907,7 @@ export const es = {
   "form.couldntDeliverTitle": "Circle no pudo entregarla",
   "form.readyToClaim": "Lista para reclamar en {chain}",
   "form.ledeEta": "Circle la lleva a {chain}. {eta} No tienes que hacer nada.",
-  "form.openClaim": "Abrir la página de reclamo",
+  "form.openClaim": "Abrir la página «Reclamar»",
   "form.useMyAddress": "Usar mi propia dirección de {chain} ({address})",
   "solanaForm.networkFee": "unos 0.0035 SOL, en tu billetera",
   "solanaForm.minStellar": "Envía al menos {amount} USDC a Stellar.",
@@ -959,7 +960,7 @@ export const es = {
   "hlForm.youSign": "Firmas",
   "hlForm.handing": "Hyperliquid la está entregando a Circle",
   "hlForm.stuck":
-    "Tu USDC no se pierde. Si Circle no puede entregarlo, esta página enlaza a la página de reclamo, donde cualquiera puede terminarlo.",
+    "Tu USDC no se pierde. Si Circle no puede entregarlo, esta página enlaza a la página «Reclamar», donde cualquiera puede terminarlo.",
   "hlForm.unheardTitle": "Hyperliquid no respondió",
   "hlForm.unheardBody":
     "El retiro puede haberse realizado o no. Esta página lo vigila; revisa tu saldo de Hyperliquid antes de enviar de nuevo.",
@@ -970,14 +971,14 @@ export const es = {
   "suiForm.titleStellar": "Enviar USDC de Sui a Stellar",
   "suiForm.title": "Enviar USDC desde Sui",
   "suiForm.lede":
-    "Quema USDC nativo en Sui con CCTP de Circle y se acuña en {where} en la dirección que elijas. Sin tokens envueltos, y Xebra nunca tiene tus fondos.",
+    "Quema USDC nativo en Sui con CCTP de Circle y se emite en {where} en la dirección que elijas. Sin tokens envueltos, y Xebra nunca tiene tus fondos.",
   "suiForm.either": "{first} o {second}",
   "suiForm.orChosen": "Stellar o la red que elijas",
   "suiForm.pilot": "Piloto en la red principal",
   "suiForm.pilotBody":
-    "USDC real. Revisa dos veces la dirección del destinatario: la acuñación va solo a la dirección que escribas, y una quema no se puede deshacer.",
+    "USDC real. Revisa dos veces la dirección del destinatario: la emisión va solo a la dirección que escribas, y una quema no se puede deshacer.",
   "suiForm.pilotBodyCapped":
-    "USDC real, hasta {max} por transferencia. Revisa dos veces la dirección del destinatario: la acuñación va solo a la dirección que escribas, y una quema no se puede deshacer.",
+    "USDC real, hasta {max} por transferencia. Revisa dos veces la dirección del destinatario: la emisión va solo a la dirección que escribas, y una quema no se puede deshacer.",
   "suiForm.checkingSui": "Revisando Sui",
   "suiForm.moreThanFee": "Envía más que la comisión de Xebra de {fee} USDC.",
   "suiForm.details": "Detalles de la transferencia",
@@ -991,14 +992,14 @@ export const es = {
   "suiForm.ledeSelf": "Se verifica y luego la terminas desde cualquier billetera de Stellar.",
   "suiForm.stuck":
     "Tu USDC no se pierde. La verificación de Circle es pública, así que el último paso aún puede hacerse desde cualquier billetera de Stellar, aquí en esta página.",
-  "suiForm.mintTitle": "La acuñación no se completó",
+  "suiForm.mintTitle": "La emisión no se completó",
   "suiForm.mintBody":
-    "{reason} Tu USDC no se pierde. La atestación de Circle es pública, así que la acuñación aún puede completarse y la misma transferencia puede intentarse de nuevo.",
+    "{reason} Tu USDC no se pierde. La atestación de Circle es pública, así que la emisión aún puede completarse y la misma transferencia puede intentarse de nuevo.",
   "suiForm.claimTitle": "Reclámala en Stellar",
   "suiForm.claimBody":
-    "Circle atestó la quema, así que el USDC está listo para acuñarse. Termínala desde tu propia billetera de Stellar: firmas una vez y pagas la comisión de red, unas centésimas de XLM. Sirve cualquier billetera de Stellar, no tiene que ser la del destinatario.",
+    "Circle atestó la quema, así que el USDC está listo para emitirse. Termínala desde tu propia billetera de Stellar: firmas una vez y pagas la comisión de red, unas centésimas de XLM. Sirve cualquier billetera de Stellar, no tiene que ser la del destinatario.",
   "suiForm.claimBodyTo":
-    "Circle atestó la quema, así que el USDC está listo para acuñarse en {address}. Termínala desde tu propia billetera de Stellar: firmas una vez y pagas la comisión de red, unas centésimas de XLM. Sirve cualquier billetera de Stellar, no tiene que ser la del destinatario.",
+    "Circle atestó la quema, así que el USDC está listo para emitirse en {address}. Termínala desde tu propia billetera de Stellar: firmas una vez y pagas la comisión de red, unas centésimas de XLM. Sirve cualquier billetera de Stellar, no tiene que ser la del destinatario.",
   "suiForm.claim": "Reclamar en Stellar",
   "suiForm.connectStellar": "Conecta una billetera de Stellar",
   "suiForm.burnTo": "{transaction} a {address}",
@@ -1010,4 +1011,8 @@ export const es = {
   "suiForm.checkingCircle": "Consultando con Circle",
   "hlForm.badAddress": "Esa dirección no sirve en esta red.",
   "aptosForm.walletLoading": "La billetera de Stellar aún se está cargando.",
+  "receipt.loadFailed.title": "No pudimos cargar este recibo en este momento",
+  "receipt.loadFailed.body":
+    "El registro de transferencias no respondió a tiempo. Esto no dice nada sobre la transferencia: el USDC que se envió está seguro en la cadena. Inténtalo de nuevo en un momento.",
+  "receipt.loadFailed.lookUp": "Buscarla en la página «Reclamar»",
 } as const satisfies MessageCatalog;
