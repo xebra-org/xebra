@@ -1,5 +1,5 @@
 import type { Coin } from "@xebra/sdk";
-import { EVM_CHAINS } from "@xebra/sdk/core";
+import { EVM_CHAINS, OFT_COINS } from "@xebra/sdk/core";
 
 /** What `GET /v1/routes` says about one route, as far as coins go. */
 export interface CoinRoute {
@@ -27,7 +27,7 @@ export function coinsFor(routes: readonly CoinRoute[], from: string, to: string)
 
 /** A coin that goes over LayerZero rather than Circle's CCTP. */
 export const isOftCoin = (coin: string): coin is Exclude<Coin, "USDC"> =>
-  coin === "USDT0" || coin === "PYUSD" || coin === "USDe";
+  (OFT_COINS as readonly string[]).includes(coin);
 
 /** A wei amount, as the API writes it (decimal), in the hex a wallet's `value` takes. */
 export function weiToHex(value: string): `0x${string}` {

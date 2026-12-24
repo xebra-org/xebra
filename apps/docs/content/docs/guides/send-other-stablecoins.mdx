@@ -1,18 +1,18 @@
 ---
 title: Send other stablecoins
-description: Send USDT0, PYUSD or USDe between Stellar and EVM chains over LayerZero, or deliver another stablecoin with USDC and NEAR Intents.
+description: Send USDT0, PYUSD, USDe or sUSDe between Stellar and EVM chains over LayerZero, or deliver another stablecoin with USDC and NEAR Intents.
 ---
 
 Xebra moves Circle's native USDC one for one over CCTP. There are two ways to move another
 stablecoin:
 
-- **Send the coin itself**, between Stellar and an EVM chain, over LayerZero. USDT0, PYUSD and USDe
-  are issued by their own companies, who run the contracts that move them. Xebra builds the
+- **Send the coin itself**, between Stellar and an EVM chain, over LayerZero. USDT0, PYUSD, USDe
+  and sUSDe are issued by their own companies, who run the contracts that move them. Xebra builds the
   transactions; your wallet signs them; Xebra holds nothing.
 - **Deliver another stablecoin** (such as USDT on Tron or TON) by sending USDC into a NEAR Intents
   deposit address. See [Deliver another stablecoin with NEAR Intents](#deliver-another-stablecoin-with-near-intents).
 
-## Send USDT0, PYUSD or USDe
+## Send USDT0, PYUSD, USDe or sUSDe
 
 A coin is offered on a route only while [`GET /v1/routes`](/docs/api/routes/list-routes) lists it in
 that route's `coins`. Ask there; do not assume. When it is on, these go over LayerZero:
@@ -22,6 +22,10 @@ that route's `coins`. Ask there; do not assume. When it is on, these go over Lay
 | USDT0 | Ethereum, Arbitrum, OP Mainnet, Polygon, Sei, HyperEVM, Ink, Monad, Plasma, X Layer, Morph |
 | PYUSD | Ethereum |
 | USDe | Ethereum |
+| sUSDe | Ethereum |
+
+sUSDe is staked USDe and is worth more than one dollar: amounts are counted in the coin, not in
+dollars. On Stellar, its asset code is `SUSDE`.
 
 It uses the same calls as a USDC transfer, with one more field, `coin`.
 
@@ -30,7 +34,7 @@ It uses the same calls as a USDC transfer, with one more field, `coin`.
    it is in `fees.network`, paid in the source chain's gas coin (XLM from Stellar, ETH on Ethereum),
    on top of the amount and not part of `fees.total`.
 2. **Build** with `coin`, the `sender` and the `recipient`. The `steps`, in the order to sign them:
-   - `approve`, only where the coin needs it (USDT0 and USDe on Ethereum). It approves what is sent,
+   - `approve`, only where the coin needs it (on Ethereum, all but PYUSD). It approves what is sent,
      not the fee.
    - `send`, which calls the issuer's contract. On an EVM chain it carries LayerZero's fee as its
      `value`.

@@ -2,6 +2,7 @@ import "zod-openapi";
 import * as z from "zod";
 import { parseUsdcAmount } from "../core/amounts.js";
 import { CHAIN_IDS, type ChainId } from "../core/chains/ids.js";
+import { OFT_COINS } from "../core/oft/registry.js";
 import { ERROR_CODES, ERROR_TYPE_BASE } from "./errors.js";
 
 /**
@@ -39,7 +40,7 @@ export const SpeedSchema = z.enum(["standard", "fast"]).meta({
   description: "Standard waits for finality; Fast is attested sooner for Circle's fee.",
 });
 
-export const CoinSchema = z.enum(["USDC", "USDT0", "PYUSD", "USDe"]).meta({
+export const CoinSchema = z.enum(["USDC", ...OFT_COINS]).meta({
   id: "Coin",
   description:
     "The coin to send. USDC is the default and moves over Circle's CCTP; the others are issuer-run coins that move over LayerZero, between Stellar and an EVM chain.",
@@ -247,7 +248,7 @@ export const TransferRequestSchema = z
     product: ProductSchema.optional(),
     coin: CoinSchema.optional().meta({
       description:
-        "Default USDC. USDT0, PYUSD and USDe go between Stellar and an EVM chain over LayerZero: the steps are an approval where the coin needs one, the send, then Xebra's fee in the same coin.",
+        "Default USDC. The others go between Stellar and an EVM chain over LayerZero: the steps are an approval where the coin needs one, the send, then Xebra's fee in the same coin.",
     }),
     signatureChainId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional().meta({
       description:
