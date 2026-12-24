@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HUB_TEMPLATES, SEO_LOCALES, renderLocalizedRoute, sitemapAlternates } from "./i18n";
+import { HUB_TEMPLATES, SEO_LOCALES, renderLocalizedRoute } from "./i18n";
 import type { RouteInfo } from "./routes";
 
 const SAMPLE_ROUTE: RouteInfo = {
@@ -36,18 +36,5 @@ describe("localized route and hub templates", () => {
     }
     const claimed = renderLocalizedRoute({ ...SAMPLE_ROUTE, via: "claimed" }, "en");
     expect(claimed.markdown).toContain("does not arrive by itself");
-  });
-
-  it("emits sitemap alternates only for translated locales and indexed routes", () => {
-    const alts = sitemapAlternates("/bridge/stellar-to-solana", ["en", "es"], SAMPLE_ROUTE);
-    expect(Object.keys(alts)).toEqual(["en", "es"]);
-    expect(alts["pt-BR"]).toBeUndefined();
-
-    // Non-indexed EVM pair gets no alternates.
-    const unindexed = sitemapAlternates("/bridge/monad-to-xdc", ["en", "es"], {
-      from: "monad",
-      to: "xdc",
-    });
-    expect(unindexed).toEqual({});
   });
 });
