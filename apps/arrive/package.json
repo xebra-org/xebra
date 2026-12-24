@@ -1,0 +1,32 @@
+{
+  "name": "@xebra/arrive",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Testnet demo of contracts/stellar-arrival: USDC sent from another chain lands in a Stellar vault, or nothing moves.",
+  "scripts": {
+    "dev": "vite --port 3300",
+    "build": "vite build",
+    "preview": "vite preview --port 3300",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "rm -rf dist .turbo",
+    "live": "vite-node scripts/live.ts"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^14.0.0",
+    "@xebra/sdk": "workspace:*",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "viem": "^2.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0",
+    "vite": "^5.4.21",
+    "vite-node": "^2.1.9",
+    "vitest": "^2.1.0"
+  }
+}

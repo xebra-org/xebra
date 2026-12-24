@@ -1,0 +1,448 @@
+/* Colours and type are the main app's (apps/web/app/globals.css). */
+@font-face {
+  font-family: "Geist";
+  src: url("../../web/app/fonts/geist-variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../../web/app/fonts/geist-mono-variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --page: #0b0c0f;
+  --card: #16181c;
+  --field: #1f2227;
+  --line: #2c3036;
+  --text: #f4f5f7;
+  --text-2: #9aa1ab;
+  --accent: #4c8df6;
+  --error: #f97066;
+  --ok: #32d583;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --page: #f3f4f6;
+    --card: #ffffff;
+    --field: #f3f4f6;
+    --line: #e2e5e9;
+    --text: #0b0d10;
+    --text-2: #5a616c;
+    --accent: #2775ca;
+    --error: #d92d20;
+    --ok: #067647;
+  }
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  background: var(--page);
+  color: var(--text);
+  font: 400 1rem / 1.5 "Geist", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: "Geist Mono", ui-monospace, monospace;
+}
+.soft {
+  color: var(--text-2);
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px 20px 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.tag {
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--text-2);
+}
+main {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 44px 20px 80px;
+}
+h1 {
+  font-size: clamp(2rem, 7.5vw, 2.875rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.lead {
+  margin: 16px 0 28px;
+  font-size: 1.0625rem;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.card {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 1.75rem;
+  background: var(--card);
+}
+
+/* The road: Arc, Circle, then the vault above and your own account below. */
+.track {
+  --d: 700ms;
+  position: relative;
+  height: 172px;
+}
+.stop {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 64px;
+  margin: -22px 0 0 -32px;
+  font-size: 0.8125rem;
+  color: var(--text-2);
+}
+.stop b {
+  font-weight: 500;
+}
+.stop img,
+.stop i {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--card);
+}
+.stop i {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: var(--field);
+  font-style: normal;
+  font-weight: 600;
+  color: var(--text);
+}
+.arc {
+  left: 11%;
+  top: 50%;
+}
+.circle {
+  left: 47%;
+  top: 50%;
+}
+.vault {
+  left: 88%;
+  top: 18%;
+}
+.you {
+  left: 88%;
+  top: 74%;
+}
+.stop .box {
+  position: relative;
+  border-radius: 12px;
+  transition: border-color var(--d) var(--ease), background var(--d) var(--ease);
+}
+.box::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--text-2);
+  border-radius: 50%;
+}
+.at-vault .box {
+  border-color: var(--ok);
+}
+.refused .box {
+  border-color: var(--error);
+  animation: shake 420ms var(--ease);
+}
+.road,
+.fork {
+  position: absolute;
+  background: repeating-linear-gradient(90deg, var(--line) 0 7px, transparent 7px 14px);
+}
+.road {
+  left: 11%;
+  width: 36%;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+}
+.fork {
+  left: 47%;
+  width: 22%;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+}
+.fork::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: 60%;
+  height: 96px;
+  transform: translateY(-50%);
+  border: 4px dotted var(--line);
+  border-right: 0;
+  border-radius: 14px 0 0 14px;
+}
+.coin {
+  position: absolute;
+  left: 11%;
+  top: 50%;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--card);
+  transition: left var(--d) var(--ease), top var(--d) var(--ease), opacity 200ms, scale 300ms
+    var(--ease);
+}
+.at-none .coin {
+  opacity: 0;
+  scale: 0.5;
+}
+.at-arc .coin {
+  left: calc(11% + 20px);
+  top: calc(50% - 20px);
+}
+.at-circle .coin {
+  left: calc(47% + 20px);
+  top: calc(50% - 20px);
+}
+.at-vault .coin {
+  left: 88%;
+  top: 18%;
+}
+.at-you .coin {
+  left: calc(88% + 20px);
+  top: calc(74% - 18px);
+}
+@keyframes shake {
+  25% {
+    translate: -4px;
+  }
+  50% {
+    translate: 4px;
+  }
+  75% {
+    translate: -2px;
+  }
+}
+
+.steps {
+  display: grid;
+  gap: 2px;
+  margin: 20px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.steps .later {
+  color: var(--text-2);
+}
+.steps a {
+  padding: 8px 0;
+  font-size: 0.875rem;
+  color: var(--accent);
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.yes .mark {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.yes .mark::before {
+  content: "✓";
+}
+.no .mark,
+.bad .mark {
+  border-color: var(--error);
+  color: var(--error);
+}
+.no .mark::before {
+  content: "✕";
+}
+.bad .mark::before {
+  content: "!";
+}
+.now .mark {
+  border-color: var(--line);
+  border-top-color: var(--accent);
+  animation: spin 800ms linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.todo {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.todo h2 + p {
+  margin-top: 6px;
+  text-wrap: pretty;
+}
+.todo button {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--page);
+  font: 600 1.0625rem "Geist", system-ui, sans-serif;
+  cursor: pointer;
+  transition: scale 160ms var(--ease), opacity 160ms;
+}
+.todo button:hover {
+  opacity: 0.9;
+}
+.todo button:active {
+  scale: 0.985;
+}
+.todo button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.err {
+  color: var(--error);
+  font-weight: 500;
+}
+
+.rows {
+  margin-top: 16px;
+}
+.rows dl {
+  margin-top: 8px;
+}
+.rows dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  border-top: 1px solid var(--line);
+}
+.rows dl > div:first-child {
+  border-top: 0;
+}
+.rows dt a {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--text-2);
+}
+.rows dd {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.how {
+  margin-top: 44px;
+}
+.how ol {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+  padding-left: 1.25rem;
+}
+.how li::marker {
+  color: var(--text-2);
+}
+.how li,
+.how p {
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.how b {
+  font-weight: 600;
+  color: var(--text);
+}
+.how h2 + p {
+  margin-top: 12px;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 16px;
+}
+.links a {
+  padding: 8px 0;
+  color: var(--accent);
+}
+
+@media (max-width: 420px) {
+  .card {
+    padding: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
