@@ -5,8 +5,8 @@ import {
   isOftCoin,
   movingStep,
   scanUrl,
-  weiToHex,
   submitFeeAfter,
+  weiToHex,
 } from "./coin-send";
 
 const routes = [

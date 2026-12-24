@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  askArrived,
   MAX_MINE,
   type MyTransfer,
   addSent,
+  askArrived,
   markArrived,
   mergeWithRecord,
   mineFor,
