@@ -1,5 +1,6 @@
 import { type ArrivalBurnArgs, buildArrivalBurn } from "@xebra/sdk/arrival";
 import {
+  http,
   type Account,
   type EIP1193Provider,
   type Hex,
@@ -9,7 +10,6 @@ import {
   createWalletClient,
   custom,
   defineChain,
-  http,
   parseAbi,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
