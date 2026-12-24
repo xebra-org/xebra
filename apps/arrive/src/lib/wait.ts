@@ -13,3 +13,11 @@ export async function until<T>(
   }
   throw new Error(otherwise);
 }
+
+/** What to show for a failure. A browser words a dropped connection as "Failed to fetch". */
+export function sayError(e: unknown): string {
+  if (e instanceof TypeError || (e instanceof Error && /network error/i.test(e.message))) {
+    return "The network did not answer. Try again.";
+  }
+  return e instanceof Error ? e.message : "Something went wrong. Try again.";
+}

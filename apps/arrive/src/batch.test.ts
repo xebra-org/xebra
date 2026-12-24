@@ -63,6 +63,18 @@ describe("Batch", () => {
     expect(batch.get()).toMatchObject({ stage: "idle", refused: false, error: "offline" });
   });
 
+  it("words a dropped connection plainly, and does not reuse an account that may be empty", async () => {
+    const pay = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValue("hash");
+    const { batch, net } = setup({ pay });
+    await batch.pay(LIST);
+    expect(batch.get().error).toBe("The network did not answer. Try again.");
+    await batch.pay(LIST);
+    expect(net.open).toHaveBeenCalledTimes(2);
+  });
+
   it("does not pass off a refused price as the refused batch", async () => {
     const { batch } = setup({ price: vi.fn().mockRejectedValue(new Error("refused")) });
     await batch.pay(LIST, { spoil: true });

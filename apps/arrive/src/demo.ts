@@ -6,6 +6,7 @@ import type { Hex } from "viem";
 import type { Attested } from "./lib/circle.js";
 import { arcTx, stellarTx } from "./lib/config.js";
 import type { Accounts, Balances, Keys, Net } from "./lib/net.js";
+import { sayError } from "./lib/wait.js";
 import { DEFAULT_ORDER, type Order } from "./order.js";
 
 /** Test USDC to get, with 7 decimals: enough for both acts, or for the one an order needs, and fees. */
@@ -145,7 +146,7 @@ export class Demo {
     } catch (e) {
       this.set({
         running: false,
-        error: e instanceof Error ? e.message : "Something went wrong. Try again.",
+        error: sayError(e),
       });
     }
   }

@@ -3,7 +3,7 @@ import type { BatchNet } from "./lib/batch-net.js";
 import type { Delivery } from "./lib/circle.js";
 import { stellarTx } from "./lib/config.js";
 import type { PricedPayment } from "./lib/stellar.js";
-import { until } from "./lib/wait.js";
+import { sayError, until } from "./lib/wait.js";
 import { CHAINS, type Payment } from "./payments.js";
 
 export type Stage = "idle" | "pricing" | "funding" | "signing" | "delivering" | "done";
@@ -112,7 +112,10 @@ export class Batch {
       this.account = null;
     } catch (e) {
       // Only the batch itself: a refused price would prove nothing.
-      const refused = spoil && this.get().stage === "signing" && net?.isRefusal(e) === true;
+      const signing = this.get().stage === "signing";
+      const refused = spoil && signing && net?.isRefusal(e) === true;
+      // The answer was lost on the way back, so the money may be gone: start from a new account.
+      if (signing && !net?.isRefusal(e)) this.account = null;
       this.set({
         ...FRESH,
         refused,
@@ -120,9 +123,7 @@ export class Batch {
           ? null
           : net?.isRefusal(e)
             ? `The contract refused this list, so nobody was paid. ${(e as Error).message}`
-            : e instanceof Error
-              ? e.message
-              : "Something went wrong. Try again.",
+            : sayError(e),
       });
       return;
     }
