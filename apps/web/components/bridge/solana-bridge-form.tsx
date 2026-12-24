@@ -23,6 +23,7 @@ import { ForwardedProgress, feeRows } from "../../app/sui/sui-evm";
 import { takeCarriedAddress } from "../../lib/address-family";
 import { type DeliveryView, getDelivery, getRouteHealth } from "../../lib/circle-status";
 import { reportError } from "../../lib/format-error";
+import { t } from "../../lib/i18n";
 import { linkFields } from "../../lib/link-prefill";
 import { unitsToInput } from "../../lib/max-amount";
 import { noteArrived, noteSent } from "../../lib/my-transfers";
@@ -80,8 +81,6 @@ const POLL_MS = 5000;
 const HEALTH_MS = 30_000;
 /** As in `sui-evm.tsx`: Iris can show the attestation a moment before the delivery under way. */
 const CLAIM_GRACE_MS = 10 * 60_000;
-/** Measured on mainnet: the burn's message account (about 0.003 SOL) and the network fee. */
-const SOL_COST = "about 0.0035 SOL";
 
 export type SolanaDestination = "stellar" | EvmChainId;
 
@@ -167,7 +166,7 @@ export function nextStellarDelivery(
   if (answer.status === "refused" || answer.status === "failed") {
     return {
       kind: "stuck",
-      message: answer.reason ?? "The mint could not be completed.",
+      message: answer.reason ?? t("evmPanel.mintFailed"),
     };
   }
   return { kind: "idle" };
@@ -281,10 +280,10 @@ export function SolanaBridgeForm({
       if (!cancelled) setHealth(h);
     };
     void load();
-    const t = setInterval(load, HEALTH_MS);
+    const every = setInterval(load, HEALTH_MS);
     return () => {
       cancelled = true;
-      clearInterval(t);
+      clearInterval(every);
     };
   }, [chain, sent]);
 
@@ -353,7 +352,7 @@ export function SolanaBridgeForm({
         if (state === "complete" && body.refusal) {
           setStellarDelivery({
             kind: "stuck",
-            message: `Circle's message was refused: ${body.refusal}.`,
+            message: t("solanaForm.refused", undefined, { reason: body.refusal }),
           });
           return;
         }
@@ -419,7 +418,11 @@ export function SolanaBridgeForm({
   );
   const routeDown = chain !== null && (health?.status === "down" || (health !== null && !tier));
   const quoteError = routeDown
-    ? `Circle cannot deliver from Solana to ${chain?.name} right now${health?.reasons[0] ? `: ${health.reasons[0]}` : ""}. Nothing has been burned. Try again shortly.`
+    ? t(health?.reasons[0] ? "form.cannotDeliverBecause" : "form.cannotDeliver", undefined, {
+        from: "Solana",
+        to: chain?.name ?? "",
+        reason: health?.reasons[0] ?? "",
+      })
     : plan && !plan.ok && plan.kind === "cap"
       ? plan.reason
       : null;
@@ -434,15 +437,15 @@ export function SolanaBridgeForm({
     amount.trim() === ""
       ? null
       : units === null
-        ? "Enter an amount of USDC, up to 6 decimals."
+        ? t("form.amountFormat")
         : balance !== null && units > balance
           ? balance === 0n
-            ? "You have no USDC on Solana."
-            : `You have ${formatUsdc6(balance)} USDC. Send that or less.`
+            ? t("evmPanel.noUsdc", undefined, { chain: "Solana" })
+            : t("evmPanel.overBalance", undefined, { amount: formatUsdc6(balance) })
           : cap !== null && units > cap
-            ? `The limit is ${config.maxUsdc} USDC per transfer.`
+            ? t("form.limit", undefined, { max: config.maxUsdc ?? "" })
             : to === "stellar" && units < stellarMin
-              ? `Send at least ${formatUsdc6(stellarMin)} USDC to Stellar.`
+              ? t("solanaForm.minStellar", undefined, { amount: formatUsdc6(stellarMin) })
               : plan && !plan.ok && plan.kind !== "cap"
                 ? plan.reason
                 : null;
@@ -458,7 +461,7 @@ export function SolanaBridgeForm({
         ? STELLAR_RECIPIENT_INVALID
         : chain
           ? (checkAddressOn(chain, recipient.trim()).error ??
-            `That is not a ${chain.name} address.`)
+            t("solanaForm.notAddress", undefined, { chain: chain.name }))
           : null;
 
   const priced = to === "stellar" ? units !== null : plan?.ok === true && !routeDown;
@@ -500,7 +503,7 @@ export function SolanaBridgeForm({
       }
       const { res, body } = built;
       if (!res.ok || !body?.transaction) {
-        const classified = classifyWalletError(body?.error ?? "Could not prepare the transfer.");
+        const classified = classifyWalletError(body?.error ?? t("form.prepareFailed"));
         reportError("solana prepare failed", classified.raw);
         setError(classified);
         // A fee that moved is shown again from a fresh quote before anything is signed.
@@ -589,7 +592,7 @@ export function SolanaBridgeForm({
 
   const heading = (
     <h2 id="bridge-heading" className="sr-only">
-      Bridge USDC from Solana to {nameOf(to)}
+      {t("form.heading", undefined, { from: "Solana", to: nameOf(to) })}
     </h2>
   );
 
@@ -642,12 +645,8 @@ export function SolanaBridgeForm({
               onReset={startOver}
               notices={
                 pollError ? (
-                  <Notice
-                    tone="info"
-                    title="We can't reach the status service right now"
-                    className="mt-3"
-                  >
-                    Your transfer is safe on chain; this page keeps trying.
+                  <Notice tone="info" title={t("form.statusDown")} className="mt-3">
+                    {t("form.safeOnChain")}
                   </Notice>
                 ) : null
               }
@@ -681,7 +680,7 @@ export function SolanaBridgeForm({
               claimCost: evm.claimCost,
             }}
             claimHref={`/claim?tx=${encodeURIComponent(sent.tx)}&src=${SOLANA_DOMAIN}`}
-            eta="This usually takes a minute or two."
+            eta={t("solanaForm.eta")}
             address={recipient.trim()}
             figures={figures}
             saved={saved}
@@ -694,12 +693,14 @@ export function SolanaBridgeForm({
 
   const label =
     step === "preparing"
-      ? "Preparing"
+      ? t("form.preparing")
       : step === "signing"
-        ? "Confirm in your wallet"
+        ? t("form.confirmInWallet")
         : step === "confirming"
-          ? "Waiting for Solana"
-          : `Pay ${units !== null ? formatUsdc6(units) : amount.trim()} USDC`;
+          ? t("solanaForm.waiting")
+          : t("form.pay", undefined, {
+              amount: units !== null ? formatUsdc6(units) : amount.trim(),
+            });
 
   const errorNotice = error && (
     <ErrorNotice
@@ -722,15 +723,18 @@ export function SolanaBridgeForm({
                 ? units !== null && stellarFee !== null
                   ? [
                       {
-                        label: "You pay",
+                        label: t("form.youPay"),
                         value: (
                           <>
                             <CoinLogo /> {formatUsdc6(units)} USDC
                           </>
                         ),
                       },
-                      { label: "Xebra fee", value: `− ${formatUsdc6(stellarFee)} USDC` },
-                      { label: "Delivery fee", value: "None into Stellar" },
+                      {
+                        label: t("form.xebraFee"),
+                        value: t("form.minusUsdc", undefined, { amount: formatUsdc6(stellarFee) }),
+                      },
+                      { label: t("form.deliveryFee"), value: t("form.noneIntoStellar") },
                     ]
                   : []
                 : plan?.ok && units !== null
@@ -739,35 +743,38 @@ export function SolanaBridgeForm({
             }
             receive={{ amount: gets }}
             after={[
-              { label: "Network fee", value: `${SOL_COST}, in your wallet`, wrap: true },
+              // Measured on mainnet: the burn's message account (about 0.003 SOL) and the network fee.
+              { label: t("form.networkFee"), value: t("solanaForm.networkFee"), wrap: true },
               to === "stellar"
                 ? {
-                    label: "On Stellar",
-                    value: config.relayer
-                      ? "Xebra finishes it for them"
-                      : "You finish it from a Stellar wallet, for a few hundredths of an XLM",
+                    label: t("form.onChain", undefined, { chain: "Stellar" }),
+                    value: config.relayer ? t("form.xebraFinishes") : t("form.youFinish"),
                     wrap: true,
                   }
                 : {
-                    label: `On ${nameOf(to)}`,
-                    value: `Circle delivers it. They need no ${chain?.nativeCurrency.symbol ?? "gas"}`,
+                    label: t("form.onChain", undefined, { chain: nameOf(to) }),
+                    value: t("form.circleDelivers", undefined, {
+                      coin: chain?.nativeCurrency.symbol ?? "gas",
+                    }),
                     wrap: true,
                   },
-              ...(to === "stellar" ? [] : [{ label: "Arrives in", value: "A minute or two" }]),
+              ...(to === "stellar"
+                ? []
+                : [{ label: t("form.arrivesIn"), value: t("solanaForm.aMinute") }]),
             ]}
             result={
               quoteError
-                ? { tone: "no", title: "Could not price this transfer", text: quoteError }
+                ? { tone: "no", title: t("form.noPrice"), text: quoteError }
                 : priced
                   ? {
                       tone: "info",
-                      title: "Ready to send",
+                      title: t("form.ready"),
                       text:
                         to === "stellar"
                           ? config.relayer
-                            ? "It is checked, then Xebra finishes it on Stellar."
-                            : "It is checked, then you finish it on Stellar."
-                          : `Circle moves it to ${nameOf(to)}.`,
+                            ? t("form.checkedXebra")
+                            : t("form.checkedYou")
+                          : t("form.circleMoves", undefined, { chain: nameOf(to) }),
                     }
                   : undefined
             }
@@ -792,9 +799,9 @@ export function SolanaBridgeForm({
 
         {routeTo === undefined && destinations.length > 1 && (
           <div className="field">
-            <PickerLabel>Send to</PickerLabel>
+            <PickerLabel>{t("form.sendTo")}</PickerLabel>
             <ChainPicker<Chain>
-              legend="Destination chain"
+              legend={t("form.destinationChain")}
               name="solana-destination-chain"
               options={destinations.map((id) => ({ id, name: nameOf(id) }))}
               value={to}
@@ -806,7 +813,11 @@ export function SolanaBridgeForm({
 
         <AmountField
           id="solana-amount"
-          hint={config.maxUsdc !== null ? `Up to ${config.maxUsdc} USDC per transfer.` : undefined}
+          hint={
+            config.maxUsdc !== null
+              ? t("form.upTo", undefined, { max: config.maxUsdc ?? "" })
+              : undefined
+          }
           value={amount}
           onChange={(v) => {
             setAmount(v);
@@ -822,7 +833,7 @@ export function SolanaBridgeForm({
 
         <AddressField
           id="solana-recipient"
-          label={`Their ${nameOf(to)} address`}
+          label={t("form.theirAddress", undefined, { chain: nameOf(to) })}
           value={recipient}
           onChange={(v) => {
             setRecipient(v);
@@ -858,7 +869,7 @@ export function SolanaBridgeForm({
         />
 
         {quoteError && (
-          <Notice tone="alarm" title="Could not price this transfer" className="mb-5">
+          <Notice tone="alarm" title={t("form.noPrice")} className="mb-5">
             {quoteError}
           </Notice>
         )}
@@ -868,7 +879,7 @@ export function SolanaBridgeForm({
           disabled={solana !== null && !canSend}
           onClick={solana ? () => setReviewing(true) : () => openWallets(["solana"])}
         >
-          {solana ? "Continue" : "Connect wallet to continue"}
+          {solana ? t("form.continue") : t("form.connectToContinue")}
         </SendCta>
       </SendBody>
     </>
