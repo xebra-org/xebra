@@ -34,11 +34,12 @@ export const COINS: readonly CoinDisplay[] = [
     summary: "Dollar-backed stablecoin issued by Circle and moved natively over CCTP.",
   },
   {
-    // Source: https://usdt0.to
+    // Source: https://usdt0.to. Logo: "USDT0 Icon", https://docs.tenet.network/resources/mediakit
     symbol: "USDT0",
     name: "USDT0",
     issuer: "Everdawn Labs / Tether",
     issuerSite: "https://usdt0.to",
+    logoPath: "/tokens/usdt0.svg",
     summary: "Omnichain deployment of Tether's USDt moving across chains via LayerZero OFT.",
   },
   {
@@ -51,11 +52,12 @@ export const COINS: readonly CoinDisplay[] = [
     summary: "Dollar-backed stablecoin issued by Paxos Trust Company for PayPal.",
   },
   {
-    // Source: https://ethena.fi
+    // Source: https://ethena.fi. Logo: https://ethena.fi/shared/usde.svg
     symbol: "USDe",
     name: "Ethena USDe",
     issuer: "Ethena Labs",
     issuerSite: "https://ethena.fi",
+    logoPath: "/tokens/usde.svg",
     summary: "Crypto-native synthetic dollar protocol token issued by Ethena.",
   },
   {

@@ -15,14 +15,17 @@ describe("CoinLogo (#367)", () => {
     expect(logo()).toContain('src="/tokens/usdc.svg"');
   });
 
-  it("draws a coin's own logo from lib/coins.ts, as decoration", () => {
-    const html = logo("PYUSD");
-    expect(html).toContain('src="/tokens/pyusd.svg"');
+  it.each([
+    ["PYUSD", "pyusd"],
+    ["USDT0", "usdt0"],
+    ["USDe", "usde"],
+  ])("draws %s's own logo from lib/coins.ts, as decoration", (coin, file) => {
+    const html = logo(coin);
+    expect(html).toContain(`src="/tokens/${file}.svg"`);
     expect(html).toContain('alt=""');
   });
 
   it.each([
-    ["USDT0", "U"],
     ["USDG", "U"],
     ["AUSD", "A"],
     ["usde", "U"],
