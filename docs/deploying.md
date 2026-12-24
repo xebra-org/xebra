@@ -1,19 +1,25 @@
 # Deploying
 
 Two services, both with free tiers: **Vercel** serves the UI and its server routes, **Convex** holds
-one counter. There is no AWS, no Docker, no Redis, no Kafka and no Postgres in this deployment.
+what the server instances share. There is no AWS, no Docker, no Redis, no Kafka and no Postgres in this
+deployment.
 
 ## What runs where
 
-Nothing of ours mints. Circle's Forwarding Service mints on the destination and pays the gas
-([`forwarding-wrapper.md`](./forwarding-wrapper.md)), and a transfer whose forward fails is claimed by
-its owner at `/claim`. The relay that used to mint from a Convex cron and a Solana hot wallet was
-removed ([`relay-removal.md`](./relay-removal.md)), so there is no key or gas float to keep funded.
+Where Circle delivers, nothing of ours mints. Circle's Forwarding Service mints on the destination and
+pays the gas ([`forwarding-wrapper.md`](./forwarding-wrapper.md)), and a transfer whose forward fails is
+claimed by its owner at `/claim`. The relay that used to mint from a Convex cron and a Solana hot wallet
+was removed ([`relay-removal.md`](./relay-removal.md)).
+
+Circle does not deliver into Stellar or Sui. Two accounts of ours finish those transfers from Vercel's
+server routes, and **both need a small gas float**: a Stellar account holding XLM
+(`SUI_STELLAR_RELAYER_SECRET`) and a Sui address holding SUI (`SUI_RELAYER_SECRET`). They only pay the
+network fee: the burn already names who receives the USDC. Costs and setup are in [`sui.md`](./sui.md).
 
 | | |
 |---|---|
 | Vercel | The pages, and the server routes the browser cannot do itself: `/api/circle-health` (pre-flight), `/api/delivery` (Circle's forward state for a burn), `/api/attestation`, `/api/reattest`, `/api/recipient`, `/api/solana-rpc` |
-| Convex | `irisBudget`: one counter that keeps every instance's calls to Circle's Iris API under its rate limit. No cron, no keys, no funds |
+| Convex | `irisBudget`: one counter that keeps every instance's calls to Circle's Iris API under its rate limit. Also the hashes of issued API keys, the request counts for their rate limits, and a cron that deletes old counts. No relayer keys, no funds |
 
 ### Why the counter is shared
 
@@ -88,6 +94,8 @@ Server-side only:
 | `IRIS_BUDGET_SECRET` | The same value as on Convex; a mismatch makes each instance count alone |
 | `ADMIN_PASSWORD` | Gates `/admin`; unset or under 16 characters, `/admin` is a 404 ([`admin-panel.md`](./admin-panel.md)) |
 | `ADMIN_ALLOWED_IPS` | Optional IP allowlist for `/admin` |
+| `SUI_STELLAR_RELAYER_SECRET` | The Stellar account that finishes transfers into Stellar. Unset: Xebra does not finish them ([`sui.md`](./sui.md)) |
+| `SUI_RELAYER_SECRET` | The Sui address that finishes transfers into Sui. Unset: the receiver finishes them at `/claim` ([`sui.md`](./sui.md)) |
 
 ### 3. Check it
 
@@ -102,8 +110,9 @@ Circle being unhealthy at that moment, not the app.
 ## What each plan costs
 
 **Convex free:** 1M function calls and 20 GB-hours of action compute per month, 0.5 GB storage.
-There is no cron; Convex is called once per Iris call our servers make, and the pre-flight and
-delivery routes cache Circle's answers for seconds at a time.
+Convex is called once per Iris call our servers make, and the pre-flight and delivery routes cache
+Circle's answers for seconds at a time. API requests are counted there too, and one cron deletes old
+counts every minute.
 
 **Vercel Pro, $20/month — for the terms, not the features.** Vercel's fair-use guidelines restrict
 Hobby to non-commercial, personal use, and charging a bridge fee is commercial. Hobby is fine while
@@ -165,9 +174,10 @@ fee or limit changes on the contracts, update `apps/web/lib/seo/facts.ts` (its t
 
 ## Watching it
 
-There is no hot wallet to drain, so the old balance alerts went with the relay. What is left to
-watch is Circle and the deployment itself:
+Watch the two relayer accounts, Circle and the deployment itself:
 
+- **Relayer balances.** Nothing in this repo alerts when the XLM or SUI float runs low. Check both
+  accounts and top them up: with an empty one, transfers into that chain wait until someone claims them.
 - `scripts/smoke-prod.sh` exits non-zero on any failed check, so it can gate a deploy or run on a
   schedule.
 - `GET /api/circle-health?dest=solana` is the endpoint for an uptime monitor. It answers 200 with
@@ -187,9 +197,9 @@ plain USDC transfer to `NEXT_PUBLIC_XEBRA_FEE_ADDRESS_EVM` right after it, as on
 offered from every chain Circle runs it on. `apps/web/lib/api/evm-to-arc.test.ts` holds the route
 count, the price and the burn.
 
-Stellar → the EVM chains other than Arc waits on the wrapper, one 48-hour proposal per chain
-([`admin-panel.md`](./admin-panel.md#adding-a-chain)). Base (domain 6) was proposed on 2026-10-15 and
-can be committed from 2026-10-17 08:15 UTC; Monad (15) is next, then Arbitrum. Production is built with
+Stellar sends USDC to Arbitrum, Base, Monad, OP Mainnet and Polygon as well as Arc (2026-12-24). Each
+further EVM chain waits on the wrapper, one 48-hour proposal per chain
+([`admin-panel.md`](./admin-panel.md#adding-a-chain)). Production is built with
 `NEXT_PUBLIC_STELLAR_SENDS_TO=all`, so each chain appears on the page as its commit lands.
 
 ## The public transfers record
