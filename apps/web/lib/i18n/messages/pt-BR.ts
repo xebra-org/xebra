@@ -1007,4 +1007,8 @@ export const ptBR = {
   "suiForm.checkingCircle": "Consultando a Circle",
   "hlForm.badAddress": "Esse endereço não serve nesta rede.",
   "aptosForm.walletLoading": "A carteira da Stellar ainda está carregando.",
+  "receipt.loadFailed.title": "Não conseguimos carregar este recibo agora",
+  "receipt.loadFailed.body":
+    "O registro de transferências não respondeu a tempo. Isso não diz nada sobre a transferência: o USDC enviado está seguro na rede. Tente de novo em instantes.",
+  "receipt.loadFailed.lookUp": "Procurar na página de conclusão",
 } as const satisfies MessageCatalog;

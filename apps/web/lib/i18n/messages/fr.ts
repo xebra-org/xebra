@@ -1023,4 +1023,8 @@ export const fr = {
   "suiForm.checkingCircle": "Vérification auprès de Circle",
   "hlForm.badAddress": "Cette adresse ne convient pas à ce réseau.",
   "aptosForm.walletLoading": "Le portefeuille Stellar est encore en cours de chargement.",
+  "receipt.loadFailed.title": "Nous n’avons pas pu charger ce reçu à l’instant",
+  "receipt.loadFailed.body":
+    "Le registre des transferts n’a pas répondu à temps. Cela ne dit rien du transfert\u00A0: les USDC envoyés sont en sécurité sur la blockchain. Réessayez dans un moment.",
+  "receipt.loadFailed.lookUp": "Le chercher sur la page «\u00A0Réclamer\u00A0»",
 } as const satisfies MessageCatalog;

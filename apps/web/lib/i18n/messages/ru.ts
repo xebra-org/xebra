@@ -1001,4 +1001,8 @@ export const ru = {
   "suiForm.checkingCircle": "Спрашиваем у Circle",
   "hlForm.badAddress": "Этот адрес не подходит для этой сети.",
   "aptosForm.walletLoading": "Кошелёк Stellar ещё загружается.",
+  "receipt.loadFailed.title": "Сейчас не удалось загрузить этот чек",
+  "receipt.loadFailed.body":
+    "Реестр переводов не ответил вовремя. Это ничего не говорит о самом переводе: отправленные USDC в безопасности в блокчейне. Попробуйте чуть позже.",
+  "receipt.loadFailed.lookUp": "Найти на странице завершения",
 } as const satisfies MessageCatalog;

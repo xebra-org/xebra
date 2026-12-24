@@ -1011,4 +1011,8 @@ export const es = {
   "suiForm.checkingCircle": "Consultando con Circle",
   "hlForm.badAddress": "Esa dirección no sirve en esta red.",
   "aptosForm.walletLoading": "La billetera de Stellar aún se está cargando.",
+  "receipt.loadFailed.title": "No pudimos cargar este recibo en este momento",
+  "receipt.loadFailed.body":
+    "El registro de transferencias no respondió a tiempo. Esto no dice nada sobre la transferencia: el USDC que se envió está seguro en la cadena. Inténtalo de nuevo en un momento.",
+  "receipt.loadFailed.lookUp": "Buscarla en la página «Reclamar»",
 } as const satisfies MessageCatalog;
