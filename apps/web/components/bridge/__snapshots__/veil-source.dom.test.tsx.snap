@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`VeilSource in English > spending, checking 1`] = `
+[
+  "Which Veil balance to sendWhich Veil balance to sendWallet balanceCAAA…WXYZSpending accountYour G… addressYour spending addressChecking that account…",
+  "G…",
+]
+`;
+
+exports[`VeilSource in English > spending, empty 1`] = `
+[
+  "Which Veil balance to sendWhich Veil balance to sendWallet balanceCAAA…WXYZSpending accountYour G… addressYour spending addressIn Veil, open Receive and copy the Spending address. It starts with G. This browser remembers it.",
+  "G…",
+]
+`;
+
+exports[`VeilSource in English > spending, read 1`] = `
+[
+  "Which Veil balance to sendWhich Veil balance to sendWallet balanceCAAA…WXYZSpending accountYour G… addressYour spending addressThat account holds 12.5 USDC. This browser remembers the address.",
+  "G…",
+]
+`;
+
+exports[`VeilSource in English > wallet balance 1`] = `
+[
+  "Which Veil balance to sendWhich Veil balance to sendWallet balanceCAAA…WXYZSpending accountYour G… addressSends the USDC held by your Veil wallet address (C…), shown in Veil as funds in your contract wallet.",
+  undefined,
+]
+`;

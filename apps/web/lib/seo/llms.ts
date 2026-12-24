@@ -9,6 +9,7 @@ import {
   X_URL,
   absoluteUrl,
 } from "../site";
+import { assetWording } from "./asset-wording";
 import type { Doc } from "./docs";
 import { FEES } from "./facts";
 import { absoluteMarkdown } from "./markdown";
@@ -27,7 +28,7 @@ export function llmsTxt(docs: Doc[]): string {
 
 Key facts, as of ${FEES.asOf}:
 
-- Website: ${SITE_URL}. Mainnet only. The asset is native USDC, moved by Circle's Cross-Chain Transfer Protocol (CCTP): burned on one chain, minted by Circle on the other.
+- Website: ${SITE_URL}. Mainnet only. The asset is ${assetWording()}, moved by Circle's Cross-Chain Transfer Protocol (CCTP): burned on one chain, minted by Circle on the other.
 - From Stellar, Xebra's fee is ${FEES.bps / 100}% of the amount, at least ${FEES.minFeeUsdc} USDC; Circle's delivery fee is paid out of it. Transfers through Xebra's contracts are ${FEES.minTransferUsdc} to ${FEES.stellarMaxTransferUsdc} USDC from Stellar and ${FEES.minTransferUsdc} to ${FEES.arcMaxTransferUsdc} USDC from Arc.
 - From chains without a Xebra contract, Xebra's fee is 0.01 USDC plus 0.01% of the amount.
 - Circle's Forwarding Service delivers on most chains, usually within minutes. Into Stellar and Sui, Xebra's relayer or the recipient completes the mint. A transfer that is not delivered can be completed by anyone at ${absoluteUrl("/claim")}.

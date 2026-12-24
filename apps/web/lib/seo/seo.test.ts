@@ -9,7 +9,8 @@ import {
 } from "@xebra/sdk/core";
 import { describe, expect, it } from "vitest";
 import robots from "../../app/robots";
-import { buildDocs } from "./docs";
+import { buildDocs, coinEntriesFromApi, otherCoins } from "./docs";
+import { faqFor } from "./faq";
 import { articleLd, breadcrumbLd, faqLd, ogImagePath } from "./json-ld";
 import { llmsFullTxt, llmsTxt } from "./llms";
 import { absoluteMarkdown, renderMarkdown } from "./markdown";
@@ -202,6 +203,41 @@ describe("the written pages", () => {
     expect(page?.markdown).toContain("USDC trustline");
   });
 
+  describe("say how a stuck transfer is finished (#358)", () => {
+    const routes = offeredRoutes(new Map(LIVE).set(EVM_CHAINS.base.cctpDomainId, cfg(2_500_000n)), {
+      ...PRODUCTION,
+      evmRoutes: { ...PRODUCTION.evmRoutes, evmToStellar: ["base"] },
+    });
+    const page = (slug: string) => {
+      const markdown =
+        buildDocs(routes, false).find((d) => d.path === `/bridge/${slug}`)?.markdown ?? "";
+      // Read the section and the table row on their own: "trustline" is already in the "You receive" row.
+      return {
+        section: markdown.split("## If it does not arrive\n\n")[1]?.split("\n## ")[0] ?? "",
+        stuck: markdown.match(/^\| If it gets stuck \| (.*) \|$/m)?.[1] ?? "",
+      };
+    };
+
+    it("into Stellar: the receiver adds USDC, /claim finishes it for an XLM fee, Xebra usually first", () => {
+      const { section, stuck } = page("base-to-stellar");
+      expect(stuck).toContain("adds USDC to their Stellar account");
+      expect(section).toContain("USDC trustline");
+      expect(section).toContain("open [claim](/claim)");
+      expect(section).toContain("any Stellar wallet");
+      expect(section).toContain("network fee in XLM");
+      expect(section).toContain("Xebra's relayer usually finishes it");
+      expect(section).not.toContain("paying Stellar's gas");
+    });
+
+    it("out of Stellar: keeps today's text", () => {
+      const { section, stuck } = page("stellar-to-base");
+      expect(stuck).toBe("Claim it yourself at [claim](/claim)");
+      expect(section).toBe(
+        "The transfer is not lost. Once Circle has attested the burn, anyone can mint it on Base: open [claim](/claim), paste the transaction hash, and submit the mint from your own wallet, paying Base's gas.\n",
+      );
+    });
+  });
+
   it("give every EVM chain a page to Stellar and to Sui, within search limits", () => {
     const all = offeredRoutes(LIVE, {
       ...PRODUCTION,
@@ -323,6 +359,26 @@ describe("routes from chains other than Stellar and the EVM ones", () => {
     expect(docs.find((d) => d.path === "/fees")?.markdown).not.toContain("| 0 USDC");
   });
 
+  it("gives the fee for transfers from the chains with no Xebra contract on /fees", () => {
+    const fees = docs.find((d) => d.path === "/fees");
+    expect(fees?.markdown).toContain("## From Sui, Solana, Aptos and EVM chains");
+    expect(fees?.markdown).toContain("0.01 USDC plus 0.01% of the amount");
+    expect(fees?.markdown).toContain("Xebra's fee is 0.02 USDC and 99.98 USDC is burned");
+    expect(fees?.description).toContain("from other chains, 0.01 USDC plus 0.01%");
+    expect(fees?.description.length).toBeLessThanOrEqual(160);
+  });
+
+  it("says who delivers into Stellar and Sui in the FAQ's answers about waiting", () => {
+    const answer = (q: RegExp) => faqFor(false).find((f) => q.test(f.q))?.a ?? "";
+    for (const a of [answer(/How long/), answer(/does not arrive/)]) {
+      expect(a).toContain("On most chains Circle");
+      expect(a).toMatch(/into Stellar and Sui/i);
+      expect(a).toContain("Xebra's relayer");
+      expect(a).toContain("/claim");
+    }
+    expect(answer(/does not arrive/)).toContain("needs USDC added to their wallet");
+  });
+
   it("lists every page in llms.txt, one line per source", () => {
     const index = llmsTxt(docs);
     expect(index).toContain("https://xebra.exchange/bridge/sui-to-stellar.md");
@@ -350,5 +406,156 @@ describe("which route pages search engines are offered", () => {
     expect(isIndexedRoute({ from: "ethereum", to: "avalanche" })).toBe(true);
     expect(isIndexedRoute({ from: "base", to: "monad" })).toBe(false);
     expect(isIndexedRoute({ from: "monad", to: "xdc" })).toBe(false);
+  });
+});
+
+describe("coins section on /routes", () => {
+  it("lists USDC routes by default when /v1/routes coins are not supplied", () => {
+    const routesDoc = buildDocs(offeredRoutes(LIVE, PRODUCTION), false).find(
+      (d) => d.path === "/routes",
+    );
+    expect(routesDoc?.markdown).toContain("## Supported coins");
+    expect(routesDoc?.markdown).toContain("### USDC");
+    expect(routesDoc?.markdown).toContain("**From Stellar** to Solana and Arc.");
+  });
+
+  it("renders additional coins from /v1/routes on /routes without adding a new page", () => {
+    const docs = buildDocs(offeredRoutes(LIVE, PRODUCTION), false, [
+      { coin: "USDC", from: "stellar", to: "solana" },
+      { coin: "PYUSD", from: "ethereum", to: "stellar" },
+      { coin: "PYUSD", from: "solana", to: "stellar" },
+    ]);
+    const routesDoc = docs.find((d) => d.path === "/routes");
+    expect(routesDoc?.markdown).toContain("### PYUSD");
+    expect(routesDoc?.markdown).toContain("**From Ethereum** to Stellar.");
+    expect(routesDoc?.markdown).toContain("**From Solana** to Stellar.");
+    expect(docs.find((d) => d.path === "/coins")).toBeUndefined();
+  });
+});
+
+describe("reading the coins off /v1/routes", () => {
+  it("gives one entry per route and coin", () => {
+    expect(
+      coinEntriesFromApi({
+        routes: [
+          { from: "stellar", to: "ethereum", speeds: ["standard"], coins: ["USDC", "USDT0"] },
+          { from: "stellar", to: "ink", speeds: ["standard"], coins: ["USDT0"] },
+        ],
+        complete: true,
+      }),
+    ).toEqual([
+      { coin: "USDC", from: "stellar", to: "ethereum" },
+      { coin: "USDT0", from: "stellar", to: "ethereum" },
+      { coin: "USDT0", from: "stellar", to: "ink" },
+    ]);
+  });
+
+  it("takes a route from an older server, with no coins, as USDC", () => {
+    expect(
+      coinEntriesFromApi({ routes: [{ from: "stellar", to: "solana", speeds: ["standard"] }] }),
+    ).toEqual([{ coin: "USDC", from: "stellar", to: "solana" }]);
+  });
+
+  it("leaves out a chain this site has no page for, and survives an answer that is not a list", () => {
+    expect(
+      coinEntriesFromApi({ routes: [{ from: "stellar", to: "narnia", coins: ["USDC"] }] }),
+    ).toEqual([]);
+    expect(coinEntriesFromApi(null)).toEqual([]);
+    expect(coinEntriesFromApi({ routes: "nope" })).toEqual([]);
+  });
+
+  it("puts a LayerZero coin on /routes beside USDC, with only the pairs it reaches", () => {
+    const docs = buildDocs(
+      offeredRoutes(LIVE, PRODUCTION),
+      false,
+      coinEntriesFromApi({
+        routes: [
+          { from: "stellar", to: "solana", coins: ["USDC"] },
+          { from: "stellar", to: "ink", coins: ["USDT0"] },
+        ],
+      }),
+    );
+    const md = docs.find((d) => d.path === "/routes")?.markdown ?? "";
+    expect(md).toContain("### USDT0");
+    expect(md).toContain("**From Stellar** to Ink.");
+  });
+});
+
+describe("the fees page and other coins", () => {
+  const fees = (coins?: Parameters<typeof buildDocs>[2]) =>
+    buildDocs(offeredRoutes(LIVE, PRODUCTION), false, coins).find((d) => d.path === "/fees")
+      ?.markdown ?? "";
+
+  it("says nothing of other coins while no route carries one", () => {
+    expect(fees()).not.toContain("Other stablecoins");
+    expect(
+      fees(coinEntriesFromApi({ routes: [{ from: "stellar", to: "solana", coins: ["USDC"] }] })),
+    ).not.toContain("Other stablecoins");
+  });
+
+  it("names the coins the API lists, with the fee it really charges, and no swap", () => {
+    const md = fees(
+      coinEntriesFromApi({
+        routes: [
+          { from: "stellar", to: "ethereum", coins: ["USDC", "USDT0", "PYUSD"] },
+          { from: "stellar", to: "ink", coins: ["USDT0"] },
+        ],
+      }),
+    );
+    expect(md).toContain("## Other stablecoins");
+    expect(md).toContain("USDT0 and PYUSD are sent over LayerZero");
+    expect(md).toContain("0.01% of the amount plus 0.01 of the coin");
+    expect(md).toContain("receiver gets 99.98 USDT0");
+    expect(md).toContain("No swap");
+  });
+
+  it("lists each coin once, and never USDC", () => {
+    expect(
+      otherCoins([
+        { coin: "USDC", from: "stellar", to: "ethereum" },
+        { coin: "USDT0", from: "stellar", to: "ethereum" },
+        { coin: "USDT0", from: "stellar", to: "ink" },
+      ]),
+    ).toEqual(["USDT0"]);
+    expect(otherCoins(undefined)).toEqual([]);
+  });
+});
+
+describe("how it works and other coins", () => {
+  const how = (coins?: Parameters<typeof buildDocs>[2]) =>
+    buildDocs(offeredRoutes(LIVE, PRODUCTION), false, coins).find((d) => d.path === "/how-it-works")
+      ?.markdown ?? "";
+
+  it("says nothing of other coins while no route carries one", () => {
+    expect(how()).not.toContain("Other stablecoins");
+  });
+
+  it("explains them once the API lists one, and says there is no swap", () => {
+    const md = how(
+      coinEntriesFromApi({ routes: [{ from: "stellar", to: "ink", coins: ["USDT0"] }] }),
+    );
+    expect(md).toContain("## Other stablecoins");
+    expect(md).toContain("USDT0 do not go through Circle");
+    expect(md).toContain("over LayerZero");
+    expect(md).toContain("The coin you send is the coin that arrives");
+  });
+});
+
+describe("the security page and the coin issuers", () => {
+  const security =
+    buildDocs(offeredRoutes(LIVE, PRODUCTION), false).find((d) => d.path === "/security")
+      ?.markdown ?? "";
+
+  it("lists the Stellar issuer of each coin, and says what the page can and cannot tell", () => {
+    expect(security).toContain("## What the coin issuers can do");
+    for (const issuer of [
+      "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q",
+      "GDQE7IXJ4HUHV6RQHIUPRJSEZE4DRS5WY577O2FY6YQ5LVWZ7JZTU2V5",
+      "GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47",
+    ]) {
+      expect(security).toContain(issuer);
+    }
+    expect(security).toContain("They do not say what an issuer has done or will do");
   });
 });

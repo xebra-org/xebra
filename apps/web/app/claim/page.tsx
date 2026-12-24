@@ -2,9 +2,12 @@ import { Suspense } from "react";
 import { docMetadata } from "../../components/content/doc-page";
 import { SiteFooter } from "../../components/site/site-footer";
 import { env } from "../../lib/env";
+import { type MessageKey, t } from "../../lib/i18n";
 import { JsonLd, breadcrumbLd } from "../../lib/seo/json-ld";
 import { getDoc } from "../../lib/seo/live";
 import { ClaimClient } from "./claim-client";
+
+const HOW_STEPS: MessageKey[] = ["claim.how.step1", "claim.how.step2", "claim.how.step3"];
 
 /**
  * `/claim`, finishing a transfer whose delivery failed. The form is a client component (it reads the
@@ -27,23 +30,19 @@ export default async function ClaimPage() {
         className="mx-auto w-full max-w-lg px-5 pb-4 text-[0.8125rem] leading-relaxed text-bone/45"
       >
         <h2 id="claim-how" className="text-sm font-semibold text-bone/80">
-          How claiming works
+          {t("claim.how.heading")}
         </h2>
         <ol className="mt-3 list-decimal space-y-1.5 pl-5 marker:text-bone/30">
-          <li>Choose the chain the burn was made on and paste its transaction hash.</li>
-          <li>The page asks Circle for the burn&rsquo;s attestation, which is public.</li>
-          <li>
-            Connect a wallet on the destination chain and submit the mint. You pay that
-            chain&rsquo;s gas; the USDC goes to whoever the burn named.
-          </li>
+          {HOW_STEPS.map((step) => (
+            <li key={step}>{t(step)}</li>
+          ))}
         </ol>
-        <p className="mt-3">
-          On Solana that is the transaction fee plus about 0.0007 SOL of permanent rent, and about
-          0.0015 SOL more if the recipient&rsquo;s USDC account has to be opened first. If the page
-          says &ldquo;already minted&rdquo;, Circle delivered it and there is nothing to claim.
-        </p>
+        <p className="mt-3">{t("claim.how.solanaNote")}</p>
       </section>
-      <SiteFooter wrapperContractId={env.cctpWrapperContractId} contractLabel="Stellar contract" />
+      <SiteFooter
+        wrapperContractId={env.cctpWrapperContractId}
+        contractLabel={t("claim.stellarContract")}
+      />
       {doc && <JsonLd data={breadcrumbLd(doc)} />}
     </>
   );
@@ -58,13 +57,9 @@ function ClaimIntro() {
     >
       <header className="px-1">
         <h1 className="text-2xl font-semibold tracking-tight text-bone [text-wrap:balance]">
-          Claim a transfer yourself
+          {t("claim.title")}
         </h1>
-        <p className="mt-3 text-[0.8125rem] leading-relaxed text-bone/50">
-          Circle&rsquo;s attestation for a burn is public, so anyone holding it can complete the
-          mint — including you, and including transfers that are not yours. Use this when
-          Circle&rsquo;s automatic delivery failed.
-        </p>
+        <p className="mt-3 text-[0.8125rem] leading-relaxed text-bone/50">{t("claim.intro")}</p>
       </header>
     </main>
   );

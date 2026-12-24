@@ -8,6 +8,7 @@ import { Notice } from "../../components/ui/notice";
 import { browserConnection, buildMintTransaction, prepareClaim } from "../../lib/claim";
 import type { EvmClaimTarget } from "../../lib/evm-claim";
 import { reportError } from "../../lib/format-error";
+import { t } from "../../lib/i18n";
 import { waitForSignature } from "../../lib/solana-confirm";
 import type { ClassifiedError } from "../../lib/wallet-error";
 import { classifyClaimError } from "./claim-error";
@@ -90,8 +91,7 @@ type Attestation =
   | { status: "unknown"; reason?: string };
 
 /** What Circle's service being down means to the person looking at the page. */
-export const CIRCLE_UNAVAILABLE_MESSAGE =
-  "Circle's service is not answering right now. Your transfer is not lost; try again in a few minutes.";
+export const CIRCLE_UNAVAILABLE_MESSAGE = t("claim.circleUnavailable");
 
 export type AttestationLookup =
   | { kind: "attestation"; attestation: Attestation }
@@ -120,16 +120,14 @@ export function mapAttestationResponse(status: number, body: unknown): Attestati
     return {
       kind: "input-error",
       message:
-        typeof message === "string" && message.length > 0
-          ? message
-          : "That request was not understood. Check the transaction hash and try again.",
+        typeof message === "string" && message.length > 0 ? message : t("claim.notUnderstood"),
     };
   }
   if (status === 502 || status === 503) {
     return { kind: "circle-unavailable", message: CIRCLE_UNAVAILABLE_MESSAGE };
   }
   if (status === 404) {
-    return { kind: "not-found", reason: "Circle has no message for that transaction." };
+    return { kind: "not-found", reason: t("claim.notFound") };
   }
   if (status !== 200) {
     return { kind: "circle-unavailable", message: CIRCLE_UNAVAILABLE_MESSAGE };
@@ -145,7 +143,7 @@ export function mapAttestationResponse(status: number, body: unknown): Attestati
     }
     return {
       kind: "not-found",
-      reason: reason || "Circle has no message for that transaction.",
+      reason: reason || t("claim.notFound"),
     };
   }
   return { kind: "circle-unavailable", message: CIRCLE_UNAVAILABLE_MESSAGE };
@@ -268,19 +266,11 @@ export function ClaimClient() {
     const hash = onSui || onSolana ? txHash.trim() : txHash.trim().toLowerCase();
     const onStellar = source === STELLAR;
     if (onSui && !SUI_DIGEST.test(hash)) {
-      setError(
-        plainClaimError(
-          "That is not a Sui transaction digest. Copy it from your wallet or a Sui explorer.",
-        ),
-      );
+      setError(plainClaimError(t("claim.badSuiDigest")));
       return;
     }
     if (onSolana && !SOLANA_SIGNATURE.test(hash)) {
-      setError(
-        plainClaimError(
-          "That is not a Solana transaction signature. Copy it from your wallet or Solscan.",
-        ),
-      );
+      setError(plainClaimError(t("claim.badSolanaSignature")));
       return;
     }
     if (!onSui && !onSolana && !(onStellar ? STELLAR_HASH : EVM_HASH).test(hash)) {
@@ -288,14 +278,16 @@ export function ClaimClient() {
         plainClaimError(
           onStellar
             ? EVM_HASH.test(hash)
-              ? "That looks like a transaction on an EVM chain. Choose the chain it was burned on above."
-              : "That is not a Stellar transaction hash — expected 64 hex characters."
-            : `That is not a ${SOURCES.find((s) => s.value === source)?.label ?? "chain"} transaction hash — expected 0x followed by 64 hex characters.`,
+              ? t("claim.looksEvm")
+              : t("claim.badStellarHash")
+            : t("claim.badEvmHash", undefined, {
+                chain: SOURCES.find((s) => s.value === source)?.label ?? source,
+              }),
         ),
       );
       return;
     }
-    setBusy("Asking Circle for the attestation…");
+    setBusy(t("claim.asking"));
     setError(null);
     setAttestation(null);
     setLookedUp(null);
@@ -339,7 +331,7 @@ export function ClaimClient() {
 
   async function claim() {
     if (!provider || !wallet || attestation?.status !== "complete") return;
-    setBusy("Building the transaction…");
+    setBusy(t("claim.building"));
     setError(null);
     let handedToWallet = false;
     try {
@@ -366,21 +358,23 @@ export function ClaimClient() {
 
       /** Signs, submits and waits, so the next step only starts on a landed transaction. */
       const submit = async (transaction: Transaction, step: string) => {
-        setBusy(`${step}: confirm in your wallet…`);
+        setBusy(t("claim.step.confirm", undefined, { step }));
         handedToWallet = true;
         const signed = await provider.signTransaction(transaction);
-        setBusy(`${step}: submitting…`);
+        setBusy(t("claim.step.submitting", undefined, { step }));
         const sig = await connection.sendRawTransaction(signed.serialize());
-        setBusy(`${step}: waiting for Solana…`);
+        setBusy(t("claim.step.waitingSolana", undefined, { step }));
         await waitForSignature(connection, sig);
         return sig;
       };
 
-      if (prepared.setup) await submit(prepared.setup, "Opening the USDC account (1 of 2)");
+      if (prepared.setup) await submit(prepared.setup, t("claim.step.openAccount"));
       handedToWallet = false;
-      setBusy("Building the mint…");
+      setBusy(t("claim.buildingMint"));
       const mint = await buildMintTransaction(connection, input);
-      setSignature(await submit(mint, prepared.setup ? "Minting (2 of 2)" : "Minting"));
+      setSignature(
+        await submit(mint, prepared.setup ? t("claim.step.mintTwo") : t("claim.step.mint")),
+      );
     } catch (err) {
       reportError("claim failed", err);
       setError(classifyClaimError(err, handedToWallet));
@@ -396,13 +390,9 @@ export function ClaimClient() {
     >
       <header className="px-1">
         <h1 className="text-2xl font-semibold tracking-tight text-bone [text-wrap:balance]">
-          Claim a transfer yourself
+          {t("claim.title")}
         </h1>
-        <p className="mt-3 text-[0.8125rem] leading-relaxed text-bone/50">
-          Circle&rsquo;s attestation for a burn is public, so anyone holding it can complete the
-          mint — including you, and including transfers that are not yours. Use this when
-          Circle&rsquo;s automatic delivery failed.
-        </p>
+        <p className="mt-3 text-[0.8125rem] leading-relaxed text-bone/50">{t("claim.intro")}</p>
       </header>
 
       <section>
@@ -410,7 +400,7 @@ export function ClaimClient() {
           htmlFor="source"
           className="mb-2 block text-xs font-medium uppercase tracking-wider text-bone/40"
         >
-          Burned on
+          {t("claim.burnedOn")}
         </label>
         <select
           id="source"
@@ -435,7 +425,7 @@ export function ClaimClient() {
           htmlFor="tx"
           className="mb-2 block text-xs font-medium uppercase tracking-wider text-bone/40"
         >
-          Burn transaction
+          {t("claim.burnTx")}
         </label>
         <div className="flex gap-2">
           <input
@@ -449,12 +439,12 @@ export function ClaimClient() {
             }}
             placeholder={
               source === STELLAR
-                ? "64 hex characters"
+                ? t("claim.ph.stellar")
                 : source === SUI
-                  ? "Sui transaction digest"
+                  ? t("claim.ph.sui")
                   : source === SOLANA
-                    ? "Solana transaction signature"
-                    : "0x and 64 hex characters"
+                    ? t("claim.ph.solana")
+                    : t("claim.ph.evm")
             }
             className="tabular min-w-0 flex-1 rounded-tray bg-obsidian-sunken px-3 py-2.5 font-mono text-xs text-bone/80 ring-1 ring-inset ring-bone/10 transition-colors duration-200 placeholder:font-sans placeholder:text-bone/25 focus:outline-none focus:ring-bone/30"
           />
@@ -464,7 +454,7 @@ export function ClaimClient() {
             disabled={Boolean(busy) || !txHash.trim()}
             className="shrink-0 rounded-tray px-4 py-2.5 text-sm font-medium text-bone ring-1 ring-inset ring-bone/20 transition-colors duration-200 hover:bg-bone/5 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Look up
+            {t("claim.lookUp")}
           </button>
         </div>
         {inputError && (
@@ -475,21 +465,19 @@ export function ClaimClient() {
       </section>
 
       {attestation?.status === "pending" && (
-        <Notice tone="info" title="Circle has not signed this yet">
-          Attestation usually lands within a few minutes of the burn, and can take about half an
-          hour for a Standard transfer from some chains. Nothing is wrong and nothing is lost — try
-          again shortly.
+        <Notice tone="info" title={t("claim.pending.title")}>
+          {t("claim.pending.body")}
         </Notice>
       )}
 
       {attestation?.status === "unknown" && (
-        <Notice tone="alarm" title="No CCTP transfer found">
-          {attestation.reason ?? "Circle has no message for that transaction."}
+        <Notice tone="alarm" title={t("claim.unknown.title")}>
+          {attestation.reason ?? t("claim.notFound")}
         </Notice>
       )}
 
       {circleUnavailable && (
-        <Notice tone="info" title="Circle is not answering right now">
+        <Notice tone="info" title={t("claim.unavailable.title")}>
           {circleUnavailable}
         </Notice>
       )}
@@ -525,17 +513,16 @@ export function ClaimClient() {
       )}
 
       {attestation?.status === "complete" && claimKind(attestation) === "unsupported" && (
-        <Notice tone="alarm" title="This page cannot claim on that chain">
-          Circle attested this transfer for a destination (CCTP domain{" "}
-          {attestation.destinationDomain}) that this page does not submit to. The attestation is
-          still valid and can be submitted with any CCTP tool.
+        <Notice tone="alarm" title={t("claim.unsupported.title")}>
+          {t("claim.unsupported.body", undefined, {
+            domain: String(attestation.destinationDomain),
+          })}
         </Notice>
       )}
 
       {attestation?.status === "complete" && isSolanaBound(attestation) && alreadyMinted && (
-        <Notice tone="signal" title="Already minted">
-          Circle has already delivered this transfer — most likely its forwarding service got there
-          first. Nothing is owed and there is nothing to claim.
+        <Notice tone="signal" title={t("claim.alreadyMinted.title")}>
+          {t("claim.alreadyMinted.body")}
         </Notice>
       )}
 
@@ -544,17 +531,14 @@ export function ClaimClient() {
         !signature &&
         !alreadyMinted && (
           <>
-            <Notice tone="signal" title="Attested and claimable">
-              The funds are waiting. Submitting the mint costs you the Solana fee and about 0.0007
-              SOL of account rent, which nobody can reclaim — this is the cost Circle&rsquo;s
-              delivery fee normally covers. If the recipient has no USDC account yet, opening one is
-              a separate wallet prompt first and about 0.0015 SOL more.
+            <Notice tone="signal" title={t("claim.solana.ready.title")}>
+              {t("claim.solana.ready.body")}
             </Notice>
 
             <section className="rounded-tray bg-bone/[0.03] px-4 py-4">
               <div className="flex items-center justify-between gap-4">
                 <span className="text-xs font-medium uppercase tracking-wider text-bone/40">
-                  Paying wallet
+                  {t("claim.payingWallet")}
                 </span>
                 {wallet ? (
                   <span className="break-all font-mono text-xs text-signal">{wallet}</span>
@@ -565,27 +549,25 @@ export function ClaimClient() {
                     disabled={!provider}
                     className="rounded-lg px-3 py-1.5 text-sm font-medium text-bone ring-1 ring-inset ring-bone/20 transition-colors duration-200 hover:bg-bone/5 disabled:opacity-40"
                   >
-                    {provider ? "Connect Phantom" : "Phantom not detected"}
+                    {provider ? t("recover.connect") : t("recover.noPhantom")}
                   </button>
                 )}
               </div>
               <p className="mt-2 text-xs leading-relaxed text-bone/35">
-                This wallet pays the gas. The USDC goes to whoever the burn named, which may be
-                someone else entirely — that is how a stuck transfer can be rescued by a third
-                party.
+                {t("claim.solana.payerNote")}
               </p>
             </section>
 
             {needsOwner && (
               <section>
-                <Notice tone="info" title="Who receives this?" className="mb-2.5">
-                  {needsOwner}. The address is checked against the burn before anything is signed.
+                <Notice tone="info" title={t("claim.whoReceives.title")} className="mb-2.5">
+                  {t("claim.whoReceives.body", undefined, { reason: needsOwner })}
                 </Notice>
                 <input
                   spellCheck={false}
                   value={recipientOwner}
                   onChange={(e) => setRecipientOwner(e.target.value)}
-                  placeholder="Destination Solana wallet"
+                  placeholder={t("claim.ph.destWallet")}
                   className="w-full rounded-tray bg-obsidian-sunken px-3 py-2.5 font-mono text-xs text-bone/80 ring-1 ring-inset ring-bone/10 transition-colors duration-200 placeholder:font-sans placeholder:text-bone/25 focus:outline-none focus:ring-bone/30"
                 />
               </section>
@@ -597,26 +579,23 @@ export function ClaimClient() {
               disabled={!wallet || Boolean(busy)}
               className="w-full rounded-tray bg-bone px-4 py-3 font-semibold text-obsidian transition-all duration-200 ease-haptic hover:bg-bone/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-bone/10 disabled:text-bone/30"
             >
-              {busy ?? "Claim it"}
+              {busy ?? t("claim.claimIt")}
             </button>
           </>
         )}
 
       {error &&
         (error.kind === "declined" || error.kind === "popup" ? (
-          <Notice tone="info" title="Wallet request cancelled">
-            You cancelled. Your USDC is still waiting to be claimed; try again any time.
+          <Notice tone="info" title={t("recover.cancelled")}>
+            {t("claim.cancelled.body")}
           </Notice>
         ) : error.maybeSent ? (
-          <Notice tone="alarm" title="Could not confirm claim">
+          <Notice tone="alarm" title={t("claim.maybeSent.title")}>
             <p>{error.message}</p>
-            <p className="mt-2 text-bone/35">
-              Your claim may have gone out. Check your wallet or the transfer status before trying
-              again.
-            </p>
+            <p className="mt-2 text-bone/35">{t("claim.maybeSent.bodyStatus")}</p>
           </Notice>
         ) : (
-          <Notice tone="alarm" title="That did not go through">
+          <Notice tone="alarm" title={t("recover.failed")}>
             <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-[0.75rem] leading-relaxed text-bone/60">
               {error.message}
             </pre>
@@ -624,7 +603,7 @@ export function ClaimClient() {
         ))}
 
       {signature && (
-        <Notice tone="signal" title="Minted">
+        <Notice tone="signal" title={t("claim.minted")}>
           <p className="break-all font-mono text-[0.75rem] text-bone/60">{signature}</p>
           <a
             href={`https://solscan.io/tx/${signature}`}
@@ -632,7 +611,7 @@ export function ClaimClient() {
             rel="noreferrer"
             className="mt-2 inline-block text-[0.8125rem] text-signal underline underline-offset-2"
           >
-            View on Solscan
+            {t("recover.viewSolscan")}
           </a>
         </Notice>
       )}

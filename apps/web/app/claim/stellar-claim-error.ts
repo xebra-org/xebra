@@ -1,6 +1,5 @@
+import { t } from "../../lib/i18n";
 import { type UserError, describeError } from "../../lib/user-error";
-
-const STILL_WAITING = "The transfer is still waiting on Stellar to be finished.";
 
 /**
  * A failed Stellar finish, written the site's way (`lib/user-error.ts`) but for a claim: the
@@ -10,21 +9,21 @@ const STILL_WAITING = "The transfer is still waiting on Stellar to be finished."
  */
 export function stellarFinishError(err: unknown, wallet?: string): UserError {
   const e = describeError(err, { wallet, chain: "Stellar", feeToken: "XLM" });
+  const stillWaiting = t("stellarFinish.stillWaiting");
   if (e.funds === "uncertain") return e;
   if (e.tone === "info") {
     return {
       ...e,
-      body: `${e.body} ${STILL_WAITING}`,
-      steps: ["Finish it whenever you're ready."],
+      body: `${e.body} ${stillWaiting}`,
+      steps: [t("stellarFinish.step")],
       funds: null,
     };
   }
   return {
     ...e,
-    title:
-      e.title === "The transfer didn't go through" ? "Could not finish it on Stellar" : e.title,
-    body: `${e.body} ${STILL_WAITING}`,
-    steps: e.steps.map((s) => s.replace(/^Send again\.$/, "Try again.")),
+    title: e.title === t("userError.default.title") ? t("stellarFinish.title") : e.title,
+    body: `${e.body} ${stillWaiting}`,
+    steps: e.steps.map((s) => (s === t("userError.sendAgain") ? t("userError.tryAgain") : s)),
     funds: null,
   };
 }

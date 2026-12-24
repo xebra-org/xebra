@@ -1,0 +1,68 @@
+---
+title: Minha transferência travou. Perdi meu dinheiro?
+description: O que verificar quando uma transferência de USDC demora mais que o esperado e como conseguir ajuda.
+---
+
+Em geral, não. Uma transferência avança em etapas: sua wallet envia USDC, a Circle verifica a
+transferência e depois o USDC é emitido para o destinatário na outra rede. A maioria das
+transferências leva alguns minutos no total.
+
+Depois que a Circle atesta a queima (o USDC que sai da rede de origem), o USDC não pode ser perdido.
+A Circle tem uma prova assinada da transferência, e qualquer pessoa pode concluir a emissão. O
+destinatário e o valor não podem ser alterados.
+
+## O que acontece e quanto tempo leva? [#what-happens-and-how-long-does-it-take]
+
+| Etapa | O que está acontecendo | Tempo comum |
+|---|---|---|
+| Enviado da sua wallet | A rede de origem registra sua transferência. | Em geral de segundos a alguns minutos, dependendo da rede. |
+| Em verificação | A Circle, a empresa por trás do USDC, está verificando a transferência e preparando a prova assinada. A tela mostra “Waiting for the check to finish” (aguardando o fim da verificação). | Em geral alguns minutos depois que a rede de origem confirma. |
+| Enviando para a outra rede | A Circle está emitindo o USDC para o destinatário. | Em geral logo depois da verificação da Circle; às vezes mais alguns minutos. |
+| Chegou | O USDC foi emitido na rede de destino. | A transferência está completa. |
+| Precisa de resgate | A Circle verificou a transferência, mas a entrega automática não terminou. | Você pode concluir por conta própria; veja [Precisa de resgate](#needs-a-claim). |
+
+Esses são tempos comuns, não uma garantia. Uma rede congestionada ou um atraso na Circle podem fazer
+a transferência demorar mais. Para um guia detalhado dos status, veja
+[Track a transfer](/docs/guides/track-a-transfer) (em inglês).
+
+## Minha wallet mostrou um erro [#my-wallet-showed-an-error]
+
+Uma wallet pode mostrar um erro mesmo que já tenha enviado a transação. Antes de tentar de novo:
+
+1. Abra a atividade da sua wallet e encontre a transferência. Se ela mostrar um hash de transação,
+   abra-o no explorador da rede de origem (muitas vezes há um link na própria atividade).
+2. Veja se o explorador diz que a transação foi concluída, ainda está pendente ou falhou.
+3. Se foi concluída, a transferência saiu. Guarde o hash e [consulte o status](/docs/guides/track-a-transfer).
+   **Não envie de novo**: isso iniciaria uma segunda transferência.
+4. Se estiver pendente, espere o explorador atualizar. Não envie de novo enquanto houver dúvida.
+5. Se falhou ou não há nenhuma transação na atividade da sua wallet, ela pode não ter sido enviada.
+   Se tiver dúvida, fale com a gente antes de tentar de novo.
+
+Nunca compartilhe com ninguém a frase de recuperação ou as chaves privadas da sua wallet.
+
+## A tela diz “Waiting for the check to finish” [#it-says-waiting-for-the-check-to-finish]
+
+Isso significa que a Circle ainda não terminou de verificar a transferência. É normal levar alguns
+minutos depois que a rede de origem confirma. Guarde o hash da transação e consulte de novo mais
+tarde.
+
+Se a rede de origem mostra que sua transação foi concluída, mas já passaram mais de 30 minutos, fale
+com a gente e envie o hash da transação e as redes entre as quais você estava enviando. Um atraso não
+significa que seu USDC foi perdido.
+
+## Precisa de resgate [#needs-a-claim]
+
+Isso significa que a Circle verificou a transferência, mas a entrega automática não foi concluída. O
+USDC continua destinado ao destinatário que você indicou no envio. Abra [a página de resgate](https://xebra.exchange/claim),
+conecte uma wallet na rede de destino e siga as instruções. A wallet que envia o resgate paga a taxa
+de rede dessa rede.
+
+Para mais detalhes, veja [Resgate uma transferência travada](/pt/docs/guides/claim-a-stuck-transfer).
+
+## Onde conseguir ajuda [#where-to-get-help]
+
+Se você não tem certeza do que aconteceu, ou sua transferência confirmada está esperando há mais de
+30 minutos, escreva para [partners@xebra.exchange](mailto:partners@xebra.exchange) ou envie uma
+mensagem para [@xebra_exchange](https://x.com/xebra_exchange) no X. Inclua o hash da transação, as
+redes de origem e destino, e o que sua wallet ou o status da transferência mostra. Nunca envie sua
+frase de recuperação nem suas chaves privadas.

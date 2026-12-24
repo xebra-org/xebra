@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { t } from "../../lib/i18n";
 import { API_URL, CONTACT_EMAIL, SOURCE_URL, X_URL } from "../../lib/site";
 import { XebraWordmark } from "../brand/xebra-mark";
+import { LanguageSwitcher } from "./language-switcher";
 import { FooterGroupsOpener, ThemeSwitch } from "./theme-switch";
 
 /**
@@ -14,7 +16,7 @@ import { FooterGroupsOpener, ThemeSwitch } from "./theme-switch";
  */
 export function SiteFooter({
   wrapperContractId,
-  contractLabel = "Stellar contract",
+  contractLabel = t("footer.contract"),
 }: {
   wrapperContractId: string | null;
   /** Kept for callers that used to choose the column width; the footer is one width now. */
@@ -23,47 +25,49 @@ export function SiteFooter({
 }) {
   const groups: { title: string; links: { href: string; label: string }[] }[] = [
     {
-      title: "Move money",
+      title: t("footer.moveMoney"),
       links: [
-        { href: "/", label: "Send USDC" },
-        { href: "/claim", label: "Claim a transfer" },
-        { href: "/transfers", label: "Transfers" },
+        { href: "/", label: t("footer.sendUsdc") },
+        { href: "/claim", label: t("footer.claimTransfer") },
+        { href: "/transfers", label: t("footer.transfers") },
       ],
     },
     {
-      title: "Where you can send",
+      title: t("footer.destinations"),
       links: [
-        { href: "/usdc-to-stellar", label: "To Stellar" },
-        { href: "/usdc-to-sui", label: "To Sui" },
-        { href: "/bridge/stellar-to-base", label: "Stellar to Base" },
-        { href: "/bridge/stellar-to-solana", label: "Stellar to Solana" },
-        { href: "/routes", label: "All networks" },
+        { href: "/usdc-to-stellar", label: t("footer.toStellar") },
+        { href: "/usdc-to-sui", label: t("footer.toSui") },
+        { href: "/bridge/stellar-to-base", label: t("footer.stellarToBase") },
+        { href: "/bridge/stellar-to-solana", label: t("footer.stellarToSolana") },
+        { href: "/routes", label: t("footer.allNetworks") },
       ],
     },
     {
-      title: "Understand",
+      title: t("footer.understand"),
       links: [
-        { href: "/how-it-works", label: "How it works" },
-        { href: "/fees", label: "Fees" },
-        { href: "/security", label: "Security" },
-        { href: "/faq", label: "Questions" },
+        { href: "/how-it-works", label: t("footer.howItWorks") },
+        { href: "/fees", label: t("footer.fees") },
+        { href: "/security", label: t("footer.security") },
+        { href: "/faq", label: t("footer.questions") },
       ],
     },
     {
-      title: "Guides",
+      title: t("footer.guides"),
       links: [
-        { href: "/usdc-from-stellar", label: "USDC from Stellar" },
-        { href: "/usdc-from-sui", label: "USDC from Sui" },
-        { href: "/near-intents", label: "NEAR Intents" },
+        { href: "/usdc-from-stellar", label: t("footer.fromStellar") },
+        { href: "/usdc-from-sui", label: t("footer.fromSui") },
+        { href: "/usdc-from-solana", label: t("footer.fromSolana") },
+        { href: "/usdc-from-aptos", label: t("footer.fromAptos") },
+        { href: "/near-intents", label: t("footer.nearIntents") },
       ],
     },
     {
-      title: "Build",
+      title: t("footer.build"),
       links: [
-        { href: "https://docs.xebra.exchange", label: "Docs" },
-        { href: `${API_URL}/openapi.json`, label: "API" },
-        { href: "https://www.npmjs.com/package/@xebra/sdk", label: "SDK" },
-        { href: SOURCE_URL, label: "Source code" },
+        { href: "https://docs.xebra.exchange", label: t("footer.docs") },
+        { href: `${API_URL}/openapi.json`, label: t("footer.api") },
+        { href: "https://www.npmjs.com/package/@xebra/sdk", label: t("footer.sdk") },
+        { href: SOURCE_URL, label: t("footer.sourceCode") },
         ...(wrapperContractId
           ? [
               {
@@ -74,7 +78,7 @@ export function SiteFooter({
           : []),
         {
           href: "https://developers.circle.com/stablecoins/cctp-getting-started",
-          label: "Circle docs",
+          label: t("footer.circleDocs"),
         },
       ],
     },
@@ -86,17 +90,17 @@ export function SiteFooter({
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-b border-line pb-8">
           <div>
             <h2 className="text-2xl font-semibold leading-[1.15] tracking-[-0.03em]">
-              Transfer stuck?
+              {t("footer.stuckTitle")}
             </h2>
             <p className="mt-1 max-w-[26rem] text-sm leading-normal text-ink2">
-              Once Circle signs it, anyone can finish it. So can you.
+              {t("footer.stuckBody")}
             </p>
           </div>
           <Link
             href="/claim"
             className="flex h-[52px] w-full items-center justify-center whitespace-nowrap rounded-full border border-line bg-field px-5 text-base font-medium transition-[background-color,transform] duration-400 ease-haptic hover:bg-line active:scale-[0.985] min-[620px]:w-auto min-[620px]:px-7"
           >
-            Claim a transfer
+            {t("footer.claim")}
           </Link>
         </div>
 
@@ -104,22 +108,22 @@ export function SiteFooter({
           <div>
             <Link
               href="/"
-              aria-label="Xebra home"
+              aria-label={t("nav.home")}
               className="inline-flex min-h-9 items-center rounded-xl"
             >
               <XebraWordmark size="footer" />
             </Link>
             <p className="mt-4 max-w-[17rem] text-sm leading-normal text-ink2 [text-wrap:pretty]">
-              Moves real USDC between networks. Xebra never keeps your money.
+              {t("footer.tagline")}
             </p>
             <ul className="mt-3.5 flex gap-2">
-              <Social href={X_URL} label="Xebra on X">
+              <Social href={X_URL} label={t("footer.onX")}>
                 <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
               </Social>
-              <Social href={SOURCE_URL} label="Xebra on GitHub">
+              <Social href={SOURCE_URL} label={t("footer.onGitHub")}>
                 <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
               </Social>
-              <Social href={`mailto:${CONTACT_EMAIL}`} label="Email Xebra" outline>
+              <Social href={`mailto:${CONTACT_EMAIL}`} label={t("footer.email")} outline>
                 <rect x="3" y="5" width="18" height="14" rx="3" />
                 <path d="M4 7.5l8 6 8-6" />
               </Social>
@@ -127,7 +131,7 @@ export function SiteFooter({
           </div>
 
           <nav
-            aria-label="Footer"
+            aria-label={t("footer.nav")}
             className="grid content-start min-[720px]:grid-cols-3 min-[720px]:gap-x-4 min-[720px]:gap-y-7 min-[1040px]:grid-cols-5"
           >
             {groups.map((g) => (
@@ -160,21 +164,24 @@ export function SiteFooter({
 
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-line py-5">
           <div className="flex flex-wrap items-center gap-x-4 text-[0.8125rem] text-ink2">
-            <p>&copy; 2026 Xebra</p>
+            <p>{t("footer.copyright")}</p>
             <Link
               href="/terms"
               className="inline-flex min-h-8 min-w-8 items-center underline underline-offset-[3px] hover:text-ink"
             >
-              Terms
+              {t("footer.terms")}
             </Link>
             <Link
               href="/privacy"
               className="inline-flex min-h-8 min-w-8 items-center underline underline-offset-[3px] hover:text-ink"
             >
-              Privacy
+              {t("footer.privacy")}
             </Link>
           </div>
-          <ThemeSwitch />
+          <div className="flex flex-wrap items-center gap-3">
+            <LanguageSwitcher />
+            <ThemeSwitch />
+          </div>
         </div>
       </div>
 

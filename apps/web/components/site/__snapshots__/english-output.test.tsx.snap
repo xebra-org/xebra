@@ -1,0 +1,186 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`English output of the site chrome > footer 1`] = `
+[
+  "Transfer stuck?",
+  "Once Circle signs it, anyone can finish it. So can you.",
+  "Claim a transfer",
+  "Xebra",
+  "Moves real USDC between networks. Xebra never keeps your money.",
+  "Move money",
+  "+",
+  "−",
+  "Send USDC",
+  "Claim a transfer",
+  "Transfers",
+  "Where you can send",
+  "+",
+  "−",
+  "To Stellar",
+  "To Sui",
+  "Stellar to Base",
+  "Stellar to Solana",
+  "All networks",
+  "Understand",
+  "+",
+  "−",
+  "How it works",
+  "Fees",
+  "Security",
+  "Questions",
+  "Guides",
+  "+",
+  "−",
+  "USDC from Stellar",
+  "USDC from Sui",
+  "USDC from Solana",
+  "USDC from Aptos",
+  "NEAR Intents",
+  "Build",
+  "+",
+  "−",
+  "Docs",
+  "API",
+  "SDK",
+  "Source code",
+  "Stellar contract",
+  "Circle docs",
+  "© 2026 Xebra",
+  "Terms",
+  "Privacy",
+  "Theme",
+  "system",
+  "light",
+  "dark",
+  "name: Xebra home",
+  "name: Xebra on X",
+  "name: Xebra on GitHub",
+  "name: Email Xebra",
+  "name: partners@xebra.exchange",
+  "name: Footer",
+]
+`;
+
+exports[`English output of the site chrome > theme controls 1`] = `
+[
+  "Theme",
+  "system",
+  "light",
+  "dark",
+]
+`;
+
+exports[`English output of the site chrome > theme controls 2`] = `
+[
+  "name: Switch to light theme",
+]
+`;
+
+exports[`English output of the site chrome > top bar: loading, ready, connected 1`] = `
+[
+  "Xebra",
+  "testnet",
+  "How it works",
+  "Fees",
+  "Security",
+  "Transfers",
+  "Claim",
+  "Docs",
+  "Menu",
+  "Close",
+  "Claim a transfer",
+  "Stuck?",
+  "Transfers",
+  "How it works",
+  "Fees",
+  "Security",
+  "Docs",
+  "Loading",
+  "name: Site",
+  "name: Xebra home",
+]
+`;
+
+exports[`English output of the site chrome > top bar: loading, ready, connected 2`] = `
+[
+  "Xebra",
+  "testnet",
+  "How it works",
+  "Fees",
+  "Security",
+  "Transfers",
+  "Claim",
+  "Docs",
+  "Menu",
+  "Close",
+  "Claim a transfer",
+  "Stuck?",
+  "Transfers",
+  "How it works",
+  "Fees",
+  "Security",
+  "Docs",
+  "Connect",
+  "name: Site",
+  "name: Xebra home",
+]
+`;
+
+exports[`English output of the site chrome > top bar: loading, ready, connected 3`] = `
+[
+  "Xebra",
+  "testnet",
+  "How it works",
+  "Fees",
+  "Security",
+  "Transfers",
+  "Claim",
+  "Docs",
+  "Menu",
+  "Close",
+  "Claim a transfer",
+  "Stuck?",
+  "Transfers",
+  "How it works",
+  "Fees",
+  "Security",
+  "Docs",
+  "Connected Stellar wallet ",
+  "GABC…MNOP",
+  "name: Site",
+  "name: Xebra home",
+  "name: Manage connected wallets",
+  "name: Stellar · Test wallet · GABCDEFGHIJKLMNOP",
+]
+`;
+
+exports[`English output of the site chrome > written pages' header and phone menu 1`] = `
+[
+  "Xebra",
+  "How it works",
+  "Fees",
+  "Security",
+  "Transfers",
+  "Claim",
+  "Docs",
+  "Menu",
+  "Close",
+  "Send",
+  "Claim a transfer",
+  "Stuck?",
+  "Transfers",
+  "How it works",
+  "Fees",
+  "Security",
+  "Docs",
+  "Theme",
+  "Theme",
+  "system",
+  "light",
+  "dark",
+  "Send",
+  "name: Site",
+  "name: Xebra home",
+  "name: Switch to light theme",
+]
+`;

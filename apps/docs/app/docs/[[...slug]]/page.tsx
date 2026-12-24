@@ -1,8 +1,10 @@
 import { OpenAPIPage } from "@/components/api-page";
+import { LanguageLinks } from "@/components/language-links";
 import { getMDXComponents } from "@/components/mdx";
 import { pageMetadata } from "@/lib/metadata";
 import { getPageMarkdownUrl, gitConfig } from "@/lib/shared";
 import { source } from "@/lib/source";
+import { pageTranslations } from "@/lib/translations";
 import { Callout } from "fumadocs-ui/components/callout";
 import {
   DocsBody,
@@ -44,6 +46,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
     <DocsPage toc={page.data.toc} full={page.data.full}>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
+      <LanguageLinks current="en" translations={pageTranslations(page.slugs)} />
       <div className="flex flex-row items-center gap-2 border-b pb-6">
         <MarkdownCopyButton markdownUrl={markdownUrl} />
         <ViewOptionsPopover
@@ -64,12 +67,12 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  return source.generateParams();
+  return source.getPages("en").map((page) => ({ slug: page.slugs }));
 }
 
 export async function generateMetadata(props: PageProps<"/docs/[[...slug]]">): Promise<Metadata> {
   const params = await props.params;
   const page = source.getPage(params.slug);
   if (!page) notFound();
-  return pageMetadata(page);
+  return pageMetadata(page, pageTranslations(page.slugs));
 }

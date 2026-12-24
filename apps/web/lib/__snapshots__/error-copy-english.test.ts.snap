@@ -1,0 +1,764 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`address and memo words in English > a checker's verdict, said for people 1`] = `
+[
+  "This address has a typo somewhere. Copy it again from their wallet.",
+  "That is the empty address. Money sent there is gone for good.",
+  "This isn't a complete Solana address. Copy it again from their wallet, all of it.",
+  "burn address",
+]
+`;
+
+exports[`address and memo words in English > addresses that are never someone's wallet 1`] = `
+[
+  "That is a secret key, not an address. Never share it. Ask for the address starting with G or M.",
+  "That is a contract address (starts with C), not someone's wallet. Ask them for the address starting with G or M.",
+  null,
+  "That address issues USDC. It is not someone's wallet.",
+  null,
+]
+`;
+
+exports[`address and memo words in English > an address that belongs on another network 1`] = `
+[
+  {
+    "choices": [
+      "base",
+    ],
+    "group": true,
+    "text": "This looks like an address for Base, Arbitrum or a chain like them.",
+  },
+  {
+    "choices": [],
+    "group": true,
+    "text": "This looks like a Sui or Aptos address.",
+  },
+  {
+    "choices": [],
+    "group": false,
+    "text": "This looks like a Solana address, and you are sending from Solana. Paste their Stellar address.",
+  },
+  {
+    "choices": [],
+    "group": false,
+    "text": "This looks like a Stellar address, and you are sending from Stellar. Paste their Base address.",
+  },
+  {
+    "choices": [],
+    "group": false,
+    "text": "This looks like a Stellar address. Solana does not send to Stellar here yet.",
+  },
+  {
+    "choices": [
+      "stellar",
+    ],
+    "group": false,
+    "text": "This looks like a Stellar address.",
+  },
+]
+`;
+
+exports[`address and memo words in English > an address that belongs on another network 2`] = `
+[
+  "stellar",
+  "stellar",
+  "evm",
+  "solana",
+]
+`;
+
+exports[`address and memo words in English > finishing a transfer into Stellar from /claim 1`] = `
+[
+  {
+    "body": "Nothing was signed. The transfer is still waiting on Stellar to be finished.",
+    "detail": "",
+    "funds": null,
+    "steps": [
+      "Finish it whenever you're ready.",
+    ],
+    "title": "You cancelled in Freighter",
+    "tone": "info",
+  },
+  {
+    "body": "something odd happened The transfer is still waiting on Stellar to be finished.",
+    "detail": "",
+    "funds": null,
+    "steps": [
+      "Try again.",
+      "If it keeps happening, copy the technical details below and message us.",
+    ],
+    "title": "Could not finish it on Stellar",
+    "tone": "alarm",
+    "txHash": undefined,
+  },
+  {
+    "body": "It was signed and handed to the network, but we lost touch before the network answered.",
+    "detail": "lost",
+    "funds": "uncertain",
+    "steps": [
+      "Check the activity in your wallet for this transfer.",
+      "Send again only if it never arrived, so you don't pay twice.",
+    ],
+    "title": "We couldn't confirm the transfer was sent",
+    "tone": "alarm",
+    "txHash": undefined,
+  },
+]
+`;
+
+exports[`address and memo words in English > the memo's refusals 1`] = `"This exchange needs a text memo. Xebra can't add text memos yet, so use an exchange deposit address that starts with M, or send to your own wallet first."`;
+
+exports[`address and memo words in English > the memo's refusals 2`] = `
+[
+  {
+    "error": "This route can't carry a memo. Send to your own Stellar wallet first, then on to the exchange.",
+    "ok": false,
+  },
+  {
+    "error": "Paste the exchange's Stellar address first, then the memo.",
+    "ok": false,
+  },
+  {
+    "error": "Paste the exchange's Stellar address first, then the memo.",
+    "ok": false,
+  },
+  {
+    "error": "This exchange needs a text memo. Xebra can't add text memos yet, so use an exchange deposit address that starts with M, or send to your own wallet first.",
+    "ok": false,
+  },
+  {
+    "error": "That memo is longer than a memo ID can be. Check it against the exchange.",
+    "ok": false,
+  },
+  null,
+]
+`;
+
+exports[`address and memo words in English > whether a Stellar address can receive, and what to ask for 1`] = `
+[
+  {
+    "kind": "inactive",
+    "message": "This Stellar address isn't active yet. Ask them to activate their wallet first.",
+    "ok": false,
+  },
+  {
+    "kind": "no-trustline",
+    "message": "This Stellar address can't receive USDC yet. Ask them to add USDC in their wallet first.",
+    "ok": false,
+  },
+  {
+    "kind": "not-authorised",
+    "message": "This Stellar address can't receive USDC right now: its USDC has been switched off by the issuer.",
+    "ok": false,
+  },
+  {
+    "kind": "limit",
+    "message": "This Stellar address has a USDC limit too low for this amount. Send less, or ask them to raise it.",
+    "ok": false,
+  },
+  {
+    "kind": "yes",
+    "message": "Can receive USDC",
+    "ok": true,
+  },
+]
+`;
+
+exports[`address and memo words in English > whether a Stellar address can receive, and what to ask for 2`] = `
+[
+  "Hi, please activate your Stellar wallet (it needs a little XLM), so I can send you money with Xebra.",
+  "Hi, please activate your Stellar wallet (it needs a little XLM) and add USDC, so I can send you money with Xebra.",
+  "Hi, please add USDC to your Stellar wallet so I can send you money with Xebra.",
+]
+`;
+
+exports[`user errors in English > a LayerZero send stopped by bad_amount 1`] = `
+[
+  {
+    "body": "The amount has to be above zero, with at most 6 decimal places. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Change the amount and try again.",
+    ],
+    "title": "Check the amount",
+    "tone": "alarm",
+  },
+  {
+    "body": "The amount has to be above zero, with at most 6 decimal places. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Change the amount and try again.",
+    ],
+    "title": "Check the amount",
+    "tone": "alarm",
+  },
+]
+`;
+
+exports[`user errors in English > a LayerZero send stopped by bad_recipient 1`] = `
+[
+  {
+    "body": "The address is not one Base can pay. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Check the address, or ask the receiver to copy it again.",
+    ],
+    "title": "That address won't work here",
+    "tone": "alarm",
+  },
+  {
+    "body": "The address is not one that network can pay. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Check the address, or ask the receiver to copy it again.",
+    ],
+    "title": "That address won't work here",
+    "tone": "alarm",
+  },
+]
+`;
+
+exports[`user errors in English > a LayerZero send stopped by insufficient_balance 1`] = `
+[
+  {
+    "body": "You asked to send more USDT0 than the wallet has. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Enter a smaller amount, or add more.",
+    ],
+    "title": "Your wallet holds less USDT0 than that",
+    "tone": "alarm",
+  },
+  {
+    "body": "You asked to send more this coin than the wallet has. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Enter a smaller amount, or add more.",
+    ],
+    "title": "Your wallet holds less this coin than that",
+    "tone": "alarm",
+  },
+]
+`;
+
+exports[`user errors in English > a LayerZero send stopped by insufficient_fee 1`] = `
+[
+  {
+    "body": "This send has a delivery fee, paid in ETH, on top of the amount. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Add some ETH to your wallet.",
+      "Send again.",
+    ],
+    "title": "Not enough ETH for the delivery fee",
+    "tone": "alarm",
+  },
+  {
+    "body": "This send has a delivery fee, paid in the network's coin, on top of the amount. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Add some the network's coin to your wallet.",
+      "Send again.",
+    ],
+    "title": "Not enough the network's coin for the delivery fee",
+    "tone": "alarm",
+  },
+]
+`;
+
+exports[`user errors in English > a LayerZero send stopped by no_route 1`] = `
+[
+  {
+    "body": "Sending USDT0 to Base is not offered. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Pick another network, or another coin.",
+    ],
+    "title": "USDT0 can't go to Base",
+    "tone": "alarm",
+  },
+  {
+    "body": "Sending this coin to that network is not offered. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Pick another network, or another coin.",
+    ],
+    "title": "this coin can't go to that network",
+    "tone": "alarm",
+  },
+]
+`;
+
+exports[`user errors in English > a LayerZero send stopped by paused 1`] = `
+[
+  {
+    "body": "The company behind USDT0 has paused sending it between networks. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Try again later, or send USDC instead.",
+    ],
+    "title": "USDT0 sends are paused",
+    "tone": "alarm",
+  },
+  {
+    "body": "The company behind this coin has paused sending it between networks. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Try again later, or send USDC instead.",
+    ],
+    "title": "this coin sends are paused",
+    "tone": "alarm",
+  },
+]
+`;
+
+exports[`user errors in English > a LayerZero send stopped by quote_failed 1`] = `
+[
+  {
+    "body": "The contract that sends USDT0 would not give a price right now. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Wait a moment and send again.",
+    ],
+    "title": "USDT0 could not be priced",
+    "tone": "alarm",
+  },
+  {
+    "body": "The contract that sends this coin would not give a price right now. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Wait a moment and send again.",
+    ],
+    "title": "this coin could not be priced",
+    "tone": "alarm",
+  },
+]
+`;
+
+exports[`user errors in English > a LayerZero send stopped by recipient_cannot_receive 1`] = `
+[
+  {
+    "body": "The address you entered is not set up to receive USDT0, so it would not arrive. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Ask the receiver to add USDT0 to their wallet, or to create the account.",
+      "Send again.",
+    ],
+    "title": "The receiver can't hold USDT0 yet",
+    "tone": "alarm",
+  },
+  {
+    "body": "The address you entered is not set up to receive this coin, so it would not arrive. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Ask the receiver to add this coin to their wallet, or to create the account.",
+      "Send again.",
+    ],
+    "title": "The receiver can't hold this coin yet",
+    "tone": "alarm",
+  },
+]
+`;
+
+exports[`user errors in English > a LayerZero send stopped by send_limit 1`] = `
+[
+  {
+    "body": "USDT0 has a limit on how much it takes in one send, and this amount is outside it. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Enter a different amount and try again.",
+    ],
+    "title": "That amount is outside what can be sent now",
+    "tone": "alarm",
+  },
+  {
+    "body": "this coin has a limit on how much it takes in one send, and this amount is outside it. Nothing left your wallet.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Enter a different amount and try again.",
+    ],
+    "title": "That amount is outside what can be sent now",
+    "tone": "alarm",
+  },
+]
+`;
+
+exports[`user errors in English > a declined failure, with and without a wallet, network and fee token 1`] = `
+[
+  {
+    "body": "Nothing was signed.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Send again whenever you're ready.",
+    ],
+    "title": "You cancelled in Freighter",
+    "tone": "info",
+  },
+  {
+    "body": "Nothing was signed.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Send again whenever you're ready.",
+    ],
+    "title": "You cancelled in your wallet",
+    "tone": "info",
+  },
+]
+`;
+
+exports[`user errors in English > a funds failure, with and without a wallet, network and fee token 1`] = `
+[
+  {
+    "body": "The wallet needs the USDC you're sending, plus a little XLM to pay the network fee.",
+    "detail": "x",
+    "funds": "unmoved",
+    "steps": [
+      "Add funds to the wallet, or send a smaller amount.",
+      "Send again.",
+    ],
+    "title": "Not enough in your wallet",
+    "tone": "alarm",
+  },
+  {
+    "body": "The wallet needs the USDC you're sending, plus a little of the network's own token to pay the network fee.",
+    "detail": "x",
+    "funds": "unmoved",
+    "steps": [
+      "Add funds to the wallet, or send a smaller amount.",
+      "Send again.",
+    ],
+    "title": "Not enough in your wallet",
+    "tone": "alarm",
+  },
+]
+`;
+
+exports[`user errors in English > a message the app wrote, with and without a title 1`] = `
+[
+  {
+    "body": "We could not get Circle's delivery fee just now.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [],
+    "title": "The transfer wasn't sent",
+    "tone": "alarm",
+  },
+  {
+    "body": "Nothing was sent.",
+    "detail": "",
+    "funds": null,
+    "steps": [
+      "Try later.",
+    ],
+    "title": "Check it",
+    "tone": "alarm",
+  },
+]
+`;
+
+exports[`user errors in English > a network failure, with and without a wallet, network and fee token 1`] = `
+[
+  {
+    "body": "We couldn't hear back from the network, so we can't tell yet whether the transfer went out.",
+    "detail": "x",
+    "funds": "uncertain",
+    "steps": [
+      "Check the activity in Freighter for this transfer.",
+      "Send again only if it isn't there, so you don't pay twice.",
+    ],
+    "title": "We lost the connection before it was confirmed",
+    "tone": "alarm",
+    "txHash": undefined,
+  },
+  {
+    "body": "We couldn't hear back from the network, so we can't tell yet whether the transfer went out.",
+    "detail": "x",
+    "funds": "uncertain",
+    "steps": [
+      "Check the activity in your wallet for this transfer.",
+      "Send again only if it isn't there, so you don't pay twice.",
+    ],
+    "title": "We lost the connection before it was confirmed",
+    "tone": "alarm",
+    "txHash": undefined,
+  },
+]
+`;
+
+exports[`user errors in English > a onchain failure, with and without a wallet, network and fee token 1`] = `
+[
+  {
+    "body": "x",
+    "detail": "x",
+    "funds": "unmoved",
+    "steps": [
+      "Wait a minute, then send again.",
+      "If it keeps happening, copy the technical details below and message us.",
+    ],
+    "title": "The network turned this transfer down",
+    "tone": "alarm",
+  },
+  {
+    "body": "x",
+    "detail": "x",
+    "funds": "unmoved",
+    "steps": [
+      "Wait a minute, then send again.",
+      "If it keeps happening, copy the technical details below and message us.",
+    ],
+    "title": "The network turned this transfer down",
+    "tone": "alarm",
+  },
+]
+`;
+
+exports[`user errors in English > a pending failure, with and without a wallet, network and fee token 1`] = `
+[
+  {
+    "body": "Freighter is still waiting on an earlier request, so it couldn't show this one.",
+    "detail": "x",
+    "funds": "unmoved",
+    "steps": [
+      "Open Freighter and approve or reject the waiting request.",
+      "Send again.",
+    ],
+    "title": "Freighter already has a request open",
+    "tone": "alarm",
+  },
+  {
+    "body": "Your wallet is still waiting on an earlier request, so it couldn't show this one.",
+    "detail": "x",
+    "funds": "unmoved",
+    "steps": [
+      "Open your wallet and approve or reject the waiting request.",
+      "Send again.",
+    ],
+    "title": "Your wallet already has a request open",
+    "tone": "alarm",
+  },
+]
+`;
+
+exports[`user errors in English > a popup failure, with and without a wallet, network and fee token 1`] = `
+[
+  {
+    "body": "Nothing was signed.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Send again whenever you're ready.",
+    ],
+    "title": "You cancelled in Freighter",
+    "tone": "info",
+  },
+  {
+    "body": "Nothing was signed.",
+    "detail": "",
+    "funds": "unmoved",
+    "steps": [
+      "Send again whenever you're ready.",
+    ],
+    "title": "You cancelled in your wallet",
+    "tone": "info",
+  },
+]
+`;
+
+exports[`user errors in English > a timeout failure, with and without a wallet, network and fee token 1`] = `
+[
+  {
+    "body": "The network is taking longer than usual to answer, so the transfer may still go through.",
+    "detail": "x",
+    "funds": "uncertain",
+    "steps": [
+      "Check the activity in Freighter for this transfer.",
+      "Send again only if it isn't there, so you don't pay twice.",
+    ],
+    "title": "We couldn't confirm the transfer in time",
+    "tone": "alarm",
+    "txHash": undefined,
+  },
+  {
+    "body": "The network is taking longer than usual to answer, so the transfer may still go through.",
+    "detail": "x",
+    "funds": "uncertain",
+    "steps": [
+      "Check the activity in your wallet for this transfer.",
+      "Send again only if it isn't there, so you don't pay twice.",
+    ],
+    "title": "We couldn't confirm the transfer in time",
+    "tone": "alarm",
+    "txHash": undefined,
+  },
+]
+`;
+
+exports[`user errors in English > a unknown failure, with and without a wallet, network and fee token 1`] = `
+[
+  {
+    "body": "x",
+    "detail": "",
+    "funds": "unless-shown",
+    "steps": [
+      "Send again.",
+      "If it keeps happening, copy the technical details below and message us.",
+    ],
+    "title": "The transfer didn't go through",
+    "tone": "alarm",
+    "txHash": undefined,
+  },
+  {
+    "body": "x",
+    "detail": "",
+    "funds": "unless-shown",
+    "steps": [
+      "Send again.",
+      "If it keeps happening, copy the technical details below and message us.",
+    ],
+    "title": "The transfer didn't go through",
+    "tone": "alarm",
+    "txHash": undefined,
+  },
+]
+`;
+
+exports[`user errors in English > a wrong_network failure, with and without a wallet, network and fee token 1`] = `
+[
+  {
+    "body": "This transfer runs on Stellar Mainnet, and Freighter is set to a different network.",
+    "detail": "x",
+    "funds": "unmoved",
+    "steps": [
+      "Switch Freighter to Stellar Mainnet.",
+      "Send again.",
+    ],
+    "title": "Freighter is on the wrong network",
+    "tone": "alarm",
+  },
+  {
+    "body": "Your wallet is set to a different network than this transfer uses.",
+    "detail": "x",
+    "funds": "unmoved",
+    "steps": [
+      "Switch your wallet to Mainnet.",
+      "Send again.",
+    ],
+    "title": "Your wallet is on the wrong network",
+    "tone": "alarm",
+  },
+]
+`;
+
+exports[`user errors in English > an unreadable raw failure, and one the app wrote itself 1`] = `
+{
+  "body": "m",
+  "detail": "{x}
+",
+  "funds": "unmoved",
+  "steps": [
+    "Wait a minute, then send again.",
+    "If it keeps happening, copy the technical details below and message us.",
+  ],
+  "title": "The network turned this transfer down",
+  "tone": "alarm",
+}
+`;
+
+exports[`user errors in English > an unreadable raw failure, and one the app wrote itself 2`] = `
+{
+  "body": "Circle did not answer.",
+  "detail": "ECONNRESET",
+  "funds": "uncertain",
+  "steps": [
+    "Check the activity in your wallet for this transfer.",
+    "Send again only if it isn't there, so you don't pay twice.",
+  ],
+  "title": "We lost the connection before it was confirmed",
+  "tone": "alarm",
+  "txHash": undefined,
+}
+`;
+
+exports[`user errors in English > errors thrown while connecting, signing or sending 1`] = `
+[
+  {
+    "body": "It was signed and handed to the network, but we lost touch before the network answered.",
+    "detail": "lost",
+    "funds": "uncertain",
+    "steps": [
+      "Check the transaction below before doing anything else.",
+      "Send again only if it never arrived, so you don't pay twice.",
+    ],
+    "title": "We couldn't confirm the transfer was sent",
+    "tone": "alarm",
+    "txHash": "abababababababababababababababababababababababababababababababab",
+  },
+  {
+    "body": "It was signed and handed to the network, but we lost touch before the network answered.",
+    "detail": "lost",
+    "funds": "uncertain",
+    "steps": [
+      "Check the activity in your wallet for this transfer.",
+      "Send again only if it never arrived, so you don't pay twice.",
+    ],
+    "title": "We couldn't confirm the transfer was sent",
+    "tone": "alarm",
+    "txHash": undefined,
+  },
+  {
+    "body": "We couldn't reach Freighter, so nothing was signed.",
+    "detail": "Freighter is not connected",
+    "funds": "unmoved",
+    "steps": [
+      "Open Freighter and unlock it.",
+      "If Freighter asks, allow this site to connect.",
+      "Send again.",
+    ],
+    "title": "Freighter isn't connected",
+    "tone": "alarm",
+  },
+  {
+    "body": "We couldn't reach your wallet, so nothing was signed.",
+    "detail": "wallet not found",
+    "funds": "unmoved",
+    "steps": [
+      "Open your wallet and unlock it.",
+      "If your wallet asks, allow this site to connect.",
+      "Send again.",
+    ],
+    "title": "Your wallet isn't connected",
+    "tone": "alarm",
+  },
+  {
+    "body": "The network rejected the transaction",
+    "detail": "The network rejected the transaction",
+    "funds": "unmoved",
+    "steps": [
+      "Wait a minute, then send again.",
+      "If it keeps happening, copy the technical details below and message us.",
+    ],
+    "title": "The network turned this transfer down",
+    "tone": "alarm",
+  },
+]
+`;

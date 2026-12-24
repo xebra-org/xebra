@@ -1,0 +1,107 @@
+---
+title: Reclama una transferencia atascada
+description: Termina una entrega que no se completó sola, desde la página de reclamación o con la API.
+---
+
+El Forwarding Service de Circle emite casi todas las transferencias por sí solo. Cuando no lo hace, la
+quema sigue siendo segura: Circle la ha certificado, y esa certificación permite que cualquiera envíe
+la emisión en la red de destino. La emisión siempre paga al destinatario que indica la quema. Quien la
+envía solo paga la comisión de red de destino.
+
+Hay que reclamar una transferencia cuando [el seguimiento](/docs/guides/track-a-transfer) muestra
+`needs_claim` o `failed`. Para saber por qué ocurre y quién puede actuar, consulta
+[Recovery](/docs/concepts/recovery) (en inglés).
+
+## Dos formas de terminarla [#two-ways-to-finish-it]
+
+1. **Envía al usuario a `claimUrl`.** Para transferencias desde Stellar y redes EVM, el estado incluye
+   un enlace a la página de reclamación en xebra.exchange. El destinatario conecta una wallet en la red
+   de destino y emite el USDC. Es el camino más sencillo y no requiere código.
+2. **Construye la emisión con la API.** [`POST /v1/claims`](/docs/api/claims/create-claim) devuelve la
+   emisión sin firmar para una wallet que controles. Úsalo para terminar transferencias en tu propia
+   app, o para transferencias desde Sui, que no tienen enlace de reclamación.
+
+## Con la API [#through-the-api]
+
+Llama a `createClaim` con:
+
+| Campo | Valor |
+|---|---|
+| `chain` | La red donde se hizo la quema (la de origen) |
+| `tx` | El hash de la quema o el digest de Sui, tal como la sigues |
+| `payer` | La dirección en la red de destino que firma y paga la comisión |
+| `recipientOwner` | Solo Solana, cuando se pida: la wallet propietaria de la cuenta de USDC del destinatario |
+
+Lo que se devuelve depende del destino:
+
+| Destino | Pasos | `tx.kind` |
+|---|---|---|
+| Una red EVM | `claim`: el `receiveMessage` de Circle en esa red | `evm` |
+| Solana | `open_account` solo cuando la cuenta de USDC del destinatario aún no existe; tras confirmarlo, llama otra vez a `createClaim` para `claim` | `solana` |
+| Stellar (desde Sui) | `claim`: la emisión a través del forwarder de Circle en Stellar | `stellar` |
+
+La reclamación se comprueba antes de devolverla, así que nadie paga una comisión por una emisión que
+no puede funcionar:
+
+- [`not_ready`](/docs/errors/not_ready): Circle aún no ha certificado la quema. Vuelve a preguntar en unos minutos.
+- [`already_delivered`](/docs/errors/already_delivered): la emisión ya se hizo. No hay nada que hacer.
+- [`transaction_rejected`](/docs/errors/transaction_rejected): la emisión se revertiría. En una
+  transferencia Fast puede significar que la firma de Circle ha caducado; la página de reclamación en
+  xebra.exchange puede pedir que se firme de nuevo.
+- [`invalid_request`](/docs/errors/invalid_request): el pagador no es una dirección de la red de
+  destino, o ese destino no se puede reclamar con la API. En Solana, un problema cuyo campo `needs` es
+  `"recipientOwner"` significa que debes pasar `recipientOwner`.
+
+## En código [#in-code]
+
+```ts twoslash
+import { createXebraClient, XebraApiError } from "@xebra/sdk";
+
+const xebra = createXebraClient();
+declare const burnHash: string;
+// Your Solana wallet and RPC: sign, send, wait for confirmation, return the signature.
+declare function sendSolana(base64Tx: string): Promise<string>;
+
+const claimInput = { chain: "stellar", tx: burnHash, payer: "PayerSolanaWallet..." } as const;
+
+try {
+  let { steps } = await xebra.createClaim(claimInput);
+  const open = steps.find((s) => s.id === "open_account");
+  if (open?.tx.kind === "solana") {
+    await sendSolana(open.tx.transaction); // confirmed before going on
+    ({ steps } = await xebra.createClaim(claimInput)); // a fresh mint, now that the account exists
+  }
+  const claim = steps.find((s) => s.id === "claim");
+  if (claim?.tx.kind !== "solana") throw new Error("expected a Solana claim");
+  await sendSolana(claim.tx.transaction);
+} catch (err) {
+  if (err instanceof XebraApiError && err.code === "already_delivered") {
+    // Nothing to do: the USDC has arrived.
+  } else if (err instanceof XebraApiError && err.code === "not_ready") {
+    // Circle has not attested the burn yet. Ask again in a few minutes.
+  } else if (err instanceof XebraApiError && err.extra.needs === "recipientOwner") {
+    // Solana: pass recipientOwner, the wallet that owns the recipient's USDC account.
+  } else {
+    throw err;
+  }
+}
+```
+
+## Solana: dos transacciones [#solana-two-transactions]
+
+Cuando el destinatario no tiene una cuenta de USDC en Solana, la reclamación tiene dos pasos.
+`open_account` crea la cuenta; al pagador le cuesta una pequeña cantidad de SOL como renta, que no se
+devuelve. Confírmalo antes del paso siguiente.
+
+Cada `tx.transaction` de Solana es una transacción legacy, serializada sin firmas, en base64, con el
+pagador como fee payer y un blockhash reciente ya puesto. Un blockhash reciente de Solana caduca en
+unos 60 a 90 segundos, y la simulación de la emisión en una wallet falla mientras la cuenta de destino
+no exista. Por eso, la primera respuesta devuelve solo `open_account` (nunca un `claim` que pueda
+caducar antes de que llegues a él): firma y confirma `open_account`, y vuelve a llamar a
+`createClaim`. La segunda respuesta tiene solo el paso `claim`, recién construido con un blockhash
+nuevo.
+
+## EVM: una transacción [#evm-one-transaction]
+
+En un destino EVM la reclamación es una sola transacción al MessageTransmitter de Circle,
+`value: "0"`. Cambia la wallet a `tx.chainId` y envíala. El pagador paga el gas en la red de destino.
