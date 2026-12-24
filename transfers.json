@@ -1,6 +1,6 @@
 {
   "about": "Every Xebra transfer found on chain: Stellar and Arc from Xebra's contract events; transfers into Stellar from the mints Xebra's relayer signed; Solana and Sui from Xebra's fee paid in the burn's own transaction; Aptos and other EVM chains from payments into Xebra's fee address (tagged with Xebra's ERC-8021 code on EVM, and joined to the burn they paid for); and early transfers from before those existed, checked against Circle's record. Each row links to its transaction. Kept by Xebra's scheduled job (apps/web/scripts/lib/record-run.mjs).",
-  "updatedAt": "2026-12-24T10:48:28.316Z",
+  "updatedAt": "2026-12-24T13:39:50.672Z",
   "totals": {
     "transfers": 73,
     "usdcSent": 7075.630422,
@@ -43,6 +43,14 @@
         "usdcSent": 2.8,
         "xebraFees": 0.046172
       }
+    },
+    "byFeeRule": {},
+    "byCoin": {
+      "USDC": {
+        "transfers": 73,
+        "sent": 7075.630422,
+        "xebraFees": 3.803192
+      }
     }
   },
   "contracts": {
@@ -56,36 +64,36 @@
     }
   },
   "cursors": {
-    "arc": "38032134",
-    "stellar": "66163563",
+    "arc": "38052790",
+    "stellar": "66165628",
     "stellar-relayed": "{\"GALILA7JAKZWYAMOFUKUXUZV5HTR3PQSE2C6YUEUDHALRGU5PQZKCLAG\":\"284151265323089921\",\"GAV4VTN62KQCHZZMWA4EPNPQB3XCB7CJKUO7RW3SMH6I42F3RYUVXI65\":\"280613062674313217\"}",
-    "sui:0xad3cc362509703798caa24023957f3c381a73dfc6e9e963349d9114d79988508": "AAABEigCOgYQ1Ny95xpKBgiu/rCrAQEBLj9sFQAAAAAAAAAAAAAAAA==",
+    "sui:0xad3cc362509703798caa24023957f3c381a73dfc6e9e963349d9114d79988508": "AAABEigCOgYQneuc6BpKBgiUxrOrAQEBFONsFQAAAAAAAAAAAAAAAA==",
     "aptos:0x58c5010020298b5bd03c8184c6b92a0020fead9907aeedbc5919830f80b9617f": "8552914701",
-    "evm:arbitrum": "536260559",
-    "evm:monad": "133566838",
-    "evm:sei": "250564666",
-    "evm:arc": "38032149",
-    "evm:avalanche": "103968063",
-    "evm:codex": "34605588",
-    "evm:optimism": "161255233",
-    "evm:polygon": "99602476",
-    "evm:worldchain": "39386802",
-    "evm:plume": "114423390",
-    "evm:hyperevm": "54749493",
-    "evm:linea": "32978563",
-    "evm:unichain": "67360882",
-    "evm:cronos": "113768978",
-    "evm:edge": "900126",
-    "evm:ethereum": "26699734",
-    "evm:morph": "31898551",
-    "evm:xlayer": "79340207",
-    "evm:plasma": "41132732",
-    "evm:sonic": "84554146",
-    "evm:ink": "64610831",
-    "evm:injective": "197400272",
-    "evm:pharos": "26442657",
-    "evm:xdc": "110696311",
-    "evm:base": "74594333"
+    "evm:arbitrum": "536298402",
+    "evm:monad": "133601069",
+    "evm:sei": "250586671",
+    "evm:arc": "38052797",
+    "evm:avalanche": "103978897",
+    "evm:codex": "34610750",
+    "evm:optimism": "161260395",
+    "evm:polygon": "99609359",
+    "evm:worldchain": "39391964",
+    "evm:plume": "114449775",
+    "evm:hyperevm": "54759989",
+    "evm:linea": "32980152",
+    "evm:unichain": "67371206",
+    "evm:cronos": "113789167",
+    "evm:edge": "900221",
+    "evm:ethereum": "26700587",
+    "evm:morph": "31904446",
+    "evm:xlayer": "79350531",
+    "evm:plasma": "41143056",
+    "evm:sonic": "84558841",
+    "evm:ink": "64621155",
+    "evm:injective": "197417312",
+    "evm:pharos": "26453371",
+    "evm:xdc": "110700438",
+    "evm:base": "74645953"
   },
   "transfers": [
     {
@@ -103,7 +111,8 @@
       "xebraFee": 0.034,
       "circleFee": 0,
       "to": "stellar",
-      "feeTx": "0xcad504e4a90a2f90bef5488f43012bbf5acc8c133edd4470d201633fb725e993"
+      "feeTx": "0xcad504e4a90a2f90bef5488f43012bbf5acc8c133edd4470d201633fb725e993",
+      "coin": "USDC"
     },
     {
       "id": "stellar-mint:cdaa9df676c451f4e7e8e8ef765fe7b1b39af2787b27bf6662fe6b253d708994",
@@ -120,7 +129,8 @@
       "xebraFee": 0.011,
       "circleFee": 0,
       "to": "stellar",
-      "feeTx": "0xc8d17faabd5a425f0cae9d1341d070694c262dac8c1254d1c7af458138868eb0"
+      "feeTx": "0xc8d17faabd5a425f0cae9d1341d070694c262dac8c1254d1c7af458138868eb0",
+      "coin": "USDC"
     },
     {
       "id": "stellar-mint:3f031ba2f87bbbe93f32aff5e50352097a9902ca9715f73f71c825b2861e4b9c",
@@ -137,7 +147,8 @@
       "xebraFee": 0.012,
       "circleFee": 0,
       "to": "stellar",
-      "feeTx": "0xfaa1e70e0a6e2a95894fa2a4820fc211f3984283f49d1f18fc33731263b346b0"
+      "feeTx": "0xfaa1e70e0a6e2a95894fa2a4820fc211f3984283f49d1f18fc33731263b346b0",
+      "coin": "USDC"
     },
     {
       "id": "stellar-mint:ef0e0633a0787dd387a0bbc26ba8f0983b87fcd8b46ac678340e2d552d012a35",
@@ -154,7 +165,8 @@
       "xebraFee": 0.03,
       "circleFee": 0,
       "to": "stellar",
-      "feeTx": "0x559ec10d800cb66077372501850b26a8a4b0243749218d4acf34b0c85b1ff615"
+      "feeTx": "0x559ec10d800cb66077372501850b26a8a4b0243749218d4acf34b0c85b1ff615",
+      "coin": "USDC"
     },
     {
       "id": "stellar-mint:0b5afa8de779577c43a079ab4a1b5ed33c3cdae8c36137ab49e9e77ca3b929cd",
@@ -171,7 +183,8 @@
       "xebraFee": 0.03,
       "circleFee": 0,
       "to": "stellar",
-      "feeTx": "0x9abc7877c6be3016f14595907f3e0cb687886871bf167a72a74a5a1ab5b11af7"
+      "feeTx": "0x9abc7877c6be3016f14595907f3e0cb687886871bf167a72a74a5a1ab5b11af7",
+      "coin": "USDC"
     },
     {
       "id": "stellar-mint:7eb43f9616985d646c58470eb1b25eef65454dc9ef0aa4a718d8fee1dc2aa2c6",
@@ -188,7 +201,8 @@
       "xebraFee": 0.02,
       "circleFee": 0,
       "to": "stellar",
-      "feeTx": "0x8bb621de8270d9591d233d42905640ab8f994d487d912a515296d517849e26f4"
+      "feeTx": "0x8bb621de8270d9591d233d42905640ab8f994d487d912a515296d517849e26f4",
+      "coin": "USDC"
     },
     {
       "id": "stellar-mint:45aa4500a5f0315ef7c6af522037f14947eb256b6c6110d4aa044fe67ee2895b",
@@ -205,7 +219,8 @@
       "xebraFee": 0.02,
       "circleFee": 0,
       "to": "stellar",
-      "feeTx": "0x4970eb741d49207f4655f3e3276e133602942492702d6078150f8d5365b79df1"
+      "feeTx": "0x4970eb741d49207f4655f3e3276e133602942492702d6078150f8d5365b79df1",
+      "coin": "USDC"
     },
     {
       "id": "stellar-mint:abd18c344e26447b2e8f00b57fe8fa6109c16f7dc77b25b026aed1f39d9deac3",
@@ -222,7 +237,8 @@
       "xebraFee": 0.0105,
       "circleFee": 0,
       "to": "stellar",
-      "feeTx": "0xa766feb432ce467dc53a8422b8ecce88a8097f60c4444cea531cff67b8757c10"
+      "feeTx": "0xa766feb432ce467dc53a8422b8ecce88a8097f60c4444cea531cff67b8757c10",
+      "coin": "USDC"
     },
     {
       "id": "pharos:0xbd08e1c28fb7f39f48a30128487f5056a797d595de5881b828d75fcb6d220f00:1",
@@ -238,7 +254,8 @@
       "amount": 9.929006,
       "xebraFee": 0.010994,
       "circleFee": null,
-      "to": "optimism"
+      "to": "optimism",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x9581618e4c73b32e69bf8e0174f88f31775947c32312687121474670b3326705",
@@ -256,7 +273,8 @@
       "amount": 6,
       "xebraFee": 0,
       "circleFee": 0.050476,
-      "to": "monad"
+      "to": "monad",
+      "coin": "USDC"
     },
     {
       "id": "aptos:0x200f345665b698b2a42d788e0f41c8baa1739e9aef03e050b9c1221b424b2d16",
@@ -271,7 +289,8 @@
       "amount": null,
       "xebraFee": 0.011737,
       "circleFee": null,
-      "to": null
+      "to": null,
+      "coin": "USDC"
     },
     {
       "id": "aptos:0xcae6eeb91cb484eee22091e1b701bfd8414bde25abd8b3646b8a077e0733274c",
@@ -286,7 +305,8 @@
       "amount": null,
       "xebraFee": 0.014844,
       "circleFee": null,
-      "to": null
+      "to": null,
+      "coin": "USDC"
     },
     {
       "id": "aptos:0xbac3e24132db2322eeb6145dfeb7da16afe57b2318d6d7c15854789a607d0704",
@@ -301,7 +321,8 @@
       "amount": null,
       "xebraFee": 0.0125,
       "circleFee": null,
-      "to": null
+      "to": null,
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xaa71dee07243bcbc968dbbeaf31b412407db902011111acc5e4079fd75dca64e",
@@ -319,7 +340,8 @@
       "amount": 24,
       "xebraFee": 0,
       "circleFee": 0.082903,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x9e9ca1917c18cccffbf9aece3191237f43b7aee53e4b1ebc6658199e0b5bf9a2",
@@ -337,7 +359,8 @@
       "amount": 5,
       "xebraFee": 0,
       "circleFee": 0.050455,
-      "to": "monad"
+      "to": "monad",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xd2dbf165c3cffff0da5cc25908f472a3e8e3ac36bc41145b218ee1367a9a6b65",
@@ -355,7 +378,8 @@
       "amount": 63,
       "xebraFee": 0.01,
       "circleFee": 0,
-      "to": "sui"
+      "to": "sui",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x08edc4fd2d90f51538142c712958a014af84a1ca3f99c7d22d90e206fdf14ffa",
@@ -373,7 +397,8 @@
       "amount": 24,
       "xebraFee": 0,
       "circleFee": 0.085457,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xcc05a047d078648462d8bd4170bacafb29c70ab44da042ce16ab344ebe3f8282",
@@ -391,7 +416,8 @@
       "amount": 80,
       "xebraFee": 0.01,
       "circleFee": 0,
-      "to": "sui"
+      "to": "sui",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x2630619d3351b72dbf1eeaad037e4404b37827341c84285db38e123588ec24c3",
@@ -409,7 +435,8 @@
       "amount": 24,
       "xebraFee": 0,
       "circleFee": 0.084217,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x18f750b045bddb009febcf9a709fb6534df432eca9c26b0d716c770dace3e838",
@@ -427,7 +454,8 @@
       "amount": 4,
       "xebraFee": 0,
       "circleFee": 0.050389,
-      "to": "monad"
+      "to": "monad",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x4e2abca2d18a11dac66c66039041f5296191e1948f52ee2dd2519982b27bce76",
@@ -445,7 +473,8 @@
       "amount": 1,
       "xebraFee": 0,
       "circleFee": 0.050387,
-      "to": "monad"
+      "to": "monad",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x0c51e174849bb82cc67d6b38829e5ab66689e67c6032c832d83b0a6b70f9fd50",
@@ -463,7 +492,8 @@
       "amount": 1,
       "xebraFee": 0,
       "circleFee": 0.050397,
-      "to": "monad"
+      "to": "monad",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xfedd2c57463a72b19dc0ac742915a576fb7593102b8fb0a8f193b0a4508f6ed9",
@@ -481,7 +511,8 @@
       "amount": 31.053984,
       "xebraFee": 0,
       "circleFee": 0.085632,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x365a707acf5fe4fe4da5bc132f1dc06020244b61f10f3daa9ef4db71301404e3",
@@ -499,7 +530,8 @@
       "amount": 24,
       "xebraFee": 0,
       "circleFee": 0.085581,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xb86b23459fb9ba1bf7201a2e007297669ee14037bb71562eae4b330fd0e3456b",
@@ -517,7 +549,8 @@
       "amount": 24,
       "xebraFee": 0,
       "circleFee": 0.085513,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x10682081452f724306fdcaa5d3dec0cafd9335b6f09dfe1258b877b4a912caff",
@@ -535,7 +568,8 @@
       "amount": 24,
       "xebraFee": 0,
       "circleFee": 0.078589,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xa57325cc0317dacf7c3c8621c6cf47bbce2c3b82c062e60b7cd71700dec9b498",
@@ -553,7 +587,8 @@
       "amount": 23,
       "xebraFee": 0,
       "circleFee": 0.085712,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x6d30e38e24e03f4e91f359dc2a09149edbc5174fa5e99271031eeb7d43f86ce1",
@@ -571,7 +606,8 @@
       "amount": 23,
       "xebraFee": 0,
       "circleFee": 0.085319,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x2f0afc1f557e50db3be983d25a0a90786bc2e023cd0cedafd5be5ebbd59e342c",
@@ -589,7 +625,8 @@
       "amount": 23,
       "xebraFee": 0,
       "circleFee": 0.085723,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x647c56ffa3230e26a3db50c856a42e38551a4da217605cf5454165178e66c8d6",
@@ -607,7 +644,8 @@
       "amount": 26,
       "xebraFee": 0,
       "circleFee": 0.082308,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x71f13fe075d2e4e75700032409981c2cae2605b7622ee437eb1b08cfc1061bfd",
@@ -625,7 +663,8 @@
       "amount": 27,
       "xebraFee": 0,
       "circleFee": 0.085388,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xf056ecb8398723536a7dac6513474a00b3c3d18dfb044c75f13a28782b787aa4",
@@ -643,7 +682,8 @@
       "amount": 28.1368812,
       "xebraFee": 0,
       "circleFee": 0.085741,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xdcd6d20d12e068ecbd7dd2a8ea4ce70cb148735a9c76c32c0c1e75f0e7d484b8",
@@ -661,7 +701,8 @@
       "amount": 1.1,
       "xebraFee": 0,
       "circleFee": 0.054192,
-      "to": "base"
+      "to": "base",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x348ff26b8083f4d41bf217ac080cd2d4a7b63cee1c9cd21f209356923677767a",
@@ -679,7 +720,8 @@
       "amount": 1,
       "xebraFee": 0,
       "circleFee": 0.053244,
-      "to": "base"
+      "to": "base",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xaa2e41ef1442de10f163c76b290988b2f4b9696a3adf4f2bbf2da83bb691d4c9",
@@ -697,7 +739,8 @@
       "amount": 1,
       "xebraFee": 0.01,
       "circleFee": 0,
-      "to": "sui"
+      "to": "sui",
+      "coin": "USDC"
     },
     {
       "id": "sui:F1gMYaeFYnm11TZMGEEaPTRxF2fXrHdMzNFGBaiVtE3b",
@@ -712,7 +755,8 @@
       "amount": 199.6,
       "xebraFee": 0.02996,
       "circleFee": null,
-      "to": null
+      "to": null,
+      "coin": "USDC"
     },
     {
       "id": "sui:2dVnbWJ8JpsakYck9qG57kVP6xvLkPGd7Fh1nReERpSX",
@@ -727,7 +771,8 @@
       "amount": 99.5,
       "xebraFee": 0.01995,
       "circleFee": null,
-      "to": null
+      "to": null,
+      "coin": "USDC"
     },
     {
       "id": "monad:0xb0182fdae1e2a1e627a537d6879c23419ddcb97c34e423f1ee08d2748b5fb1be:91",
@@ -743,7 +788,8 @@
       "amount": 2499.74,
       "xebraFee": 0.26,
       "circleFee": null,
-      "to": "sui"
+      "to": "sui",
+      "coin": "USDC"
     },
     {
       "id": "monad:0xdf90b5140616c6838129ef4bd9b0fbc410ef4ca0fa64c85f76f8a1184c5d2427:212",
@@ -759,7 +805,8 @@
       "amount": 1.9898,
       "xebraFee": 0.0102,
       "circleFee": null,
-      "to": "sui"
+      "to": "sui",
+      "coin": "USDC"
     },
     {
       "id": "stellar-mint:96fceeaede5d6106622a545dd0812d6c242eaa75332f74b65118d28bdc5961f0",
@@ -776,7 +823,8 @@
       "xebraFee": 0.26,
       "circleFee": 0,
       "to": "stellar",
-      "feeTx": "0x957a329f3ac210847f89a92bcef342cd4f95226cb2793bae1e71aa684bea7853"
+      "feeTx": "0x957a329f3ac210847f89a92bcef342cd4f95226cb2793bae1e71aa684bea7853",
+      "coin": "USDC"
     },
     {
       "id": "stellar-mint:8b93bb65f0b5cce34e45eb0b63eb043f404d66c02a55ef64f1b5729e43b066b6",
@@ -793,7 +841,8 @@
       "xebraFee": 0.0102,
       "circleFee": 0,
       "to": "stellar",
-      "feeTx": "0xf8fcd51cbf4a92196a729669a54ec98cdad5ea36a2b6bade8e382bd4876eb874"
+      "feeTx": "0xf8fcd51cbf4a92196a729669a54ec98cdad5ea36a2b6bade8e382bd4876eb874",
+      "coin": "USDC"
     },
     {
       "id": "injective:0x87d8da77e29bd37bbe1409feb4b9be5bddf5925aaeb45caa6a596b8c5e1b4d12",
@@ -812,7 +861,8 @@
       "xebraFee": 0.011842,
       "circleFee": 0.058768,
       "note": "Paid before the record began reading EVM chains; added by hand from both chains and Circle's record.",
-      "to": "base"
+      "to": "base",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x54d9c7163ae6d1e5a1e74b887fcc9dff7244a1f2bfa5ec745f43b3eacaf16eaa",
@@ -828,7 +878,8 @@
       "amount": 8,
       "xebraFee": 0.01,
       "circleFee": 0,
-      "to": "sui"
+      "to": "sui",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xc961722c667d7be9345d5a1c405cd9bbb6299032618381617c1c699686679ece",
@@ -844,7 +895,8 @@
       "amount": 5,
       "xebraFee": 0.01,
       "circleFee": 0,
-      "to": "sui"
+      "to": "sui",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xa1835e445ee4bc8f69efd89e4e983b2bd34743594050a8bae6ad9a5d549af44f",
@@ -860,7 +912,8 @@
       "amount": 2.0802927,
       "xebraFee": 0.01,
       "circleFee": 0,
-      "to": "sui"
+      "to": "sui",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x1b062f300a3ce2edc27c0a24e77bce2b7165103e0be186bdd18507085213a18c",
@@ -876,7 +929,8 @@
       "amount": 1,
       "xebraFee": 0.01,
       "circleFee": 0,
-      "to": "sui"
+      "to": "sui",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x8e0675dd30ecbccb3d5fdbc6cdb77f9059099782f45cde9f5749fba7479a6d31",
@@ -892,7 +946,8 @@
       "amount": 1,
       "xebraFee": 0.01,
       "circleFee": 0,
-      "to": "sui"
+      "to": "sui",
+      "coin": "USDC"
     },
     {
       "id": "sui:AZdwsSatMnBoLMJ6yiqBK1tJJG9PPvDXon24KJT2cmRV",
@@ -908,7 +963,8 @@
       "amount": 4.73,
       "xebraFee": null,
       "circleFee": 0,
-      "to": "stellar"
+      "to": "stellar",
+      "coin": "USDC"
     },
     {
       "id": "sui:8T2tpkfWYxXH7GdKWs3774XePqvjS6JJsSENCVX4Phn4",
@@ -924,7 +980,8 @@
       "amount": 40,
       "xebraFee": null,
       "circleFee": 0,
-      "to": "stellar"
+      "to": "stellar",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x1920e36d6d37edf4cb66e43fe878870957b7e1fca5be63af6400ea48b08c3562",
@@ -942,7 +999,8 @@
       "amount": 1,
       "xebraFee": 0.043703,
       "circleFee": 0.056297,
-      "to": "base"
+      "to": "base",
+      "coin": "USDC"
     },
     {
       "id": "arc:0x88d0fbfc187db40594f9ffe9bbe33e8ee4a3f87d307482fcd1b2c2cd97ac1ad7",
@@ -958,7 +1016,8 @@
       "amount": 2.8,
       "xebraFee": 0.046172,
       "circleFee": 0.053828,
-      "to": "base"
+      "to": "base",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xc0b563f855c5eaddb9eb3f1ded750788e8efa280730afe15f649db098ef58e00",
@@ -976,7 +1035,8 @@
       "amount": 3,
       "xebraFee": 0.082801,
       "circleFee": 0.017199,
-      "to": "arc"
+      "to": "arc",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x831c9fdb30e65f414b4d0e4ce4efa1fa8c11d47f63f3e3183d660af258c590fd",
@@ -994,7 +1054,8 @@
       "amount": 1,
       "xebraFee": 0.245136,
       "circleFee": 0.054864,
-      "to": "base"
+      "to": "base",
+      "coin": "USDC"
     },
     {
       "id": "sui:F7qiEMaT7q7pbfQ2H44SeV4URQQVfNpffmpt3J5yH8pD",
@@ -1011,7 +1072,8 @@
       "xebraFee": null,
       "circleFee": 0.051009,
       "note": "The first Sui to Monad transfer, delivered by Circle.",
-      "to": "monad"
+      "to": "monad",
+      "coin": "USDC"
     },
     {
       "id": "sui:8ErRUTGZw6E9xC1ryytjuPwWdmxyac9hrZ6j4DZdyLnt",
@@ -1027,7 +1089,8 @@
       "amount": 30,
       "xebraFee": null,
       "circleFee": 0,
-      "to": "stellar"
+      "to": "stellar",
+      "coin": "USDC"
     },
     {
       "id": "sui:EUyJJwVBkEdbwHFCnYYseheYkcSn5byML7jkiekM5uDg",
@@ -1044,7 +1107,8 @@
       "xebraFee": null,
       "circleFee": 0,
       "note": "Sui pilot.",
-      "to": "stellar"
+      "to": "stellar",
+      "coin": "USDC"
     },
     {
       "id": "sui:8JD7n6LKB7XXypLexF4kysjYEtKsjPPijPzPjqBtJMwd",
@@ -1061,7 +1125,8 @@
       "xebraFee": null,
       "circleFee": 0,
       "note": "Sui pilot.",
-      "to": "stellar"
+      "to": "stellar",
+      "coin": "USDC"
     },
     {
       "id": "sui:6LxiBGvU5tEiFam7f76uTzbpjwoL5muQfYT9q6LcLA1b",
@@ -1078,7 +1143,8 @@
       "xebraFee": null,
       "circleFee": 0,
       "note": "Sui pilot.",
-      "to": "stellar"
+      "to": "stellar",
+      "coin": "USDC"
     },
     {
       "id": "sui:9hjSiHimU8nfpeWwFHau61czUBhVRqr7goiPxhvVUbR1",
@@ -1095,7 +1161,8 @@
       "xebraFee": null,
       "circleFee": 0,
       "note": "Sui pilot.",
-      "to": "stellar"
+      "to": "stellar",
+      "coin": "USDC"
     },
     {
       "id": "sui:37cRcRxVbwscXJAjLfqmXh19CDdKeHMBVJ1GMSqJKEE7",
@@ -1111,7 +1178,8 @@
       "amount": 1,
       "xebraFee": null,
       "circleFee": 0,
-      "to": "stellar"
+      "to": "stellar",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xd8d8562c409de19cc144fb5971ff0c20c0638b7f64965f779d6427cbc577258b",
@@ -1129,7 +1197,8 @@
       "amount": 40,
       "xebraFee": 0.153636,
       "circleFee": 0.146364,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xe581c13366df3674fcacd910ee8f12410244b416854647cd9b6ff3fceb25357c",
@@ -1147,7 +1216,8 @@
       "amount": 2,
       "xebraFee": 0.280438,
       "circleFee": 0.019562,
-      "to": "arc"
+      "to": "arc",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xab0cf926991bd3e6807459313ec205fcc63e343241f941e02f338ba8efc56660",
@@ -1165,7 +1235,8 @@
       "amount": 8,
       "xebraFee": 0.149943,
       "circleFee": 0.150057,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x7fe9ff50341a5c775ae95895d9380ce3c2d27842d75973204299e8417690f213",
@@ -1183,7 +1254,8 @@
       "amount": 23,
       "xebraFee": 0.150457,
       "circleFee": 0.149543,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x5f7e5b25ccb89b8049279a2b83c73dcdceae5aa6273b5556f7975be2dcf311ce",
@@ -1201,7 +1273,8 @@
       "amount": 20,
       "xebraFee": 0.146222,
       "circleFee": 0.153778,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x2bd44a0068090196dc3e83622ebb741a4bb78664b6efc314211bb14e18956c16",
@@ -1219,7 +1292,8 @@
       "amount": 100,
       "xebraFee": 0.138352,
       "circleFee": 0.161648,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xa2579f620abfcf4258fbf85aadfd9fca63dd27f78186de6569f85287a48ace70",
@@ -1237,7 +1311,8 @@
       "amount": 15,
       "xebraFee": 0.12945,
       "circleFee": 0.17055,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x3f3e75fe121ca82d3f0b9bf4e94f833de9fd37f7b2933b1dc004e36419f8be08",
@@ -1255,7 +1330,8 @@
       "amount": 5,
       "xebraFee": 0.137155,
       "circleFee": 0.162845,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xe822b3548333b3abd543010d82250b4c95c01103f9dad3b2dd29942ae4119a61",
@@ -1273,7 +1349,8 @@
       "amount": 10,
       "xebraFee": 0.3,
       "circleFee": null,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x883ec5e33f97da1ab8813ae092fcddd155963dcc3be5ab6e8ef47ef710c2baff",
@@ -1291,7 +1368,8 @@
       "amount": 10,
       "xebraFee": 0.3,
       "circleFee": null,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0x4dae9c844d796be1d24ac556c6c45682715b9e7689fbe20a50f87dec4a148965",
@@ -1309,7 +1387,8 @@
       "amount": 10,
       "xebraFee": 0.3,
       "circleFee": null,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:0xfcc02adf2dd13732b9639b7ddeffd1b3f0a377541d2e03c7de3a5d826aef821f",
@@ -1327,7 +1406,8 @@
       "amount": 10,
       "xebraFee": 0.3,
       "circleFee": null,
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     },
     {
       "id": "stellar:92421fa248da1b1d4418784d5bd91adc4238dae72120e8f740920db7381905a7",
@@ -1344,7 +1424,8 @@
       "xebraFee": null,
       "circleFee": 0,
       "note": "The first Xebra transfer, sent before Xebra's Stellar contract existed.",
-      "to": "solana"
+      "to": "solana",
+      "coin": "USDC"
     }
   ]
 }
