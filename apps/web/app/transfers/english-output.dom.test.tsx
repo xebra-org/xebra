@@ -52,6 +52,7 @@ const row = (id: string, source: string, proof: string, extra: object = {}) => (
   amount: 25,
   xebraFee: 0.0025,
   circleFee: null,
+  claimable: true,
   ...extra,
 });
 
@@ -118,6 +119,27 @@ async function receipt(props: { delivered?: boolean; domain?: number | null }, a
   await act(async () => {});
   return words(container);
 }
+
+it("a receipt for another coin names that coin and shows its logo", () => {
+  const { container } = render(
+    createElement(ReceiptView, {
+      transfer: {
+        source: "stellar",
+        to: "monad",
+        sourceTx: EVM,
+        sourceTxUrl: "https://example.com/s",
+        deliveryTxUrl: "https://example.com/d",
+        coin: "USDT0",
+      },
+      figures: { sent: "1.48985 USDT0", fees: null, arrival: null, date: "24 Dec 2026" },
+      domain: null,
+      finish: null,
+      shareUrl: "https://example.com/r",
+    }),
+  );
+  expect(container.querySelector(".got b")?.textContent).toBe("1.48985 USDT0");
+  expect(container.querySelector(".got img")?.getAttribute("src")).toBe("/tokens/usdt0.svg");
+});
 
 describe("English output of a receipt", () => {
   it.each([

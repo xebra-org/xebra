@@ -16,9 +16,12 @@ vi.mock("./chain-readers.mjs", () => ({
   suiFeeTransfers: vi.fn(none),
   aptosFeeTransfers: vi.fn(none),
   evmFeeTransfers: vi.fn(none),
+  stellarLayerZeroTransfers: vi.fn(none),
+  withDelivery: vi.fn(async (t) => t),
   contractCounts: vi.fn(async () => ({})),
 }));
 
+const { withDelivery } = await import("./chain-readers.mjs");
 const { LIVE_FEE_ADDRESSES, feeAddressesFor, runRecord } = await import("./record-run.mjs");
 
 describe("fee addresses", () => {
@@ -56,6 +59,32 @@ describe("a run", () => {
     expect(out.cursors.arc).toBe("99");
     expect(out.cursors["stellar-relayed"]).toBe(JSON.stringify({ G1: "5" }));
     expect(out.totals.transfers).toBe(1);
+  });
+
+  it("looks up the delivery of each row without one, and one that cannot be read stops nothing", async () => {
+    const row = (n, more = {}) => ({
+      id: `stellar:${n}`,
+      source: "stellar",
+      proof: "contract",
+      sourceTx: `t${n}`,
+      at: `2026-11-0${n}T00:00:00Z`,
+      domain: null,
+      ...more,
+    });
+    withDelivery.mockClear();
+    withDelivery.mockImplementation(async (t) => {
+      if (t.id === "stellar:1") throw new Error("Circle 503");
+      return { ...t, deliveryTx: "m2", deliveryTxUrl: "https://x.example/m2" };
+    });
+    const out = await runRecord({
+      ...base,
+      state: { transfers: [row(1), row(2), row(3, { deliveryTx: "m3" })] },
+    });
+    const byId = Object.fromEntries(out.transfers.map((t) => [t.id, t.deliveryTx]));
+    expect(byId).toEqual({ "stellar:1": undefined, "stellar:2": "m2", "stellar:3": "m3" });
+    // The one already delivered is not asked about again.
+    expect(withDelivery.mock.calls.map(([t]) => t.id).sort()).toEqual(["stellar:1", "stellar:2"]);
+    withDelivery.mockImplementation(async (t) => t);
   });
 
   it("leaves a source it ran out of time for at its old cursor, and records no error", async () => {

@@ -68,12 +68,12 @@ const PLAIN_HINT =
 
 /**
  * The hint under the field. For an M... address it spells out what the person pasted: the account
- * the USDC lands in and the deposit id the exchange credits it by, so a wrong id is visible before
+ * the coin lands in and the deposit id the exchange credits it by, so a wrong id is visible before
  * anything is burned.
  */
-export function stellarRecipientHint(raw: string): string {
+export function stellarRecipientHint(raw: string, coin = "USDC"): string {
   const r = readStellarRecipient(raw);
-  if (!r?.muxed) return PLAIN_HINT;
+  if (!r?.muxed) return PLAIN_HINT.replace("USDC", coin);
   const account = `${r.account.slice(0, 6)}…${r.account.slice(-6)}`;
-  return `Exchange deposit address: account ${account}, deposit id ${r.id}. Check the id matches the one the exchange shows you; that account must take USDC on Stellar.`;
+  return `Exchange deposit address: account ${account}, deposit id ${r.id}. Check the id matches the one the exchange shows you; that account must take ${coin} on Stellar.`;
 }

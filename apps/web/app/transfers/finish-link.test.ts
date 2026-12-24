@@ -11,12 +11,18 @@ const row = (over: Partial<Parameters<typeof finishHref>[0]>) => ({
   source: "stellar",
   to: "solana" as string | null,
   sourceTx: STELLAR_TX,
+  claimable: true as const,
   ...over,
 });
 
 describe("finishHref: rows that get no button", () => {
   it("a row whose delivery is recorded", () => {
     expect(finishHref(row({ deliveryTx: "abc" }))).toBeNull();
+  });
+
+  it("a row whose delivery was only not seen, which has most likely arrived", () => {
+    const { claimable: _, ...unseen } = row({});
+    expect(finishHref(unseen)).toBeNull();
   });
 
   it("a source the claim page cannot open", () => {

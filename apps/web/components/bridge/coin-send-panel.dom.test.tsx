@@ -2,9 +2,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CoinSendPanel } from "./coin-send-panel";
 
-const { quote } = vi.hoisted(() => ({ quote: vi.fn() }));
+const { quote, createTransfer, balance } = vi.hoisted(() => ({
+  quote: vi.fn(),
+  createTransfer: vi.fn(),
+  balance: vi.fn(async (): Promise<bigint | null> => null),
+}));
 
-vi.mock("@xebra/sdk", () => ({ createXebraClient: () => ({ quote }) }));
+vi.mock("@xebra/sdk", () => ({ createXebraClient: () => ({ quote, createTransfer }) }));
+vi.mock("../../lib/coin-balance", () => ({ readCoinBalance: balance }));
 vi.mock("../../lib/env", () => ({ env: {} }));
 vi.mock("../wallet/wallet-provider", () => ({
   useWallets: () => ({
@@ -19,6 +24,8 @@ vi.mock("../wallet/wallet-provider", () => ({
 afterEach(() => {
   cleanup();
   quote.mockReset();
+  createTransfer.mockReset();
+  balance.mockReset().mockResolvedValue(null);
 });
 
 async function review(network: { amount: string; token: string }) {
@@ -69,5 +76,52 @@ describe("CoinSendPanel review", () => {
     );
     expect((screen.getByLabelText("You send") as HTMLInputElement).value).toBe("2");
     expect((screen.getByLabelText("Their Monad address") as HTMLTextAreaElement).value).toBe(to);
+  });
+});
+
+describe("CoinSendPanel balance", () => {
+  const show = () => {
+    quote.mockResolvedValue({ amount: "5", recipientGets: "4.99", fees: { xebra: "0.01" } });
+    render(<CoinSendPanel from="stellar" to="monad" coin="USDT0" />);
+  };
+
+  it("shows what the wallet holds, and Max fills it in", async () => {
+    balance.mockResolvedValue(1_509_778n);
+    show();
+    expect((await screen.findByText("1.509778")).closest("p")?.textContent).toContain("Balance");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "You have 1.509778 USDT0. Send that or less.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Max" }));
+    expect((screen.getByLabelText("You send") as HTMLInputElement).value).toBe("1.509778");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("claims nothing when the balance could not be read", async () => {
+    show();
+    await screen.findByText("4.99");
+    expect(screen.queryByRole("button", { name: "Max" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("CoinSendPanel errors", () => {
+  it("offers to try again when the send could not be prepared", async () => {
+    await review({ amount: "0.4212", token: "XLM" });
+    createTransfer.mockRejectedValue(new Error("The network could not be read just now."));
+    fireEvent.click(screen.getByRole("button", { name: /^Pay 5 USDT0/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await vi.waitFor(() => expect(createTransfer).toHaveBeenCalledTimes(2));
+  });
+
+  it("offers to ask for the price again", async () => {
+    quote.mockRejectedValueOnce(new Error("busy")).mockResolvedValue({
+      amount: "5",
+      recipientGets: "4.99",
+      fees: { xebra: "0.01" },
+    });
+    render(<CoinSendPanel from="stellar" to="monad" coin="USDT0" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("4.99")).toBeTruthy();
   });
 });
