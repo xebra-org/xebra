@@ -1,13 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import arcLogo from "../../web/public/chains/arc.webp";
 import stellarLogo from "../../web/public/chains/stellar.webp";
-import icon from "../../web/public/icon.svg";
 import usdcLogo from "../../web/public/tokens/usdc.svg";
 import { ACTS, type Act, Demo, type State, type StepId, funding } from "./demo.js";
 import { exact, short, shown } from "./amount.js";
 import { ARC, STELLAR, stellarContract } from "./lib/config.js";
 import type { Balances, Keys } from "./lib/net.js";
 import { DEFAULT_ORDER, readOrder } from "./order.js";
+import { Shell } from "./shell.js";
 
 const SAVED = "xebra-arrive-test-keys";
 const order = readOrder(location.search);
@@ -313,86 +313,77 @@ export function App() {
     void demo.restore();
   }, []);
   return (
-    <>
-      <header>
-        <a href="https://xebra.exchange" className="brand">
-          <img src={icon} alt="" width={28} height={28} />
-          Xebra
-        </a>
-        <span className="tag">Testnet demo</span>
-      </header>
-      <main>
-        <h1>Send USDC from another chain. It lands in the vault.</h1>
-        <p className="lead">
-          Today you bridge first and deposit after, on a chain where you may not even have gas. Here
-          both happen in one Stellar transaction, or nothing does.
+    <Shell at="/">
+      <h1>Send USDC from another chain. It lands in the vault.</h1>
+      <p className="lead">
+        Today you bridge first and deposit after, on a chain where you may not even have gas. Here
+        both happen in one Stellar transaction, or nothing does.
+      </p>
+
+      {order ? <Stage s={s} /> : <BrokenLink />}
+
+      <Accounts s={s} />
+
+      <section className="how">
+        <h2>How it works</h2>
+        <ol>
+          <li>
+            <b>You sign one transfer on Arc.</b> It says who the money is for, which vault to use
+            and the fewest shares you accept.
+          </li>
+          <li>
+            <b>Circle signs it.</b> Only our arrival contract can now turn it into USDC on Stellar.
+            A stranger going to Circle directly is refused.
+          </li>
+          <li>
+            <b>Anyone can press the button.</b> Here a separate test account does, and pays the
+            network fee. It cannot change who gets the money or where it goes.
+          </li>
+          <li>
+            <b>If the vault fails, everything is undone.</b> The transfer stays unused until it
+            works, or until you sign to take plain USDC.
+          </li>
+        </ol>
+      </section>
+
+      <section className="how">
+        <h2>Use it from an app or an assistant</h2>
+        <p>
+          Any wallet, app or vault can ask for a deposit with one request. The answer is the
+          transactions to sign, and a link like this page for a person to approve. We never hold a
+          key.
         </p>
-
-        {order ? <Stage s={s} /> : <BrokenLink />}
-
-        <Accounts s={s} />
-
-        <section className="how">
-          <h2>How it works</h2>
-          <ol>
-            <li>
-              <b>You sign one transfer on Arc.</b> It says who the money is for, which vault to use
-              and the fewest shares you accept.
-            </li>
-            <li>
-              <b>Circle signs it.</b> Only our arrival contract can now turn it into USDC on
-              Stellar. A stranger going to Circle directly is refused.
-            </li>
-            <li>
-              <b>Anyone can press the button.</b> Here a separate test account does, and pays the
-              network fee. It cannot change who gets the money or where it goes.
-            </li>
-            <li>
-              <b>If the vault fails, everything is undone.</b> The transfer stays unused until it
-              works, or until you sign to take plain USDC.
-            </li>
-          </ol>
-        </section>
-
-        <section className="how">
-          <h2>Use it from an app or an assistant</h2>
-          <p>
-            Any wallet, app or vault can ask for a deposit with one request. The answer is the
-            transactions to sign, and a link like this page for a person to approve. We never hold a
-            key.
-          </p>
-          <pre className="mono">{`curl ${location.origin}/v1/deposits -d '{
+        <pre className="mono">{`curl ${location.origin}/v1/deposits -d '{
   "from": "arc",
   "amount": "5",
   "beneficiary": "G..."
 }'`}</pre>
-          <p>
-            Assistants do the same over MCP: ask one to put 5 USDC into the vault and it gives you a
-            link. It cannot approve anything itself.
-          </p>
-          <pre className="mono">
-            {`claude mcp add --transport http xebra-testnet ${location.origin}/mcp`}
-          </pre>
-          <p className="links">
-            <a href={`${SOURCE_ROOT}/apps/arrive#the-api`}>How to use the API</a>
-          </p>
-        </section>
+        <p>
+          Assistants do the same over MCP: ask one to put 5 USDC into the vault and it gives you a
+          link. It cannot approve anything itself.
+        </p>
+        <pre className="mono">
+          {`claude mcp add --transport http xebra-testnet ${location.origin}/mcp`}
+        </pre>
+        <p className="links">
+          <a href={`${SOURCE_ROOT}/apps/arrive#the-api`}>How to use the API</a>
+        </p>
+      </section>
 
-        <section className="how">
-          <h2>What is real here</h2>
-          <p>
-            The transfers are real transactions on Arc testnet and Stellar testnet, through Circle's
-            own contracts. Each pays Xebra's fee, 0.01% plus 0.01 test USDC. The stranger's attempt
-            and the failed deposit are run against the live network and refused there before
-            anything is sent. The vault is a DeFindex vault with no strategy, so it earns nothing.
-            The contract has no owner and no pause. It is not audited and not on mainnet.
-          </p>
-          <p className="links">
-            <a href={SOURCE}>Contract source and proof</a>
-            <a href={stellarContract(STELLAR.arrival)}>Contract on Stellar testnet</a>
-          </p>
-        </section>
-      </main>
-    </>
+      <section className="how">
+        <h2>What is real here</h2>
+        <p>
+          The transfers are real transactions on Arc testnet and Stellar testnet, through Circle's
+          own contracts. Each pays Xebra's fee, 0.01% plus 0.01 test USDC. The stranger's attempt
+          and the failed deposit are run against the live network and refused there before anything
+          is sent. The vault is a DeFindex vault with no strategy, so it earns nothing. The contract
+          has no owner and no pause. It is not audited and not on mainnet.
+        </p>
+        <p className="links">
+          <a href={SOURCE}>Contract source and proof</a>
+          <a href={stellarContract(STELLAR.arrival)}>Contract on Stellar testnet</a>
+        </p>
+      </section>
+    </Shell>
   );
 }

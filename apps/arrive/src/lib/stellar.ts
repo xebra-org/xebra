@@ -12,6 +12,9 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
+import { encodeBridgeRequest } from "@xebra/sdk/build";
+import type { Payment, Price } from "../payments.js";
+import { CHAINS } from "../payments.js";
 import { type Attested, forwardFee } from "./circle.js";
 import { ARC, STELLAR } from "./config.js";
 import { until } from "./wait.js";
@@ -142,6 +145,16 @@ export async function buyUsdc(signer: Keypair, amount: bigint): Promise<string> 
   return post(tx, signer);
 }
 
+/** A 20-byte EVM address as the 32 bytes CCTP carries. */
+function evmBytes32(evm: string): Uint8Array {
+  const out = new Uint8Array(32);
+  out.set(
+    Uint8Array.from(evm.slice(2).match(/../g) ?? [], (b) => Number.parseInt(b, 16)),
+    12,
+  );
+  return out;
+}
+
 /** Moves the test USDC to Arc through Circle, which delivers it there and pays Arc's gas. */
 export async function sendToArc(
   signer: Keypair,
@@ -160,16 +173,11 @@ export async function sendToArc(
   const maxFee = (await forwardFee(STELLAR.domain, ARC.domain)) * 20n;
   const hook = new Uint8Array(32);
   hook.set(new TextEncoder().encode("cctp-forward"));
-  const to = new Uint8Array(32);
-  to.set(
-    Uint8Array.from(recipient.slice(2).match(/../g) ?? [], (b) => Number.parseInt(b, 16)),
-    12,
-  );
   const { hash } = await call(signer, STELLAR.tokenMessenger, "deposit_for_burn_with_hook", [
     address(who),
     i128(amount),
     xdr.ScVal.scvU32(ARC.domain),
-    bytes(to),
+    bytes(evmBytes32(recipient)),
     address(STELLAR.usdc),
     bytes(new Uint8Array(32)),
     i128(maxFee),
@@ -289,4 +297,55 @@ export async function findArrival(
     if (stopped >= found.latestLedger - 1) return undefined;
     page = { pagination: { cursor: found.cursor } };
   }
+}
+
+/** The most Circle may take to deliver one payment, with 7 decimals: its high quote. */
+const deliveryCeiling = async (domain: number) => (await forwardFee(STELLAR.domain, domain)) * 10n;
+
+/** What one payment costs and what arrives, from the wrapper contract itself. */
+export async function pricePayment(p: Payment): Promise<Price> {
+  const { domain } = CHAINS[p.chain];
+  const maxFee = await deliveryCeiling(domain);
+  const quote = await read<{ fee: bigint; net_burned: bigint }>(STELLAR.batchWrapper, "quote", [
+    i128(p.amount * 10n),
+    xdr.ScVal.scvBool(false),
+    xdr.ScVal.scvU32(domain),
+    i128(maxFee),
+  ]);
+  return { maxFee, fee: quote.fee, burned: quote.net_burned / 10n };
+}
+
+export interface PricedPayment extends Payment {
+  price: Price;
+}
+
+/**
+ * Pays everybody in one Stellar transaction, or nobody. `user.require_auth` covers the whole batch,
+ * so one signature is all it takes.
+ */
+export async function payBatch(signer: Keypair, payments: PricedPayment[]): Promise<string> {
+  const user = signer.publicKey();
+  const { sequence } = await server.getLatestLedger();
+  const deadline = BigInt(Math.floor(Date.now() / 1000) + 1200);
+  const requests = payments.map((p) =>
+    encodeBridgeRequest({
+      user,
+      amount: p.amount * 10n,
+      destinationDomain: CHAINS[p.chain].domain,
+      mintRecipient: evmBytes32(p.address),
+      maxFee: p.price.maxFee,
+      minFinalityThreshold: 2000,
+      recipientNeedsAccount: false,
+      recipientOwner: new Uint8Array(32),
+      approvalExpirationLedger: sequence + 60,
+      // The fee shown is the most that can be taken: a higher one cancels the batch.
+      maxWrapperFee: p.price.fee,
+      deadline,
+    }),
+  );
+  const { hash } = await call(signer, STELLAR.batchRouter, "batch", [
+    address(user),
+    xdr.ScVal.scvVec(requests),
+  ]);
+  return hash;
 }

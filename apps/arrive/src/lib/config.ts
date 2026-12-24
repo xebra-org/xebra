@@ -4,7 +4,7 @@
  */
 import deployments from "../../../../deployments/testnet.json";
 
-const { stellarArrival } = deployments;
+const { stellarArrival, stellarBatchRouter } = deployments;
 
 export const STELLAR = {
   passphrase: "Test SDF Network ; September 2015",
@@ -19,6 +19,8 @@ export const STELLAR = {
   vault: stellarArrival.vault,
   messageTransmitter: stellarArrival.messageTransmitter,
   tokenMessenger: stellarArrival.tokenMessengerMinter,
+  batchRouter: stellarBatchRouter.contractId,
+  batchWrapper: stellarBatchRouter.wrapper,
   /** Any account that exists: reads are simulated in its name and nothing is signed. */
   reader: stellarArrival.feeRecipient,
 } as const;

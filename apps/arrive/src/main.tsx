@@ -1,13 +1,22 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./app.js";
 import "./app.css";
 
 const root = document.getElementById("root");
+async function page() {
+  if (/^\/batch\/?$/.test(location.pathname)) {
+    document.title = "Pay many people at once: Xebra testnet demo";
+    return (await import("./batch-app.js")).BatchApp;
+  }
+  return (await import("./app.js")).App;
+}
+
 if (root) {
-  createRoot(root).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
+  page().then((Page) =>
+    createRoot(root).render(
+      <StrictMode>
+        <Page />
+      </StrictMode>,
+    ),
   );
 }

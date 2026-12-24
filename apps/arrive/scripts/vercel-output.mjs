@@ -26,6 +26,7 @@ put("config.json", {
       headers: { "cache-control": "public, max-age=31536000, immutable" },
       continue: true,
     },
+    { src: "/batch/?", dest: "/index.html" },
     { handle: "filesystem" },
   ],
 });

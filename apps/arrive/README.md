@@ -20,6 +20,19 @@ Open <http://localhost:3300>.
    The vault refuses, so the arrival is cancelled and the transfer stays unused.
 4. **Take it as plain USDC.** Only you can sign that.
 
+## Pay many people at once
+
+<http://localhost:3300/batch> pays up to five people on five chains (Arc, Base, Avalanche, Optimism,
+Polygon) with one Stellar signature, through
+[`contracts/stellar-batch-router`](../../contracts/stellar-batch-router). Edit the list or paste one
+(`chain, address, amount` on each line), then pay. Each payment is followed until Circle delivers it.
+
+**Spoil one payment first** sets the last payment's fee limit to zero. The live contract refuses the
+whole batch when it is simulated, so nobody is paid and nothing is sent.
+
+Deliveries usually land in under a minute. Five is Stellar's limit for one transaction, not ours. The router is not audited and not on
+mainnet.
+
 ## The API
 
 Any app can ask for a deposit; the person signs in the wallet they already have. It runs with the page,
@@ -69,7 +82,8 @@ Then ask: *put 5 USDC from Arc into a Stellar vault for G...*
 |---|---|
 | `src/demo.ts` | The steps, with retry from the one that failed. No React, no network code. |
 | `src/lib/net.ts` | What each step asks of the two networks (`arc.ts`, `stellar.ts`, `circle.ts`). |
-| `src/app.tsx` | The page. |
+| `src/app.tsx` | The deposit page. |
+| `src/batch-app.tsx`, `src/batch.ts`, `src/payments.ts` | The batch page, its steps, and how a list is read. |
 | `src/api/deposits.ts` | Pricing, building, following and finishing a deposit. `http.ts` and `mcp.ts` are thin layers over it. |
 | `scripts/live.ts` | The same flow without a browser, checking every promise the page makes. |
 | [`packages/sdk/src/arrival`](../../packages/sdk/src/arrival) | Builds the burn. |
@@ -77,6 +91,7 @@ Then ask: *put 5 USDC from Arc into a Stellar vault for G...*
 ```sh
 pnpm --filter @xebra/arrive test    # the steps, with the networks faked
 pnpm --filter @xebra/arrive live       # the page's flow on the real testnets, about 80 seconds
+pnpm --filter @xebra/arrive live:batch # the batch page's flow, about a minute
 pnpm --filter @xebra/arrive live:api   # the API, with the dev server running
 ```
 

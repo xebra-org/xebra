@@ -1,4 +1,4 @@
-import { IRIS } from "./config.js";
+import { IRIS, STELLAR } from "./config.js";
 import { until } from "./wait.js";
 
 export interface Attested {
@@ -36,4 +36,50 @@ export async function forwardFee(from: number, to: number): Promise<bigint> {
   const standard = quotes.find((q) => q.finalityThreshold === 2000);
   if (!standard) throw new Error("Circle did not give a price for test USDC. Try again.");
   return BigInt(standard.forwardFee.high);
+}
+
+/** One transfer out of a Stellar transaction, as Circle reports it. */
+export interface Delivery {
+  domain: number;
+  /** 0x address, lower case. */
+  recipient: string;
+  /** USDC burned, 6 decimals. */
+  burned: bigint;
+  state: "waiting" | "delivered" | "failed";
+  tx?: string;
+}
+
+export async function deliveries(tx: string): Promise<Delivery[]> {
+  const res = await fetch(`${IRIS}/v2/messages/${STELLAR.domain}?transactionHash=${tx}`);
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error("Circle did not answer. Try again.");
+  const { messages = [] } = await res.json();
+  return messages.flatMap(
+    (m: {
+      forwardState?: string;
+      forwardTxHash?: string;
+      decodedMessage?: {
+        destinationDomain: string;
+        decodedMessageBody?: { mintRecipient: string; amount: string };
+      };
+    }) => {
+      const body = m.decodedMessage?.decodedMessageBody;
+      if (!m.decodedMessage || !body) return [];
+      const state = m.forwardState?.toUpperCase();
+      return {
+        domain: Number(m.decodedMessage.destinationDomain),
+        recipient: body.mintRecipient.toLowerCase(),
+        burned: BigInt(body.amount),
+        // CONFIRMED: the mint is in a block there. COMPLETE only follows once that block is final,
+        // which on Base and Optimism takes minutes.
+        state:
+          state === "COMPLETE" || state === "CONFIRMED"
+            ? "delivered"
+            : state === "FAILED"
+              ? "failed"
+              : "waiting",
+        ...(m.forwardTxHash ? { tx: m.forwardTxHash } : {}),
+      };
+    },
+  );
 }
