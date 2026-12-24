@@ -47,7 +47,7 @@ export function organizationLd() {
   };
 }
 
-export function websiteLd() {
+export function websiteLd(locale = "en") {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -57,7 +57,7 @@ export function websiteLd() {
     url: SITE_URL,
     description: SITE_DESCRIPTION,
     publisher: { "@id": ORG_ID },
-    inLanguage: "en",
+    inLanguage: locale,
   };
 }
 
@@ -111,10 +111,11 @@ export function articleLd(
   };
 }
 
-export function faqLd(faq: Faq[]) {
+export function faqLd(faq: Faq[], locale = "en") {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    inLanguage: locale,
     mainEntity: faq.map((f) => ({
       "@type": "Question",
       name: f.q,

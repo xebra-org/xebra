@@ -60,7 +60,7 @@ vi.mock("../lib/seo/live", () => ({
   getDocs: vi.fn(async () => MOCK_DOCS),
 }));
 
-import sitemap from "./sitemap";
+import sitemap, { buildSitemap } from "./sitemap";
 
 describe("sitemap", () => {
   it("includes every indexed document and screen, excludes unindexed routes, receipts, and /admin", async () => {
@@ -79,5 +79,26 @@ describe("sitemap", () => {
     // No receipt pages and no /admin
     expect(urls.some((u) => /\/transfers\/.+/.test(u))).toBe(false);
     expect(urls.some((u) => u.includes("/admin"))).toBe(false);
+  });
+
+  it("emits hreflang alternates with x-default only for pages with published translations", () => {
+    const entries = buildSitemap(MOCK_DOCS, ["es"]);
+    const fees = entries.find((e) => e.url === "https://xebra.exchange/fees");
+    expect(fees?.alternates?.languages).toEqual({
+      en: "https://xebra.exchange/fees",
+      es: "https://xebra.exchange/es/fees",
+      "x-default": "https://xebra.exchange/fees",
+    });
+
+    const route = entries.find((e) => e.url === "https://xebra.exchange/bridge/stellar-to-solana");
+    expect(route?.alternates?.languages).toEqual({
+      en: "https://xebra.exchange/bridge/stellar-to-solana",
+      es: "https://xebra.exchange/es/bridge/stellar-to-solana",
+      "x-default": "https://xebra.exchange/bridge/stellar-to-solana",
+    });
+
+    // Home page is not in LOCALIZED_PAGES, so it gets no untranslated alternates.
+    const home = entries.find((e) => e.url === "https://xebra.exchange/");
+    expect(home?.alternates).toBeUndefined();
   });
 });
