@@ -523,7 +523,7 @@ export const fr = {
   "recover.waiting": "En attente du réseau…",
   "recover.submit": "Signer et envoyer",
   "recover.note":
-    "Le script de récupération a déjà signé pour les frais et le loyer. Votre portefeuille ajoute seulement la signature de l’adresse bloquée. En cas d’échec, aucun fonds ne bouge ; le loyer est remboursé à la fermeture du compte temporaire à la dernière étape.",
+    "Le script de récupération a déjà signé pour les frais et le loyer. Votre portefeuille ajoute seulement la signature de l’adresse bloquée. En cas d’échec, aucun fonds ne bouge\u00A0; le loyer est remboursé à la fermeture du compte temporaire à la dernière étape.",
   "claim.title": "Réclamez vous-même un transfert",
   "claim.intro":
     "L’attestation de Circle pour une destruction est publique\u00A0: toute personne qui la détient peut terminer la création, vous compris, y compris pour des transferts qui ne sont pas les vôtres. Utilisez-la quand la livraison automatique de Circle a échoué.",
