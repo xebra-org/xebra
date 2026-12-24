@@ -33,6 +33,8 @@ import { Notice } from "../../components/ui/notice";
 import { useWallets } from "../../components/wallet/wallet-provider";
 import { takeCarriedAddress } from "../../lib/address-family";
 import { reportError } from "../../lib/format-error";
+import { t } from "../../lib/i18n";
+import { rich } from "../../lib/i18n/rich";
 import { unitsToInput } from "../../lib/max-amount";
 import { noteArrived, noteSent } from "../../lib/my-transfers";
 import {
@@ -137,12 +139,14 @@ export function SuiClient({
   solana?: boolean;
 }) {
   const others = [...evmDestinations, ...(solana ? (["solana"] as const) : [])];
+  const either = (first: string, second: string) =>
+    t("suiForm.either", undefined, { first, second });
   const where =
     others.length === 0
       ? "Stellar"
       : others.length <= 2
-        ? `Stellar or ${others.map((id) => CHAIN_NAMES[id]).join(" or ")}`
-        : "Stellar or the chain you choose";
+        ? either("Stellar", others.map((id) => CHAIN_NAMES[id]).reduce(either))
+        : t("suiForm.orChosen");
   return (
     <main
       id="content"
@@ -150,17 +154,17 @@ export function SuiClient({
     >
       <header className="px-1">
         <h1 className="text-2xl font-semibold tracking-tight text-bone [text-wrap:balance]">
-          {others.length === 0 ? "Send USDC from Sui to Stellar" : "Send USDC from Sui"}
+          {others.length === 0 ? t("suiForm.titleStellar") : t("suiForm.title")}
         </h1>
         <p className="mt-3 text-[0.8125rem] leading-relaxed text-bone/50">
-          Burn native USDC on Sui with Circle&rsquo;s CCTP and it is minted on {where} to the
-          address you choose. No wrapped tokens, and Xebra never holds your funds.
+          {t("suiForm.lede", undefined, { where })}
         </p>
       </header>
 
-      <Notice tone="info" title="Pilot on mainnet" className="[main:has(.xs-screen)_&]:hidden">
-        Real USDC{maxUsdc !== null ? `, up to ${maxUsdc} per transfer` : ""}. Check the recipient
-        address twice: the mint goes only to the address you enter, and a burn cannot be undone.
+      <Notice tone="info" title={t("suiForm.pilot")} className="[main:has(.xs-screen)_&]:hidden">
+        {maxUsdc !== null
+          ? t("suiForm.pilotBodyCapped", undefined, { max: maxUsdc })
+          : t("suiForm.pilotBody")}
       </Notice>
 
       <SuiTransfer
@@ -308,7 +312,7 @@ export function SuiTransfer({
       });
       const body = (await res.json()) as { transaction?: string; error?: string };
       if (!res.ok || !body.transaction) {
-        setError({ text: body.error ?? "Could not prepare the transfer.", declined: false });
+        setError({ text: body.error ?? t("form.prepareFailed"), declined: false });
         return;
       }
       await before;
@@ -424,7 +428,7 @@ export function SuiTransfer({
           if (result.status === "refused" || result.status === "failed") {
             setDelivery({
               kind: "stuck",
-              message: result.reason ?? "The mint could not be completed.",
+              message: result.reason ?? t("evmPanel.mintFailed"),
             });
             return;
           }
@@ -506,12 +510,14 @@ export function SuiTransfer({
 
   const burnLabel =
     step === "preparing"
-      ? "Preparing"
+      ? t("form.preparing")
       : step === "signing"
-        ? "Confirm in your wallet"
+        ? t("form.confirmInWallet")
         : step === "checking"
-          ? "Checking Sui"
-          : `Pay ${units !== null ? formatUsdc6(units) : amount.trim()} USDC`;
+          ? t("suiForm.checkingSui")
+          : t("form.pay", undefined, {
+              amount: units !== null ? formatUsdc6(units) : amount.trim(),
+            });
 
   // Standalone, nothing else on the page shows the Sui wallet, so it is named here once connected.
   const walletSection = embedded ? null : (
@@ -578,35 +584,38 @@ export function SuiTransfer({
         units !== null && xebraFee !== null
           ? [
               {
-                label: "You pay",
+                label: t("form.youPay"),
                 value: (
                   <>
                     <CoinLogo /> {formatUsdc6(units)} USDC
                   </>
                 ),
               },
-              { label: "Xebra fee", value: `− ${formatUsdc6(xebraFee)} USDC` },
-              { label: "Delivery fee", value: "None into Stellar" },
+              {
+                label: t("form.xebraFee"),
+                value: t("form.minusUsdc", undefined, { amount: formatUsdc6(xebraFee) }),
+              },
+              { label: t("form.deliveryFee"), value: t("form.noneIntoStellar") },
             ]
           : []
       }
       receive={{ amount: gets }}
       after={[
-        { label: "Network fee", value: "A little SUI, in your wallet", wrap: true },
         {
-          label: "On Stellar",
-          value: relayerEnabled
-            ? "Xebra finishes it for them"
-            : "You finish it from a Stellar wallet, for a few hundredths of an XLM",
+          label: t("form.networkFee"),
+          value: t("form.networkFeeValue", undefined, { coin: "SUI" }),
+          wrap: true,
+        },
+        {
+          label: t("form.onChain", undefined, { chain: "Stellar" }),
+          value: relayerEnabled ? t("form.xebraFinishes") : t("form.youFinish"),
           wrap: true,
         },
       ]}
       result={{
         tone: "info",
-        title: "Ready to send",
-        text: relayerEnabled
-          ? "It is checked, then Xebra finishes it on Stellar."
-          : "It is checked, then you finish it on Stellar.",
+        title: t("form.ready"),
+        text: relayerEnabled ? t("form.checkedXebra") : t("form.checkedYou"),
       }}
       payLabel={burnLabel}
       onPay={send}
@@ -622,7 +631,7 @@ export function SuiTransfer({
 
       <AmountField
         id="sui-amount"
-        hint={maxUsdc !== null ? `Up to ${maxUsdc} USDC per transfer.` : undefined}
+        hint={maxUsdc !== null ? t("form.upTo", undefined, { max: maxUsdc }) : undefined}
         value={amount}
         onChange={(v) => {
           setAmount(v);
@@ -633,13 +642,15 @@ export function SuiTransfer({
             ? undefined
             : overBalance && balance !== null
               ? balance === 0n
-                ? "You have no USDC on Sui."
-                : `You have ${formatUsdc6(balance)} USDC. Send that or less.`
+                ? t("evmPanel.noUsdc", undefined, { chain: "Sui" })
+                : t("evmPanel.overBalance", undefined, { amount: formatUsdc6(balance) })
               : amountOk
                 ? undefined
                 : /^\d{1,12}(\.\d{1,6})?$/.test(amount.trim())
-                  ? `Send more than Xebra's ${formatUsdc6(XEBRA_FLAT_FEE.deliver)} USDC fee.`
-                  : "Enter an amount of USDC, up to 6 decimals."
+                  ? t("suiForm.moreThanFee", undefined, {
+                      fee: formatUsdc6(XEBRA_FLAT_FEE.deliver),
+                    })
+                  : t("form.amountFormat")
         }
         balance={
           balance !== null
@@ -650,7 +661,7 @@ export function SuiTransfer({
 
       <AddressField
         id="sui-recipient"
-        label="Their Stellar address"
+        label={t("form.theirAddress", undefined, { chain: "Stellar" })}
         value={recipient}
         onChange={(v) => {
           setRecipient(v);
@@ -681,7 +692,7 @@ export function SuiTransfer({
         disabled={Boolean(wallet && account) && !canSend}
         onClick={wallet && account ? () => setReviewing(true) : () => openWallets(["sui"])}
       >
-        {wallet && account ? "Continue" : "Connect wallet to continue"}
+        {wallet && account ? t("form.continue") : t("form.connectToContinue")}
       </SendCta>
     </>
   );
@@ -703,7 +714,7 @@ export function SuiTransfer({
     return (
       <>
         <h2 id="bridge-heading" className="sr-only">
-          Bridge USDC from Sui to {CHAIN_NAMES[to]}
+          {t("form.heading", undefined, { from: "Sui", to: CHAIN_NAMES[to] })}
         </h2>
         <SendBody>{body ?? progress ?? form}</SendBody>
       </>
@@ -715,7 +726,7 @@ export function SuiTransfer({
     // for this card (app/send-ui.css).
     <GlassCard id="bridge" labelledBy="sui-form-title" spotlight={false}>
       <h2 id="sui-form-title" className="sr-only">
-        Transfer details
+        {t("suiForm.details")}
       </h2>
       <SendBody>{body ?? progress ?? form}</SendBody>
     </GlassCard>
@@ -725,14 +736,13 @@ export function SuiTransfer({
 function ProblemNotice({ problem }: { problem: Problem }) {
   if (problem.declined) {
     return (
-      <Notice tone="info" title="Wallet request cancelled">
-        The wallet reported: {problem.text} If you did not cancel it yourself, the wallet window may
-        have been blocked or closed. Allow pop-ups for this site, then try again.
+      <Notice tone="info" title={t("suiForm.cancelled")}>
+        {t("suiForm.reported", undefined, { text: problem.text })}
       </Notice>
     );
   }
   return (
-    <Notice tone="alarm" title="Could not send">
+    <Notice tone="alarm" title={t("evmPanel.couldNotSend")}>
       {problem.text}
     </Notice>
   );
@@ -755,10 +765,13 @@ function WalletSection({
   return (
     <div className="field flex items-center justify-between gap-3">
       <p className="hint !mt-0">
-        Sui wallet: {walletName} <span className="font-mono">{short(address)}</span>
+        {rich("suiForm.wallet", {
+          wallet: walletName,
+          address: <span className="font-mono">{short(address)}</span>,
+        })}
       </p>
       <button type="button" className="sm" onClick={onDisconnect}>
-        Disconnect
+        {t("walletModal.disconnect")}
       </button>
     </div>
   );
@@ -826,7 +839,7 @@ export function Progress({
       rel="noreferrer"
       className="underline underline-offset-2"
     >
-      {sourceName} transaction {short(digest)}
+      {t("form.chainTransaction", undefined, { chain: sourceName, hash: short(digest) })}
     </a>
   );
 
@@ -837,12 +850,12 @@ export function Progress({
         to="stellar"
         address={recipient ?? address ?? ""}
         got={{ amount: figures?.got ?? "—" }}
-        paid={figures?.paid ? `${figures.paid} USDC` : "—"}
-        fees={figures?.fees ? `${figures.fees} USDC` : "—"}
+        paid={figures?.paid ? t("send.usdcAmount", undefined, { amount: figures.paid }) : "—"}
+        fees={figures?.fees ? t("send.usdcAmount", undefined, { amount: figures.fees }) : "—"}
         date={today()}
         onAgain={onReset}
         share={{
-          text: `USDC sent from ${sourceName} to Stellar with Xebra.`,
+          text: t("form.shareText", undefined, { from: sourceName, to: "Stellar" }),
           url: burnUrl ?? `https://suivision.xyz/txblock/${digest}`,
         }}
         details={[
@@ -855,7 +868,10 @@ export function Progress({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Stellar transaction {short(delivery.hash)}
+                  {t("form.chainTransaction", undefined, {
+                    chain: "Stellar",
+                    hash: short(delivery.hash),
+                  })}
                 </a>,
               ]
             : []),
@@ -866,56 +882,55 @@ export function Progress({
 
   const nowLine =
     delivery.kind === "stuck"
-      ? "The last step on Stellar did not go through"
+      ? t("suiForm.stepFailed")
       : canClaim
-        ? "Ready for you to claim on Stellar"
+        ? t("suiForm.readyClaim")
         : delivery.kind === "completing"
-          ? "Xebra is finishing it on Stellar"
+          ? t("evmPanel.finishing", undefined, { chain: "Stellar" })
           : attested
-            ? `${CHECK_DONE}. Finishing it on Stellar`
+            ? t("suiForm.doneFinishing", undefined, { done: CHECK_DONE })
             : CHECK_PENDING;
 
   return (
     <MovingScreen
-      lede={
-        relayerEnabled
-          ? "It is checked, then Xebra finishes it on Stellar. Nothing for you to do."
-          : "It is checked, then you finish it from any Stellar wallet."
-      }
-      steps={["You approve", `Leaves ${sourceName}`, CHECK_STEP, "They get it"]}
+      lede={relayerEnabled ? t("form.checkedXebraRest") : t("suiForm.ledeSelf")}
+      steps={[
+        t("receipt.step.approve"),
+        t("receipt.step.leaves", undefined, { chain: sourceName }),
+        CHECK_STEP,
+        t("receipt.step.receive"),
+      ]}
       done={attested ? 3 : 2}
       nowLine={nowLine}
-      stuck="Your USDC is not lost. Circle's check is public, so the last step can still be done from any Stellar wallet, here on this page."
+      stuck={t("suiForm.stuck")}
     >
       {notices}
 
       {delivery.kind === "stuck" && (
-        <Notice tone="alarm" title="The mint did not complete" className="mt-3">
-          {delivery.message} Your USDC is not lost. Circle&rsquo;s attestation is public, so the
-          mint can still be completed, and the same transfer can be tried again.
+        <Notice tone="alarm" title={t("suiForm.mintTitle")} className="mt-3">
+          {t("suiForm.mintBody", undefined, { reason: delivery.message })}
           <div className="mt-3">
             <Button variant="secondary" size="sm" onClick={onRetry}>
-              Try again
+              {t("receipt.retry")}
             </Button>
           </div>
         </Notice>
       )}
 
       {canClaim && (
-        <Notice tone="info" title="Claim it on Stellar" className="mt-3">
-          Circle has attested the burn, so the USDC is ready to mint
-          {recipient ? ` to ${short(recipient)}` : ""}. Finish it from your own Stellar wallet: you
-          sign once and pay the network fee, a few hundredths of an XLM. Any Stellar wallet will do,
-          it does not have to be the recipient&rsquo;s.
+        <Notice tone="info" title={t("suiForm.claimTitle")} className="mt-3">
+          {recipient
+            ? t("suiForm.claimBodyTo", undefined, { address: short(recipient) })
+            : t("suiForm.claimBody")}
           {claimError && <p className="mt-3 text-bone/70">{claimError}</p>}
           <div className="mt-3">
             {stellarAddress ? (
               <Button variant="primary" size="sm" disabled={claiming} onClick={onClaim}>
-                {claiming ? "Confirm in your wallet" : "Claim on Stellar"}
+                {claiming ? t("form.confirmInWallet") : t("suiForm.claim")}
               </Button>
             ) : (
               <Button variant="secondary" size="sm" onClick={onConnectStellar}>
-                Connect a Stellar wallet
+                {t("suiForm.connectStellar")}
               </Button>
             )}
           </div>
@@ -923,21 +938,17 @@ export function Progress({
       )}
 
       <p className="hint">
-        {burnLink}
-        {recipient ? (
-          <>
-            {" "}
-            to <span className="font-mono">{short(recipient)}</span>
-          </>
-        ) : null}
+        {recipient
+          ? rich("suiForm.burnTo", {
+              transaction: burnLink,
+              address: <span className="font-mono">{short(recipient)}</span>,
+            })
+          : burnLink}
       </p>
-      <p className="hint">
-        Safe to close this tab. Come back to this page on the same browser and it picks up where it
-        left off.
-      </p>
+      <p className="hint">{t("suiForm.safeHere")}</p>
       <div className="mt-3">
         <Button variant="quiet" size="sm" onClick={onReset}>
-          Start over
+          {t("stellarForm.startOver")}
         </Button>
       </div>
     </MovingScreen>

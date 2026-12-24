@@ -882,4 +882,145 @@ export const fr = {
     "Une adresse Sui (0x et 64 caractères) ou un nom .sui. Pas une adresse EVM\u00A0: un transfert CCTP est irréversible.",
   "evmPanel.pointsTo": "{name} renvoie à {address}",
   "evmPanel.cannotPrice": "Calcul du prix impossible",
+  "form.preparing": "Préparation",
+  "form.confirmInWallet": "Confirmez dans votre portefeuille",
+  "form.sendTo": "Envoyer vers",
+  "form.upTo": "Jusqu’à {max} USDC par transfert.",
+  "form.limit": "La limite est de {max} USDC par transfert.",
+  "form.amountFormat": "Saisissez un montant en USDC, avec 6\u00A0décimales au maximum.",
+  "form.badAddress": "Cette adresse n’est pas correcte.",
+  "form.theirSolanaWallet": "Son portefeuille Solana",
+  "form.noneIntoStellar": "Aucuns vers Stellar",
+  "form.xebraFinishes": "Xebra le termine pour le destinataire",
+  "form.youFinish":
+    "Vous le terminez depuis un portefeuille Stellar, pour quelques centièmes de XLM",
+  "form.circleDelivers": "Circle le livre. Le destinataire n’a pas besoin de {coin}",
+  "form.arrivesIn": "Arrive en",
+  "form.fewMinutes": "Quelques minutes",
+  "form.etaMinutes": "Cela prend généralement quelques minutes.",
+  "form.checkedXebra": "Il est vérifié, puis Xebra le termine sur Stellar.",
+  "form.checkedYou": "Il est vérifié, puis vous le terminez sur Stellar.",
+  "form.checkedXebraRest":
+    "Il est vérifié, puis Xebra le termine sur Stellar. Vous n’avez rien à faire.",
+  "form.cannotDeliver":
+    "Circle ne peut pas livrer de {from} vers {to} pour le moment. Rien n’a été brûlé. Réessayez dans un instant.",
+  "form.cannotDeliverBecause":
+    "Circle ne peut pas livrer de {from} vers {to} pour le moment\u00A0: {reason}. Rien n’a été brûlé. Réessayez dans un instant.",
+  "form.statusDown": "Le service de suivi est injoignable pour le moment",
+  "form.safeOnChain":
+    "Votre transfert est en sécurité sur la chaîne\u00A0; cette page continue d’essayer.",
+  "form.prepareFailed": "Impossible de préparer le transfert.",
+  "form.nothingWasSent": "Rien n’a été envoyé.",
+  "form.fastTransferFee": "Frais de transfert rapide",
+  "form.couldNotDeliverIt": "Circle n’a pas pu le livrer sur {chain}",
+  "form.couldntDeliverTitle": "Circle n’a pas pu le livrer",
+  "form.readyToClaim": "Prêt à réclamer sur {chain}",
+  "form.ledeEta": "Circle l’achemine vers {chain}. {eta} Vous n’avez rien à faire.",
+  "form.openClaim": "Ouvrir la page de réclamation",
+  "form.useMyAddress": "Utiliser ma propre adresse {chain} ({address})",
+  "solanaForm.networkFee": "environ 0.0035 SOL, dans votre portefeuille",
+  "solanaForm.minStellar": "Envoyez au moins {amount} USDC vers Stellar.",
+  "solanaForm.notAddress": "Ce n’est pas une adresse {chain}.",
+  "solanaForm.waiting": "En attente de Solana",
+  "solanaForm.aMinute": "Une à deux minutes",
+  "solanaForm.eta": "Cela prend généralement une à deux minutes.",
+  "solanaForm.refused": "Le message de Circle a été refusé\u00A0: {reason}.",
+  "aptosForm.walletGone": "Votre portefeuille Aptos n’est plus disponible. Reconnectez-le.",
+  "aptosForm.wrongNetwork":
+    "{wallet} n’est pas sur le réseau principal d’Aptos. Passez au réseau principal, puis renvoyez.",
+  "aptosForm.maybeSent":
+    "Ce transfert a peut-être été envoyé. Vérifiez votre portefeuille avant de réessayer.",
+  "aptosForm.didNotGo": "Le transfert n’est pas parti. Rien n’a été envoyé.",
+  "aptosForm.prepareFailedSafe":
+    "Impossible de préparer le transfert. Rien n’a été envoyé. Réessayez.",
+  "aptosForm.walletAsks": "Votre portefeuille demande",
+  "aptosForm.twice": "Deux fois\u00A0: le burn, puis les frais de Xebra",
+  "aptosForm.stellarRelayed":
+    "Xebra le termine à partir de 1.02 USDC\u00A0; en dessous, vous le terminez depuis un portefeuille Stellar",
+  "aptosForm.checked": "Il est vérifié, puis terminé sur Stellar.",
+  "aptosForm.cannotComplete": "Ce burn ne peut pas être terminé sur Stellar ({reason}).",
+  "hlForm.unreachable":
+    "Xebra est injoignable pour le moment. Rien n’a été envoyé. Réessayez dans un instant.",
+  "hlForm.noSignature": "Le portefeuille n’a renvoyé aucune signature.",
+  "hlForm.noPrice": "Xebra est injoignable pour le moment, il n’y a donc pas encore de prix.",
+  "hlForm.limit": "La limite est pour l’instant de {max} USDC par retrait.",
+  "hlForm.canWithdraw": "Votre compte Hyperliquid peut retirer {amount} USDC pour le moment.",
+  "hlForm.notStarted": "Le retrait n’a pas commencé",
+  "hlForm.unrecognised":
+    "Xebra a renvoyé une réponse que cette page ne reconnaît pas. Rien n’a été envoyé.",
+  "hlForm.refused": "Hyperliquid a refusé le retrait",
+  "hlForm.lost": "Nous avons perdu la trace du retrait",
+  "hlForm.lostBody": "Il est peut-être arrivé chez Hyperliquid.",
+  "hlForm.lostStep1": "Vérifiez votre solde Hyperliquid et son historique avant de renvoyer.",
+  "hlForm.lostStep2": "Si les USDC sont partis, ils sont en route via Circle.",
+  "hlForm.prepareFailed": "Xebra n’a pas pu préparer le retrait. Rien n’a été envoyé. Réessayez.",
+  "hlForm.closedTitle": "Les retraits depuis Hyperliquid ne sont pas encore ouverts",
+  "hlForm.closedReason": "Cette route est désactivée pour le moment.",
+  "hlForm.closedBody":
+    "{reason} Vos USDC restent sur Hyperliquid tant que vous ne les déplacez pas.",
+  "hlForm.sign1": "Signez le retrait (1 sur 2)",
+  "hlForm.sign2": "Signez les frais de Xebra (2 sur 2)",
+  "hlForm.sending": "Envoi à Hyperliquid",
+  "hlForm.activation": "Frais du premier retrait",
+  "hlForm.noNetworkFee": "Aucuns\u00A0: deux signatures sans gas",
+  "hlForm.activationNote": "Prélevés par Hyperliquid, une fois par compte",
+  "hlForm.cannotPrice": "Impossible de calculer le prix de ce retrait",
+  "hlForm.connectFoot":
+    "Connectez le portefeuille avec lequel vous tradez sur Hyperliquid, pas un portefeuille API ou agent. Rien n’est encore payé.",
+  "hlForm.heading": "Retirer des USDC de Hyperliquid vers {to}",
+  "hlForm.youSign": "Vous signez",
+  "hlForm.handing": "Hyperliquid le transmet à Circle",
+  "hlForm.stuck":
+    "Vos USDC ne sont pas perdus. Si Circle ne peut pas les livrer, cette page renvoie à la page de réclamation, où n’importe qui peut terminer le transfert.",
+  "hlForm.unheardTitle": "Hyperliquid n’a pas répondu",
+  "hlForm.unheardBody":
+    "Le retrait est peut-être passé, ou non. Cette page le surveille\u00A0; vérifiez votre solde Hyperliquid avant de renvoyer.",
+  "hlForm.safe": "Votre retrait est en sécurité\u00A0; cette page continue d’essayer.",
+  "hlForm.notSaved":
+    "Ce navigateur n’a pas pu enregistrer votre retrait. Conservez ceci pour le retrouver\u00A0: {id} {copy}",
+  "hlForm.idLabel": "identifiant du retrait",
+  "suiForm.titleStellar": "Envoyer des USDC de Sui vers Stellar",
+  "suiForm.title": "Envoyer des USDC depuis Sui",
+  "suiForm.lede":
+    "Brûlez des USDC natifs sur Sui avec le CCTP de Circle\u00A0: ils sont émis sur {where} à l’adresse de votre choix. Aucun jeton enveloppé, et Xebra ne détient jamais vos fonds.",
+  "suiForm.either": "{first} ou {second}",
+  "suiForm.orChosen": "Stellar ou la chaîne de votre choix",
+  "suiForm.pilot": "Pilote sur le réseau principal",
+  "suiForm.pilotBody":
+    "USDC réels. Vérifiez deux fois l’adresse du destinataire\u00A0: l’émission va uniquement à l’adresse saisie, et un burn est irréversible.",
+  "suiForm.pilotBodyCapped":
+    "USDC réels, jusqu’à {max} par transfert. Vérifiez deux fois l’adresse du destinataire\u00A0: l’émission va uniquement à l’adresse saisie, et un burn est irréversible.",
+  "suiForm.checkingSui": "Vérification sur Sui",
+  "suiForm.moreThanFee": "Envoyez plus que les frais Xebra de {fee} USDC.",
+  "suiForm.details": "Détails du transfert",
+  "suiForm.cancelled": "Demande du portefeuille annulée",
+  "suiForm.reported":
+    "Le portefeuille a indiqué\u00A0: {text} Si vous n’avez pas annulé vous-même, la fenêtre du portefeuille a peut-être été bloquée ou fermée. Autorisez les fenêtres pop-up pour ce site, puis réessayez.",
+  "suiForm.wallet": "Portefeuille Sui\u00A0: {wallet} {address}",
+  "suiForm.stepFailed": "La dernière étape sur Stellar n’a pas abouti",
+  "suiForm.readyClaim": "Prêt à être réclamé par vous sur Stellar",
+  "suiForm.doneFinishing": "{done}. Finalisation sur Stellar",
+  "suiForm.ledeSelf":
+    "Il est vérifié, puis vous le terminez depuis n’importe quel portefeuille Stellar.",
+  "suiForm.stuck":
+    "Vos USDC ne sont pas perdus. La vérification de Circle est publique\u00A0: la dernière étape peut encore être faite depuis n’importe quel portefeuille Stellar, ici sur cette page.",
+  "suiForm.mintTitle": "L’émission n’a pas abouti",
+  "suiForm.mintBody":
+    "{reason} Vos USDC ne sont pas perdus. L’attestation de Circle est publique\u00A0: l’émission peut encore être terminée et le même transfert peut être retenté.",
+  "suiForm.claimTitle": "Réclamez-le sur Stellar",
+  "suiForm.claimBody":
+    "Circle a attesté le burn\u00A0: les USDC sont prêts à être émis. Terminez depuis votre propre portefeuille Stellar\u00A0: vous signez une fois et payez les frais de réseau, quelques centièmes de XLM. N’importe quel portefeuille Stellar convient, pas forcément celui du destinataire.",
+  "suiForm.claimBodyTo":
+    "Circle a attesté le burn\u00A0: les USDC sont prêts à être émis vers {address}. Terminez depuis votre propre portefeuille Stellar\u00A0: vous signez une fois et payez les frais de réseau, quelques centièmes de XLM. N’importe quel portefeuille Stellar convient, pas forcément celui du destinataire.",
+  "suiForm.claim": "Réclamer sur Stellar",
+  "suiForm.connectStellar": "Connecter un portefeuille Stellar",
+  "suiForm.burnTo": "{transaction} vers {address}",
+  "suiForm.safeHere":
+    "Vous pouvez fermer cet onglet sans risque. Revenez sur cette page dans le même navigateur et tout reprend où vous en étiez.",
+  "suiForm.recoveredTitle": "Votre transfert est bien passé",
+  "suiForm.recoveredBody":
+    "Votre portefeuille a signalé une erreur, mais le burn est bien sur Sui. Ne le renvoyez pas\u00A0: il est en route ci-dessous.",
+  "suiForm.checkingCircle": "Vérification auprès de Circle",
+  "hlForm.badAddress": "Cette adresse ne convient pas à cette chaîne.",
+  "aptosForm.walletLoading": "Le portefeuille Stellar est encore en cours de chargement.",
 } as const satisfies MessageCatalog;
