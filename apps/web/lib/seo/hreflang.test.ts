@@ -48,8 +48,14 @@ const absolute = (languages: Record<string, string>) =>
 describe("hreflang for translated pages", () => {
   it("lists only the languages a page is built in", () => {
     expect(pageLocales("/fees")).toEqual(["en", "es", "pt-BR", "fr"]);
-    // Route pages have no French template.
-    expect(pageLocales("/bridge/stellar-to-solana", ROUTE)).toEqual(["en", "es", "pt-BR"]);
+    // Route pages have a Russian template too; the written pages have none.
+    expect(pageLocales("/bridge/stellar-to-solana", ROUTE)).toEqual([
+      "en",
+      "es",
+      "pt-BR",
+      "fr",
+      "ru",
+    ]);
     expect(pageLocales("/claim")).toEqual([]);
     expect(pageLocales("/bridge/monad-to-xdc", { from: "monad", to: "xdc" })).toEqual([]);
     expect(pageLocales("/fees", undefined, [])).toEqual([]);

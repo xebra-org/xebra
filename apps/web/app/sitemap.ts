@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { HUBS } from "../lib/seo/hub-list";
 import { localePath } from "../lib/seo/i18n";
 import { getDocs } from "../lib/seo/live";
 import { localizedParams, pageLocales, routeLocales } from "../lib/seo/localized";
@@ -52,7 +53,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     ...routeLocales().flatMap((locale) =>
       indexed.flatMap((d) =>
-        d.route ? [{ path: localePath(d.path, locale), english: d.path, route: d.route }] : [],
+        d.route || HUBS.some((hub) => hub.path === d.path)
+          ? [{ path: localePath(d.path, locale), english: d.path, route: d.route }]
+          : [],
       ),
     ),
   ].map(({ path, english, route }) => ({
