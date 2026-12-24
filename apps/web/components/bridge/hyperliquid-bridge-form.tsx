@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "../../lib/i18n";
 import { type TransferStep, hyperliquidExchangeBody } from "@xebra/sdk/build";
 import {
   EVM_CHAINS,
@@ -93,9 +94,7 @@ const units = (s: string) => (/^0+(\.0+)?$/.test(s) ? 0n : parseUsdcAmount(s));
 
 async function problemDetail(res: Response): Promise<string> {
   const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
-  return typeof body?.detail === "string"
-    ? body.detail
-    : "Xebra could not be reached just now. Nothing was sent. Try again shortly.";
+  return typeof body?.detail === "string" ? body.detail : t("form.xebraCouldNotBeReached");
 }
 
 /** Asks the wallet to sign one Hyperliquid message. */
@@ -109,7 +108,7 @@ async function signTyped(
     method: "eth_signTypedData_v4",
     params: [address, JSON.stringify(step.tx.typedData)],
   });
-  if (typeof sig !== "string") throw new Error("The wallet returned no signature.");
+  if (typeof sig !== "string") throw new Error(t("form.theWalletReturnedNoSignature"));
   return sig;
 }
 
@@ -171,10 +170,10 @@ export function HyperliquidBridgeForm({
       if (live) setBalances(b);
     };
     void load();
-    const t = setInterval(load, BALANCE_MS);
+    const timer = setInterval(load, BALANCE_MS);
     return () => {
       live = false;
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [address]);
 
@@ -186,7 +185,7 @@ export function HyperliquidBridgeForm({
     const c = evm ? checkAddressOn(evm, r) : checkSolanaAddress(r);
     return c.ok
       ? { ok: true as const, error: null }
-      : { ok: false as const, error: c.error ?? "That address is not one this chain takes." };
+      : { ok: false as const, error: c.error ?? t("form.thatAddressIsNotOne") };
   }, [recipient, evm]);
 
   // Xebra's price for this amount and account, asked again as the inputs settle.
@@ -199,7 +198,7 @@ export function HyperliquidBridgeForm({
   useEffect(() => {
     if (sent || amountUnits === null || !config.available) return;
     let live = true;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       const q = new URLSearchParams({ from: "hyperliquid", to, amount: amount.trim() });
       if (address) q.set("sender", address);
       try {
@@ -212,14 +211,14 @@ export function HyperliquidBridgeForm({
           setQuote({
             key: quoteKey,
             value: null,
-            error: "Xebra could not be reached just now, so there is no price yet.",
+            error: t("form.xebraCouldNotBeReached2"),
           });
         }
       }
     }, QUOTE_DEBOUNCE_MS);
     return () => {
       live = false;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [quoteKey, sent, amountUnits, to, amount, address, config.available]);
   const current = quote?.key === quoteKey ? quote : null;
@@ -229,9 +228,9 @@ export function HyperliquidBridgeForm({
   const capUnits = config.maxUsdc !== null ? parseUsdcAmount(config.maxUsdc) : null;
   const overCap = amountUnits !== null && capUnits !== null && amountUnits > capUnits;
   const amountError = overCap
-    ? `The limit is ${config.maxUsdc} USDC per withdrawal for now.`
+    ? t("form.theLimitIsUsdcPer2", undefined, { maxUsdc: config.maxUsdc ?? "" })
     : overBalance && total !== null
-      ? `Your Hyperliquid account can withdraw ${formatUsdc6(total)} USDC right now.`
+      ? t("form.yourHyperliquidAccountCanWithdraw", undefined, { total: formatUsdc6(total) })
       : null;
 
   const canSend =
@@ -271,7 +270,7 @@ export function HyperliquidBridgeForm({
       });
       if (!res.ok) {
         const detail = await problemDetail(res);
-        setError(messageError(detail, { title: "The withdrawal wasn't started" }));
+        setError(messageError(detail, { title: t("form.theWithdrawalWasnTStarted") }));
         return;
       }
       const built = (await res.json()) as { steps?: TransferStep[] };
@@ -284,12 +283,9 @@ export function HyperliquidBridgeForm({
         withdrawal.tx.typedData.domain.chainId !== chainId
       ) {
         setError(
-          messageError(
-            "Xebra sent back something this page does not recognise. Nothing was sent.",
-            {
-              title: "The withdrawal wasn't started",
-            },
-          ),
+          messageError(t("form.xebraSentBackSomethingThis"), {
+            title: t("form.theWithdrawalWasnTStarted"),
+          }),
         );
         return;
       }
@@ -322,7 +318,9 @@ export function HyperliquidBridgeForm({
       );
       if (!outcome.ok && outcome.refused) {
         posted = false;
-        setError(messageError(outcome.message, { title: "Hyperliquid refused the withdrawal" }));
+        setError(
+          messageError(outcome.message, { title: t("form.hyperliquidRefusedTheWithdrawal") }),
+        );
         return;
       }
       // The withdrawal is out (or may be). Xebra's fee follows; if it fails, the withdrawal stands.
@@ -356,17 +354,14 @@ export function HyperliquidBridgeForm({
         posted
           ? {
               tone: "alarm",
-              title: "We lost track of the withdrawal",
-              body: "It may have reached Hyperliquid.",
-              steps: [
-                "Check your Hyperliquid balance and its history before sending again.",
-                "If the USDC left, it is on its way through Circle.",
-              ],
+              title: t("form.weLostTrackOfThe"),
+              body: t("form.itMayHaveReachedHyperliquid"),
+              steps: [t("form.checkYourHyperliquidBalanceAnd"), t("form.ifTheUsdcLeftIt")],
               funds: "uncertain",
               detail: "",
             }
-          : messageError("Xebra could not prepare the withdrawal. Nothing was sent. Try again.", {
-              title: "The withdrawal wasn't started",
+          : messageError(t("form.xebraCouldNotPrepareThe"), {
+              title: t("form.theWithdrawalWasnTStarted"),
             }),
       );
     } finally {
@@ -420,9 +415,10 @@ export function HyperliquidBridgeForm({
     body = (
       <>
         {sourcePicker}
-        <Notice tone="info" title="Withdrawals from Hyperliquid are not open yet">
-          {config.reason ?? "This route is switched off for now."} Your USDC stays on Hyperliquid
-          until you move it.
+        <Notice tone="info" title={t("form.withdrawalsFromHyperliquidAreNot")}>
+          {t("form.hlOff", undefined, {
+            reason: config.reason ?? t("form.thisRouteIsSwitchedOff"),
+          })}
         </Notice>
       </>
     );
@@ -440,14 +436,14 @@ export function HyperliquidBridgeForm({
   } else {
     const label =
       step === "preparing"
-        ? "Preparing"
+        ? t("form.preparing")
         : step === "sign-withdrawal"
-          ? "Sign the withdrawal (1 of 2)"
+          ? t("form.signTheWithdrawal1Of")
           : step === "sign-fee"
-            ? "Sign Xebra's fee (2 of 2)"
+            ? t("form.signXebraSFee2")
             : step === "sending"
-              ? "Sending to Hyperliquid"
-              : `Pay ${q?.amount ?? amount.trim()} USDC`;
+              ? t("form.sendingToHyperliquid")
+              : t("form.payUsdc", undefined, { amount: q?.amount ?? amount.trim() });
     const errorNotice = error && <ErrorNotice error={error} className="mt-5" />;
     const activation = q?.fees.activation ? units(q.fees.activation) : 0n;
     body = reviewing ? (
@@ -459,44 +455,50 @@ export function HyperliquidBridgeForm({
           q
             ? [
                 {
-                  label: "You pay",
+                  label: t("form.youPay"),
                   value: (
                     <>
                       <CoinLogo /> {q.amount} USDC
                     </>
                   ),
                 },
-                { label: "Delivery fee", value: `− ${q.fees.delivery} USDC` },
+                { label: t("form.deliveryFee"), value: `− ${q.fees.delivery} USDC` },
                 ...(activation !== null && activation > 0n
-                  ? [{ label: "First withdrawal fee", value: `− ${q.fees.activation} USDC` }]
+                  ? [{ label: t("form.firstWithdrawalFee"), value: `− ${q.fees.activation} USDC` }]
                   : []),
-                { label: "Xebra fee", value: `− ${q.fees.xebra} USDC` },
+                { label: t("form.xebraFee"), value: `− ${q.fees.xebra} USDC` },
               ]
             : []
         }
         receive={{ amount: q?.recipientGets ?? null }}
         after={[
-          { label: "Network fee", value: "None: two gas-free signatures", wrap: true },
+          { label: t("form.networkFee"), value: t("form.noneTwoGasFreeSignatures"), wrap: true },
           ...(activation !== null && activation > 0n
             ? [
                 {
-                  label: "First withdrawal fee",
-                  value: "Hyperliquid's, once per account",
+                  label: t("form.firstWithdrawalFee"),
+                  value: t("form.hyperliquidSOncePerAccount"),
                   wrap: true,
                 },
               ]
             : []),
           {
-            label: `On ${nameOf(to)}`,
-            value: `Circle delivers it. They need no ${evm?.nativeCurrency.symbol ?? "SOL"}`,
+            label: t("form.on", undefined, { to: nameOf(to) }),
+            value: t("form.circleDeliversItTheyNeed", undefined, {
+              gas: evm?.nativeCurrency.symbol ?? "SOL",
+            }),
             wrap: true,
           },
         ]}
         result={
           current?.error
-            ? { tone: "no", title: "This withdrawal can't be priced", text: current.error }
+            ? { tone: "no", title: t("form.thisWithdrawalCanTBe"), text: current.error }
             : q
-              ? { tone: "info", title: "Ready to send", text: `Circle moves it to ${nameOf(to)}.` }
+              ? {
+                  tone: "info",
+                  title: t("form.readyToSend"),
+                  text: t("form.circleMovesItTo", undefined, { to: nameOf(to) }),
+                }
               : undefined
         }
         payLabel={label}
@@ -513,9 +515,9 @@ export function HyperliquidBridgeForm({
 
         {routeTo === undefined && (
           <div className="field">
-            <PickerLabel>Send to</PickerLabel>
+            <PickerLabel>{t("form.sendTo")}</PickerLabel>
             <ChainPicker<HyperliquidDestination>
-              legend="Destination chain"
+              legend={t("form.destinationChain")}
               name="hyperliquid-destination"
               options={config.destinations.map((id) => ({ id, name: nameOf(id) }))}
               value={to}
@@ -536,7 +538,7 @@ export function HyperliquidBridgeForm({
             amount.trim() === ""
               ? undefined
               : amountUnits === null
-                ? "Enter an amount of USDC, up to 6 decimals."
+                ? t("form.enterAnAmountOfUsdc")
                 : (amountError ?? undefined)
           }
           balance={total !== null ? { text: formatUsdc6(total) } : undefined}
@@ -544,13 +546,13 @@ export function HyperliquidBridgeForm({
 
         <AddressField
           id="hyperliquid-recipient"
-          label={`Their ${nameOf(to)} address`}
+          label={t("form.theirAddress", undefined, { to: nameOf(to) })}
           value={recipient}
           onChange={(v) => {
             setRecipient(v);
             setError(null);
           }}
-          placeholder={to === "solana" ? "Their Solana wallet" : "0x…"}
+          placeholder={to === "solana" ? t("form.theirSolanaWallet") : "0x…"}
           disabled={step !== "idle"}
           receiver={{
             to,
@@ -563,7 +565,7 @@ export function HyperliquidBridgeForm({
         >
           {address && to !== "solana" && recipient.trim() === "" && (
             <button type="button" className="memo-link" onClick={() => setRecipient(address)}>
-              Use my own address on {nameOf(to)} ({short(address)})
+              {t("form.useOwnAddress", undefined, { to: nameOf(to), address: short(address) })}
             </button>
           )}
         </AddressField>
@@ -575,7 +577,7 @@ export function HyperliquidBridgeForm({
         />
 
         {current?.error && (
-          <Notice tone="alarm" title="This withdrawal can't be priced" className="mb-5">
+          <Notice tone="alarm" title={t("form.thisWithdrawalCanTBe")} className="mb-5">
             {current.error}
           </Notice>
         )}
@@ -587,10 +589,10 @@ export function HyperliquidBridgeForm({
           {...(address
             ? {}
             : {
-                foot: "Connect the wallet you trade with on Hyperliquid, not an API or agent wallet. Nothing is paid yet.",
+                foot: t("form.connectTheWalletYouTrade"),
               })}
         >
-          {address ? "Continue" : "Connect wallet to continue"}
+          {address ? t("form.continue") : t("form.connectWalletToContinue")}
         </SendCta>
       </>
     );
@@ -599,7 +601,7 @@ export function HyperliquidBridgeForm({
   return (
     <>
       <h2 id="bridge-heading" className="sr-only">
-        Withdraw USDC from Hyperliquid to {nameOf(to)}
+        {t("form.withdrawHeading", undefined, { to: nameOf(to) })}
       </h2>
       <SendBody>{body}</SendBody>
     </>
@@ -668,13 +670,13 @@ function Tracking({
         from="hyperliquid"
         to={sent.to}
         address={address}
-        got={{ label: "They got about", amount: figures.got ?? "—" }}
+        got={{ label: t("form.theyGotAbout"), amount: figures.got ?? "—" }}
         paid={figures.paid ? `${figures.paid} USDC` : "—"}
         fees={figures.fees ? `${figures.fees} USDC` : "—"}
         date={today()}
         onAgain={onReset}
         share={{
-          text: `USDC sent from Hyperliquid to ${dest.name} with Xebra.`,
+          text: t("form.usdcSentFromHyperliquidTo", undefined, { to: dest.name }),
           ...(status?.deliveryTx ? { url: dest.explorerTxUrl(status.deliveryTx) } : {}),
         }}
         details={
@@ -697,8 +699,13 @@ function Tracking({
 
   return (
     <MovingScreen
-      lede={`Circle moves it to ${dest.name}. Nothing for you to do.`}
-      steps={["You sign", "Leaves Hyperliquid", CHECK_STEP, "They get it"]}
+      lede={t("form.circleMovesItToNothing", undefined, { to: dest.name })}
+      steps={[
+        t("form.youSign"),
+        t("form.leavesHyperliquid"),
+        CHECK_STEP,
+        t("receipt.step.receive"),
+      ]}
       done={
         status && (status.state === "delivering" || view?.problem)
           ? 3
@@ -708,54 +715,50 @@ function Tracking({
       }
       nowLine={
         view?.problem
-          ? `Circle could not deliver it to ${dest.name}`
+          ? t("form.circleCouldNotDeliverIt", undefined, { to: dest.name })
           : status?.state === "delivering"
-            ? `Circle is delivering to ${dest.name}`
+            ? t("form.circleIsDeliveringTo", undefined, { to: dest.name })
             : view && view.step > 1
               ? CHECK_PENDING
-              : "Hyperliquid is handing it to Circle"
+              : t("form.hyperliquidIsHandingItTo")
       }
       stuck="Your USDC is not lost. If Circle cannot deliver it, this page links to the claim page, where anyone can finish it."
     >
       {unheard && (
-        <Notice tone="info" title="We didn't hear back from Hyperliquid" className="mt-3">
-          The withdrawal may or may not have gone through. This page watches for it; check your
-          Hyperliquid balance before sending again.
+        <Notice tone="info" title={t("form.weDidnTHearBack")} className="mt-3">
+          {t("form.theWithdrawalMayOrMay")}
         </Notice>
       )}
       {pollError && (
-        <Notice tone="info" title="We can't reach the status service right now" className="mt-3">
-          Your withdrawal is safe; this page keeps trying.
+        <Notice tone="info" title={t("form.weCanTReachThe")} className="mt-3">
+          {t("form.yourWithdrawalIsSafeThis")}
         </Notice>
       )}
       {view?.problem && (
-        <Notice tone="alarm" title="Circle couldn't deliver it" className="mt-3">
+        <Notice tone="alarm" title={t("form.circleCouldnTDeliverIt")} className="mt-3">
           <p className="max-w-[60ch] text-pretty">{view.problem}</p>
           {view.claimUrl && (
             <a
               href={view.claimUrl}
               className="mt-3 inline-flex items-center gap-1 underline underline-offset-[3px]"
             >
-              Open the claim page
+              {t("form.openTheClaimPage")}
             </a>
           )}
         </Notice>
       )}
       {view?.note && <p className="hint">{view.note}</p>}
       {saved ? (
-        <p className="hint">
-          Safe to close this tab. Come back on the same browser and it picks up where it left off.
-        </p>
+        <p className="hint">{t("form.safeToCloseThisTab")}</p>
       ) : (
         <p className="hint">
-          This browser could not save your withdrawal. Keep this to find it again:{" "}
-          <span className="tabular font-mono">{short(sent.id)}</span>{" "}
-          <CopyButton value={sent.id} label="withdrawal id" />
+          {t("form.keepHashWithdrawal")} <span className="tabular font-mono">{short(sent.id)}</span>{" "}
+          <CopyButton value={sent.id} label={t("form.withdrawalId")} />
         </p>
       )}
       <div className="mt-3">
         <Button variant="quiet" size="sm" onClick={onReset}>
-          Start over
+          {t("form.startOver")}
         </Button>
       </div>
     </MovingScreen>
