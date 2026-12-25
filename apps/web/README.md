@@ -1,25 +1,31 @@
 # @xebra/web
 
-Next.js (App Router) app for the USDC routes over Circle's CCTP, deployed on Vercel. How a transfer
-works is in the root [README](../../README.md); deploying is in
-[`docs/deploying.md`](../../docs/deploying.md).
+The Next.js app behind [xebra.exchange](https://xebra.exchange), deployed on Vercel. The root
+[README](../../README.md) explains how a transfer works, and
+[`docs/deploying.md`](../../docs/deploying.md) how the app is deployed.
 
-- `/` — the bridge. Stellar → Solana, Arc, and each EVM chain the wrapper has committed and
-  `NEXT_PUBLIC_STELLAR_SENDS_TO` names, through wrapper v2, signed in Freighter
-  (`components/bridge/stellar-bridge-form.tsx`). When the build switches them on
-  (`NEXT_PUBLIC_ARC_SENDS_TO`, `NEXT_PUBLIC_ARC_RECEIVES_FROM`), Arc → EVM chains and Solana, and EVM
-  chains → Arc, through Circle's `TokenMessengerV2` directly, or through Xebra's EVM fee wrapper
-  where one is pinned and `NEXT_PUBLIC_ARC_USE_WRAPPER=1` (`components/bridge/evm-bridge-form.tsx`).
-- `/claim` — completes a transfer whose forward failed, from the owner's wallet.
-- `/admin` — console for the v2 wrapper ([`docs/admin-panel.md`](../../docs/admin-panel.md)).
-- `/recover` — countersigns the rescue of a v1 burn that named a wallet instead of a token account
-  (`scripts/recover-stranded-mint.mjs` builds the transactions).
+## Pages
 
-Server routes in `app/api/`: `circle-health` (pre-flight), `delivery` (Circle's forward state for a
-burn), `attestation`, `reattest`, `recipient` and `solana-rpc`. `convex/` holds the shared Iris rate
-counter ([`convex/README.md`](./convex/README.md)). Wallets connect through one modal
-(`components/wallet/`): Stellar Wallets Kit for Freighter, EIP-6963 for EVM wallets, the Wallet
-Standard for Solana. There is no wagmi.
+- `/`: the bridge. Each source has its own form in `components/bridge/`: Stellar, Solana, Aptos,
+  Hyperliquid and the EVM chains. Sui's is in `app/sui/`. `coin-send-panel.tsx` sends the coins that go
+  over LayerZero. Which routes are offered depends on the `NEXT_PUBLIC_*` switches in
+  `.env.production.example`, and on the chains the Stellar wrapper has committed.
+- `/claim`: finishes a transfer that was not delivered, from the user's own wallet.
+- `/transfers`: the public record of transfers, and a receipt for each.
+- `/admin`: the console for the Stellar wrapper ([`docs/admin-panel.md`](../../docs/admin-panel.md)).
+- `/recover`: signs the rescue of a v1 burn that named a wallet instead of a token account.
+  `scripts/recover-stranded-mint.mjs` builds the transactions.
+
+## Server routes
+
+- `app/v1/`: the public API, documented at [docs.xebra.exchange](https://docs.xebra.exchange/docs/api).
+- `app/mcp/`: the MCP server ([`docs/mcp.md`](../../docs/mcp.md)).
+- `app/api/`: what the pages need and a browser cannot do itself. That includes Circle's health check,
+  delivery status, attestations, and the relayers that finish transfers into Stellar and Sui.
+- `convex/`: the shared Iris rate counter, and API keys ([`convex/README.md`](./convex/README.md)).
+
+Wallets connect through one modal in `components/wallet/`: Stellar Wallets Kit for Freighter, EIP-6963
+for EVM wallets, and the Wallet Standard for Solana. The app does not use wagmi.
 
 ## Build
 
@@ -27,9 +33,9 @@ Standard for Solana. There is no wagmi.
 pnpm build
 ```
 
-Writes to `.next-build`, so a production build cannot wipe the directory a running `next dev` is
-serving from. Vercel runs `build:vercel` instead, which writes `.next`. Both run
-`scripts/check-build-network.mjs` first, which refuses anything but a coherent mainnet configuration.
+This writes to `.next-build`, so it cannot wipe the directory a running `next dev` serves from. Vercel runs
+`build:vercel`, which writes `.next`. Both run `scripts/check-build-network.mjs` first, which refuses
+anything but a coherent mainnet configuration.
 
 ## Run
 
@@ -46,5 +52,4 @@ cp ../../.env.production.example ../../.env.production   # once; public mainnet 
 pnpm dev
 ```
 
-This points at mainnet. Browsing is safe — quotes are read-only and nothing moves until a
-signature — but a signed transaction spends real USDC.
+This points at mainnet. Browsing and quotes are read-only, but a signed transaction moves real USDC.

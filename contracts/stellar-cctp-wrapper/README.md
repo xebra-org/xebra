@@ -2,11 +2,11 @@
 
 **Retired.** This is v1, deployed at `CCNWLGFMILJU476RZHDA2PSUH2WH3LIPERHS6BYPCRVDDYYNNUIKZMTJ`. Since
 2026-09-30 the web app uses v2 ([`../stellar-cctp-wrapper-v2`](../stellar-cctp-wrapper-v2/README.md)),
-which keeps everything below and adds Circle's forwarding hook. v1 is still deployed and not paused;
-`/admin` reads it only to show its rent running down.
+which keeps everything below and adds Circle's forwarding hook. v1 is still on chain, paused since
+2026-11-25. `/admin` reads it only to show how long its storage has left.
 
-Fee-taking front door to Circle's CCTP V2 on Stellar. Takes a basis-points-plus-floor fee in
-USDC and forwards the remainder to `TokenMessengerMinter::deposit_for_burn`.
+It takes Xebra's fee in USDC, a percentage with a minimum, and passes the rest to Circle's
+`TokenMessengerMinter::deposit_for_burn`.
 
 Source chain: Stellar (CCTP domain **27**). First destination: Solana (domain **5**).
 
@@ -22,7 +22,7 @@ from documentation:
 | USDC SAC | `CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75` |
 | `get_token_decimal_config` | `{canonical_decimals: 6, local_decimals: 7}` |
 | `get_max_burn_amount_per_message` | `100000000000000` (10M USDC) |
-| `get_min_fee(USDC)` | `0` — controller-settable, never hardcode |
+| `get_min_fee(USDC)` | `0`. Circle can change it, so never hardcode it |
 | `paused()` | `false` |
 
 `MAX_TRANSFER_CEILING` is Circle's own per-message cap, 10M USDC (it was 250k until 2026-09-09).
@@ -35,8 +35,8 @@ the fee is collected and the burn happens in the same transaction, or the whole 
 reverts and the user keeps every stroop.
 
 This is why `bridge` is one function and not a deposit/bridge pair, and why Circle's call is
-`deposit_for_burn` and never `try_deposit_for_burn` — a caught panic is the one change that
-would convert an atomic failure into permanently stuck funds.
+`deposit_for_burn` and never `try_deposit_for_burn`. Catching the panic would turn a failure that undoes
+everything into funds stuck for good.
 
 ## Why the user, not the wrapper, is `caller`
 
@@ -49,8 +49,8 @@ than the frame this contract directly invokes:
 
 Soroban's implicit invoker-contract authorization covers only the directly-invoked frame.
 Passing the wrapper's own address as `caller` would require `authorize_as_curr_contract`
-with an entry matching Circle's *internal* call byte-for-byte — an undocumented detail of a
-contract we do not control, which can change on any Circle redeploy.
+with an entry matching Circle's *internal* call byte for byte. That call is undocumented, and can change
+whenever Circle redeploys.
 
 Passing `req.user` instead means the user signs one authorization tree covering the fee
 transfer and the burn together. Consequences:

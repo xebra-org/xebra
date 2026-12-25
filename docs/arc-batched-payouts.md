@@ -89,7 +89,7 @@ These are gaps in the app, not in the contracts:
 4. **Deadlines.** Every `bridge()` carries its own, at most an hour out, and one expired leg reverts
    the whole batch.
 5. **Seven destinations are refused on mainnet** until the wrapper lists them
-   ([`go-live.md`](./go-live.md#turning-on-the-arc-wrapper)); one such leg reverts the whole batch.
+   ([`arc-wrapper.md`](./arc-wrapper.md#which-routes-use-it)); one such leg reverts the whole batch.
 6. **Screening.** Arc tells anyone running an off-chain blocklist to account for calls routed through
    these two contracts.
 

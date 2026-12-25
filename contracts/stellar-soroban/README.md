@@ -1,9 +1,11 @@
 # @xebra/stellar-soroban
 
-`XebraEscrow` (Soroban/Rust) — Stellar-as-source escrow for the Stellar→Solana corridor. Mirrors
-`contracts/arc-evm`'s state machine and economics; see the module doc comment at the top of
-`src/lib.rs` for exactly where and why the two diverge (signing, bonds, decimals, storage TTL,
-destination proof reference).
+`XebraEscrow` holds funds on Stellar for transfers from Stellar to Solana, in the self-hosted intent
+design. **It is not on mainnet, and nothing deployed uses it.**
+
+It follows the same states and economics as the escrow in `contracts/arc-evm`. The comment at the top of
+`src/lib.rs` lists where the two differ: signing, bonds, decimals, storage lifetime and the proof of
+delivery.
 
 ## Test
 
@@ -11,11 +13,9 @@ destination proof reference).
 cargo test
 ```
 
-14 tests, including both dispute outcomes, nonce replay, expired-intent and wrong-source-token
-rejection, double-claim rejection, and the bond-floor calculation. `open`'s signature check and
-`resolve`'s arbiter check are Soroban-host-enforced (`require_auth`/`require_auth_for_args`), not
-hand-rolled contract logic, so — unlike the Arc test suite — there's no "bad signature" or
-"wrong arbiter" contract-logic branch to unit test here; that verification lives in the host.
+The 14 tests cover both dispute outcomes, nonce replay, expired intents, the wrong source token, double
+claims and the minimum bond. There is no test for a bad signature or the wrong arbiter, because Soroban
+itself checks both (`require_auth` and `require_auth_for_args`).
 
 ## Build (wasm)
 
@@ -23,8 +23,8 @@ hand-rolled contract logic, so — unlike the Arc test suite — there's no "bad
 cargo build --release --target wasm32v1-none
 ```
 
-Requires Rust 1.84+ (`wasm32-unknown-unknown` is **not** supported by the Soroban environment on
-recent rustc — see the comment in `Cargo.toml`; use `wasm32v1-none`).
+You need Rust 1.84 or later. Use the `wasm32v1-none` target: with a recent `rustc`, Soroban does not support
+`wasm32-unknown-unknown` (see the comment in `Cargo.toml`).
 
 ## Deploy
 
