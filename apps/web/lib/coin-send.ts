@@ -1,5 +1,5 @@
 import type { Coin } from "@xebra/sdk";
-import { EVM_CHAINS } from "@xebra/sdk/core";
+import { EVM_CHAINS, OFT_COINS } from "@xebra/sdk/core";
 
 /** What `GET /v1/routes` says about one route, as far as coins go. */
 export interface CoinRoute {
@@ -27,7 +27,7 @@ export function coinsFor(routes: readonly CoinRoute[], from: string, to: string)
 
 /** A coin that goes over LayerZero rather than Circle's CCTP. */
 export const isOftCoin = (coin: string): coin is Exclude<Coin, "USDC"> =>
-  coin === "USDT0" || coin === "PYUSD" || coin === "USDe";
+  (OFT_COINS as readonly string[]).includes(coin);
 
 /** A wei amount, as the API writes it (decimal), in the hex a wallet's `value` takes. */
 export function weiToHex(value: string): `0x${string}` {
@@ -42,4 +42,27 @@ export function movingStep(state: string): 1 | 2 | 4 {
   if (state === "delivered") return 4;
   if (state === "delivering") return 2;
   return 1;
+}
+
+/**
+ * Sends Xebra's signed fee once the send before it is in a ledger. Stellar queues one transaction
+ * per account at a time, so a fee sent straight after the send is turned away. The server asked may
+ * also be a ledger behind, so a refusal is tried again: it is the same signed transaction each time,
+ * and the network takes it once at most.
+ */
+export async function submitFeeAfter(
+  landed: () => Promise<void>,
+  submit: () => Promise<unknown>,
+  { tries = 5, waitMs = 4_000 }: { tries?: number; waitMs?: number } = {},
+): Promise<void> {
+  await landed();
+  for (let left = tries - 1; ; left--) {
+    try {
+      await submit();
+      return;
+    } catch (err) {
+      if (left <= 0) throw err;
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
+  }
 }

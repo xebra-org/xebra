@@ -95,7 +95,9 @@
   padding: 0 16px;
   border: 1px solid var(--line);
 }
-.xs .well:focus-within {
+/* In the amount field only typing rings the box; the coin picker in it has a ring of its own. */
+.xs .well:not(.amt):focus-within,
+.xs .amt:has(input:focus) {
   border-color: var(--accent);
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -108,7 +110,7 @@
   flex: 1;
   min-width: 0;
   height: 56px;
-  /* Focus ring is drawn on the outer .well:focus-within container. */
+  /* Focus ring is drawn on the outer .well container. */
   outline: none;
   background: none;
   border: 0;
@@ -154,26 +156,31 @@
   background: var(--field);
   border: 1px solid var(--line);
 }
-/* Where a route carries more than one coin the pill is a native select: keyboard and screen reader
-   work as they do anywhere, and only its look is ours. */
-.xs .cpick select {
-  min-width: 0;
-  height: 100%;
-  padding: 0 4px 0 0;
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
+/* Where a route carries more than one coin the pill is a button that opens the coin list. */
+.xs button.cpick {
+  transition: background 0.3s cubic-bezier(0.32, 0.72, 0, 1), border-color 0.3s;
 }
-.xs .cpick select:disabled {
-  cursor: default;
+.xs button.cpick:hover:enabled,
+.xs button.cpick[aria-expanded="true"] {
+  background: var(--line);
 }
-.xs .cpick:has(select:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.xs button.cpick[aria-expanded="true"] {
+  border-color: var(--accent);
 }
-/* One coin on every live route, so the pill names it and is not a control. */
+.xs .cpick .chev {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.xs .cpick[aria-expanded="true"] .chev {
+  transform: rotate(180deg);
+}
+.xs .net-list .lg {
+  width: 28px;
+  height: 28px;
+}
+/* A route with one coin: the pill names it and is not a control. */
 .xs .cpick.still {
   border-color: transparent;
   background: none;
@@ -759,7 +766,19 @@
   color: var(--card);
 }
 .xs .stripe.now::before {
-  background: var(--accent);
+  background: var(--coin, var(--accent));
+}
+/* USDT0's green, a lighter one on the dark theme so the step's dark words stay readable on it. */
+.xs .road[data-coin="USDT0"] {
+  --coin: #00a67a;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .xs .road[data-coin="USDT0"] {
+    --coin: #00805e;
+  }
+}
+:root[data-theme="light"] .xs .road[data-coin="USDT0"] {
+  --coin: #00805e;
 }
 @media (min-width: 720px) {
   .xs .road {

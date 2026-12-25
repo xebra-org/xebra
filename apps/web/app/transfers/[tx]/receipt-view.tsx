@@ -15,6 +15,8 @@ type Props = {
     sourceTx: string;
     sourceTxUrl: string;
     deliveryTxUrl: string | null;
+    /** The coin sent. Absent: USDC. */
+    coin?: string;
   };
   figures: { sent: string | null; fees: string | null; date: string; arrival: string | null };
   /** The CCTP domain to ask Circle with, `"stellar"` for a Stellar burn, `null` when it cannot be asked. */
@@ -31,6 +33,7 @@ const POLL_MS = 20_000;
  * getting on, and asked again while it is moving, so the page never calls it arrived on a guess.
  */
 export function ReceiptView({ transfer: t, figures, domain, finish, shareUrl }: Props) {
+  const coin = t.coin ?? "USDC";
   const recorded = t.deliveryTxUrl !== null;
   const [stamp, setStamp] = useState<Stamp | "checking">(recorded ? "arrived" : "checking");
   // Bumped by Try again: asks Circle afresh.
@@ -98,7 +101,11 @@ export function ReceiptView({ transfer: t, figures, domain, finish, shareUrl }: 
           address=""
           got={
             figures.sent
-              ? { label: msg("receipt.sent"), amount: figures.sent.replace(/ USDC$/, "") }
+              ? {
+                  label: msg("receipt.sent"),
+                  amount: figures.sent.replace(` ${coin}`, ""),
+                  coin,
+                }
               : null
           }
           date={figures.date}
@@ -109,7 +116,7 @@ export function ReceiptView({ transfer: t, figures, domain, finish, shareUrl }: 
               {msg("receipt.sendUsdc")}
             </Link>
           }
-          share={{ text: msg("receipt.shareText"), url: shareUrl }}
+          share={{ text: msg("receipt.shareText").replace("USDC", coin), url: shareUrl }}
           details={details}
         />
       </div>
@@ -141,6 +148,7 @@ export function ReceiptView({ transfer: t, figures, domain, finish, shareUrl }: 
     <div className="xs">
       {back}
       <MovingScreen
+        coin={coin}
         title={title}
         lede={
           to

@@ -21,8 +21,8 @@ const code = (run: () => unknown) => {
 describe("routes", () => {
   it("offers only the coins a route takes", () => {
     expect(oftCoins("stellar", "arbitrum")).toEqual(["USDT0"]);
-    expect(oftCoins("stellar", "ethereum")).toEqual(["USDT0", "PYUSD", "USDe"]);
-    expect(oftCoins("ethereum", "stellar")).toEqual(["USDT0", "PYUSD", "USDe"]);
+    expect(oftCoins("stellar", "ethereum")).toEqual(["USDT0", "PYUSD", "USDe", "sUSDe"]);
+    expect(oftCoins("ethereum", "stellar")).toEqual(["USDT0", "PYUSD", "USDe", "sUSDe"]);
     expect(oftCoins("ethereum", "arbitrum")).toEqual([]);
     expect(code(() => oftRoute("PYUSD", "stellar", "arbitrum"))).toBe("no_route");
   });

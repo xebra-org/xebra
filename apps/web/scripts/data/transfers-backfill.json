@@ -456,6 +456,24 @@
       "xebraFee": 0.011842,
       "circleFee": 0.058768,
       "note": "Paid before the record began reading EVM chains; added by hand from both chains and Circle's record."
+    },
+    {
+      "id": "lz:stellar:bdb78a520cd66f11c691981db563c6c45baac8338a8cf69d92ce1768c888af75",
+      "coin": "USDT0",
+      "source": "stellar",
+      "to": "monad",
+      "domain": null,
+      "proof": "layerzero",
+      "sourceTx": "bdb78a520cd66f11c691981db563c6c45baac8338a8cf69d92ce1768c888af75",
+      "sourceTxUrl": "https://stellar.expert/explorer/public/tx/bdb78a520cd66f11c691981db563c6c45baac8338a8cf69d92ce1768c888af75",
+      "at": "2026-12-24T16:20:43.000Z",
+      "sender": "GD5QDL3ED7U4CBJ2UDLVKOECIEJ3HGU2TGOPCA225LKJ45JCZLYSU2OL",
+      "amount": 1.48985,
+      "xebraFee": 0,
+      "circleFee": null,
+      "note": "The first USDT0 sent from Stellar. Xebra's fee beside it was never taken, so no payment names it.",
+      "deliveryTx": "0xfe3a0a9627d3df0eba68d0a5ebb3a1daf1fbdd87cfd7e13d180af831ad903fa4",
+      "deliveryTxUrl": "https://monadscan.com/tx/0xfe3a0a9627d3df0eba68d0a5ebb3a1daf1fbdd87cfd7e13d180af831ad903fa4"
     }
   ]
 }

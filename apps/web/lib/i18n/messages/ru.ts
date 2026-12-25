@@ -188,6 +188,7 @@ export const ru = {
   "route.swapsWithTo": "Меняется местами с «Куда»",
   "route.swapsWithFrom": "Меняется местами с «Откуда»",
   "send.usdcAmount": "{amount} USDC",
+  "send.coin": "Монета для отправки",
   "saved.edit": "Изменить",
   "saved.receivers": "Сохранённые получатели",
   "saved.group": "Сохранённые получатели, на этом устройстве",

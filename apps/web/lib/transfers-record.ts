@@ -29,8 +29,10 @@ export interface RecordedTransfer {
   /** The mint on the destination chain, when the record has it. */
   deliveryTx?: string;
   deliveryTxUrl?: string;
+  /** Circle signed it over an hour ago and no mint was found: someone has to finish it. */
+  claimable?: true;
   at: string;
-  /** The coin sent: USDC, or an issuer-run coin sent over LayerZero (USDT0, PYUSD, USDe). */
+  /** The coin sent: USDC, or an issuer-run coin sent over LayerZero (USDT0, PYUSD, USDe, sUSDe). */
   coin: string;
   /** `coin` sent, when the chain says it (EVM fee payments do not). */
   amount: number | null;
@@ -144,6 +146,7 @@ export function parseRecord(raw: unknown): TransfersRecord | null {
       sourceTxUrl,
       // A mint link is shown only when it is a real https link.
       ...(deliveryTx && deliveryTxUrl?.startsWith("https://") ? { deliveryTx, deliveryTxUrl } : {}),
+      ...(t.claimable === true && !deliveryTx ? { claimable: true as const } : {}),
       at,
       coin,
       amount: num(t.amount),

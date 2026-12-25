@@ -1,7 +1,7 @@
 /**
  * Read-only readers of Xebra's transfers, straight from each chain's public endpoints. No keys.
  *
- * Four kinds of proof, depending on the route:
+ * Five kinds of proof, depending on the route:
  *   - Through a Xebra contract (Stellar, Arc): the contract's own `BridgeInitiated` event.
  *   - Without one (Solana, Sui, other EVM chains): the payment into Xebra's fee address. On Solana
  *     and Sui it is in the same transaction as Circle's burn, which this checks; on EVM chains it is
@@ -10,13 +10,23 @@
  *   - Listed: a transfer from before any of the above existed, checked against Circle's own record
  *     (`listedTransfer`), with its burn and its mint both linked.
  *
+ *   - Over LayerZero from Stellar: the coin payment into Xebra's fee account, joined to the send
+ *     numbered just before it (`stellarLayerZeroTransfers`).
+ *
  * Every reader takes a cursor and returns `{ found, cursor }` so a run only reads what is new.
  * Used by `transfers-record.mjs`, `transfers-backfill.mjs` and `near-intents-volume.mjs`.
  */
 import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { PublicKey, VersionedTransaction } from "@solana/web3.js";
-import { scValToNative, xdr } from "@stellar/stellar-sdk";
-import { EVM_CHAINS, XEBRA_TAG, feeRuleIn, findAttribution } from "@xebra/sdk/core";
+import { Asset, scValToNative, xdr } from "@stellar/stellar-sdk";
+import {
+  EVM_CHAINS,
+  LZ_EIDS,
+  OFT_DEPLOYMENTS,
+  XEBRA_TAG,
+  feeRuleIn,
+  findAttribution,
+} from "@xebra/sdk/core";
 import { decodeEventLog, parseAbiItem, toEventSelector } from "viem";
 
 // Node gives each address 250 ms before trying the next; on a slow link that fails hosts that work.
@@ -77,6 +87,8 @@ const TOKEN_PROGRAM = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA
 const ATA_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b1hiZbsiqAX8hTzUv78u8nG6m5HN");
 /** Circle's TokenMessengerMinterV2 on Solana: the program whose instruction is the burn. */
 const SOLANA_TOKEN_MESSENGER = "CCTPV2vPZJS2u2BBsUoscuikbYjnpFmbFsvVuJdgUMQe";
+/** Circle's MessageTransmitterV2 on Solana: it keeps one account per message already minted. */
+const SOLANA_MESSAGE_TRANSMITTER = new PublicKey("CCTPV2Sm4AdWt5296sk4P66VBZ7bEhcARwFaaS9YPbeC");
 const SOLANA_MEMO = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
 
 const SUI_USDC = "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC";
@@ -752,6 +764,171 @@ export async function suiFeeTransfers(feeAddress, afterCursor) {
     if (!page.pageInfo.hasNextPage) break;
   }
   return { found, cursor: after };
+}
+
+/** The burn behind a fee payment on Aptos: the payer's transaction just before it, if Circle has it. */
+async function aptosBurnBehind(row) {
+  const get = async (path) => (await request(`${APTOS_NODE}${path}`)).json();
+  const fee = await get(`/transactions/by_hash/${row.sourceTx}`);
+  const before = Number(fee.sequence_number) - 1;
+  if (!fee.sender || !(before >= 0)) return null;
+  const [burn] = await get(`/accounts/${fee.sender}/transactions?start=${before}&limit=1`);
+  if (!burn?.success) return null;
+  const message = await circleMessage("aptos", burn.hash);
+  const amount = message?.decodedMessage?.decodedMessageBody?.amount;
+  if (!amount || !isFeeFor(BigInt(Math.round(row.xebraFee * 1e6)), BigInt(amount))) return null;
+  return {
+    message,
+    row: {
+      ...row,
+      feeTx: row.sourceTx,
+      sourceTx: burn.hash,
+      sourceTxUrl: txUrl("aptos", burn.hash),
+      amount: usdc(BigInt(amount)),
+    },
+  };
+}
+
+/** Circle's record of a burn, or null when it has none. Throws when Circle cannot be asked. */
+async function circleMessage(chain, tx) {
+  const res = await request(`${IRIS}/v2/messages/${DOMAIN_OF[chain]}?transactionHash=${tx}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Circle ${res.status}`);
+  return (await res.json()).messages?.[0] ?? null;
+}
+
+/** The transaction that minted a message on Solana: the one that made its `used_nonce` account. */
+async function solanaMintOf(nonce) {
+  const [used] = PublicKey.findProgramAddressSync(
+    [Buffer.from("used_nonce"), Buffer.from(nonce.slice(2), "hex")],
+    SOLANA_MESSAGE_TRANSMITTER,
+  );
+  const signatures = await rpc(SOLANA_RPC, "getSignaturesForAddress", [used.toBase58()]);
+  return signatures.filter((s) => !s.err).at(-1)?.signature ?? null;
+}
+
+/** How long after a burn its delivery may still be on the way: before that it is not "unfinished". */
+const UNFINISHED_AFTER_MS = 3_600_000;
+
+/**
+ * A row with its delivery filled in, from Circle's record of the burn (or the chain's, where Circle
+ * does not name the mint; or LayerZero's, for its sends). `claimable` is set only when Circle has
+ * signed the burn, no mint is found an hour later, and so someone does have to finish it.
+ */
+export async function withDelivery(row, now = Date.now()) {
+  const { claimable: _, ...open } = row;
+  if (open.proof === "layerzero") {
+    const sent = await layerZeroMessage(open.sourceTx);
+    const tx = sent?.status?.name === "DELIVERED" ? sent.destination?.tx?.txHash : null;
+    return tx ? { ...open, deliveryTx: tx, deliveryTxUrl: txUrl(open.to, tx) } : open;
+  }
+  let found = { row: open, message: null };
+  if (open.source === "aptos" && open.proof === "fee-payment" && !open.feeTx) {
+    found = (await aptosBurnBehind(open)) ?? found;
+  } else {
+    found.message = await circleMessage(open.source, open.sourceTx);
+  }
+  const m = found.message;
+  if (!m) return found.row;
+  const domain = Number(m.decodedMessage?.destinationDomain ?? found.row.domain ?? Number.NaN);
+  const to = DOMAINS[domain];
+  if (!to) return found.row;
+  const out = { ...found.row, domain, to };
+  const tx =
+    m.destinationMintTxHash ||
+    m.forwardTxHash ||
+    (to === "solana" && m.eventNonce ? await solanaMintOf(m.eventNonce) : null);
+  if (tx) return { ...out, deliveryTx: tx, deliveryTxUrl: txUrl(to, tx) };
+  const late = now - Date.parse(out.at) > UNFINISHED_AFTER_MS;
+  return m.status === "complete" && late ? { ...out, claimable: true } : out;
+}
+
+// --- over LayerZero ----------------------------------------------------------------------------
+
+const LAYERZERO_SCAN = "https://scan.layerzero-api.com/v1";
+const CHAIN_OF_EID = Object.fromEntries(
+  Object.entries(LZ_EIDS).map(([chain, eid]) => [eid, chain]),
+);
+const STELLAR_PASSPHRASE = "Public Global Stellar Network ; September 2015";
+
+/** LayerZero's record of a send, or null when it has none. */
+async function layerZeroMessage(tx) {
+  const res = await request(`${LAYERZERO_SCAN}/messages/tx/${tx}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`LayerZero Scan ${res.status}`);
+  return (await res.json()).data?.[0] ?? null;
+}
+
+/** The row for a coin sent over LayerZero, from LayerZero's record of it. Null when it has none. */
+export async function layerZeroTransfer({ tx, coin, xebraFee = 0, feeTx, note }) {
+  const m = await layerZeroMessage(tx);
+  const source = CHAIN_OF_EID[m?.pathway?.srcEid];
+  const to = CHAIN_OF_EID[m?.pathway?.dstEid];
+  const sent = m?.transfers?.find((t) => t.symbol === coin);
+  if (!source || !to || !sent) return null;
+  return withDelivery({
+    id: `lz:${source}:${tx}`,
+    coin,
+    source,
+    to,
+    domain: null,
+    proof: "layerzero",
+    sourceTx: tx,
+    sourceTxUrl: txUrl(source, tx),
+    ...(feeTx ? { feeTx } : {}),
+    at: new Date(m.source.tx.blockTimestamp * 1000).toISOString(),
+    sender: m.source.tx.from,
+    amount: Math.round((Number(sent.amount) + xebraFee) * 1e6) / 1e6,
+    xebraFee,
+    circleFee: null,
+    ...(note ? { note } : {}),
+  });
+}
+
+/** The coin a Horizon payment moved, when it is one Xebra sends over LayerZero. */
+function layerZeroCoin(op) {
+  if (!op.asset_code || !op.asset_issuer) return null;
+  const token = new Asset(op.asset_code, op.asset_issuer).contractId(STELLAR_PASSPHRASE);
+  const coin = Object.entries(OFT_DEPLOYMENTS).find(([, on]) => on.stellar?.token === token);
+  return coin ? coin[0] : null;
+}
+
+/**
+ * Coins sent from Stellar over LayerZero: each payment of one into Xebra's fee account, joined to the
+ * send it paid for, which is the payer's transaction numbered just before it.
+ */
+export async function stellarLayerZeroTransfers(feeAccount, afterToken) {
+  const found = [];
+  let cursor = afterToken;
+  for await (const op of horizonOperations(feeAccount, afterToken)) {
+    const before = cursor;
+    cursor = op.paging_token;
+    if (op.type !== "payment" || op.to !== feeAccount || op.transaction_successful === false) {
+      continue;
+    }
+    const coin = layerZeroCoin(op);
+    if (!coin) continue;
+    const fee = await horizon(`/transactions/${op.transaction_hash}`);
+    const page = await horizon(
+      `/accounts/${op.from}/transactions?order=desc&limit=10&cursor=${fee.paging_token}`,
+    );
+    const send = page?._embedded?.records.find(
+      (t) =>
+        t.source_account === op.from &&
+        BigInt(t.source_account_sequence) === BigInt(fee.source_account_sequence) - 1n,
+    );
+    if (!send) continue;
+    const row = await layerZeroTransfer({
+      tx: send.hash,
+      coin,
+      xebraFee: Number(op.amount),
+      feeTx: op.transaction_hash,
+    });
+    if (row) found.push(row);
+    // LayerZero may list a new send late: stop here and read it again next time, for a day.
+    else if (Date.now() - Date.parse(op.created_at) < 86_400_000) return { found, cursor: before };
+  }
+  return { found, cursor };
 }
 
 export const APTOS_INDEXER =

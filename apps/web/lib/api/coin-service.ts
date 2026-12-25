@@ -12,6 +12,7 @@ import {
   type EvmChainId,
   FEE_TABLE,
   type FeeRule,
+  OFT_COINS,
   type OftChain,
   type OftCoin,
   OftError,
@@ -31,7 +32,7 @@ import { ApiError } from "./errors";
 import type { Pricing, Quote, TransferStatus } from "./service";
 
 /**
- * Sending USDT0, PYUSD and USDe, between Stellar and an EVM chain, over LayerZero.
+ * Sending the coins in the SDK's OFT registry, between Stellar and an EVM chain, over LayerZero.
  *
  * Kept apart from `service.ts` so the USDC paths are untouched. The wallet calls the issuer's own
  * contract; Xebra holds nothing. Xebra's fee is the same as for USDC (`FEE_TABLE`), taken out of
@@ -63,17 +64,16 @@ export interface CoinRoute {
 }
 
 const QUOTE_TTL_MS = 60_000;
-const ALL_COINS: CoinSymbol[] = ["USDT0", "PYUSD", "USDe"];
 
 export function isCoinSymbol(v: string): v is CoinSymbol {
-  return (ALL_COINS as string[]).includes(v);
+  return (OFT_COINS as readonly string[]).includes(v);
 }
 
 /** The chains the public API names that a coin reaches (the registry may hold more). */
 function apiChains(): Array<"stellar" | EvmChainId> {
   const out: Array<"stellar" | EvmChainId> = ["stellar"];
   const seen = new Set<string>();
-  for (const coin of ALL_COINS) {
+  for (const coin of OFT_COINS) {
     for (const chain of EVM_CHAIN_LIST) {
       if (!seen.has(chain) && oftCoins("stellar", chain as OftChain).includes(coin)) {
         seen.add(chain);
@@ -114,6 +114,27 @@ function problem(error: OftError, ctx: { coin: string; to: string }): ApiError {
     quote_failed: `${ctx.coin}'s contract could not be asked for a price just now. Try again shortly.`,
   };
   return new ApiError(code[error.code as OftErrorCode], detail[error.code as OftErrorCode]);
+}
+
+/**
+ * Asks the chain for what a quote or a build needs. Nothing here sends anything, so a server that
+ * drops one request is asked once more before the person is told to try again.
+ */
+async function reading<T>(ctx: { coin: string; to: string }, run: () => Promise<T>): Promise<T> {
+  for (let again = true; ; again = false) {
+    try {
+      return await run();
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      if (error instanceof OftError) throw problem(error, ctx);
+      console.error(`[xebra] ${ctx.coin} send: the network could not be read`, error);
+      if (again) continue;
+      throw new ApiError(
+        "upstream_unavailable",
+        "The network could not be read just now. Nothing was sent. Try again in a moment.",
+      );
+    }
+  }
 }
 
 export function createCoinService(deps: CoinDeps, now: () => number, table: readonly FeeRule[]) {
@@ -191,9 +212,8 @@ export function createCoinService(deps: CoinDeps, now: () => number, table: read
         { minimum },
       );
     }
-    let nativeUnits: bigint;
-    try {
-      nativeUnits = await sdk.nativeFee({
+    const nativeUnits = await reading({ coin, to }, () =>
+      sdk.nativeFee({
         coin,
         from: asOft(from),
         to: asOft(to),
@@ -207,11 +227,8 @@ export function createCoinService(deps: CoinDeps, now: () => number, table: read
                   : (deps.feeAddresses.stellar as string),
             }
           : { client: deps.evmClient(from as EvmChainId) }),
-      });
-    } catch (error) {
-      if (error instanceof OftError) throw problem(error, { coin, to });
-      throw error;
-    }
+      }),
+    );
     const native =
       from === "stellar"
         ? { decimals: 7, token: "XLM" }
@@ -274,13 +291,12 @@ export function createCoinService(deps: CoinDeps, now: () => number, table: read
     const feeAddress = feeTo(from) as string;
     const fee = { to: feeAddress, amount: inSource(priced.fees.xebra, source.decimals) };
     const amount = inSource(r.amount, source.decimals);
-    let built: OftSend;
-    try {
+    const built = await reading({ coin, to }, async (): Promise<OftSend> => {
       if (from === "stellar") {
         if (!StrKey.isValidEd25519PublicKey(r.sender)) {
           throw new ApiError("invalid_request", "sender: that is not a Stellar account (G...).");
         }
-        built = await sdk.stellar({
+        return sdk.stellar({
           coin,
           to: asOft(to),
           from: r.sender,
@@ -289,25 +305,21 @@ export function createCoinService(deps: CoinDeps, now: () => number, table: read
           stellar: deps.stellar,
           fee,
         });
-      } else {
-        if (!/^0x[0-9a-fA-F]{40}$/.test(r.sender)) {
-          throw new ApiError("invalid_request", "sender: that is not an EVM address (0x...).");
-        }
-        built = await sdk.evm({
-          coin,
-          from: asOft(from),
-          sender: r.sender as `0x${string}`,
-          recipient: r.recipient,
-          amount,
-          client: deps.evmClient(from as EvmChainId),
-          stellar: deps.stellar,
-          fee,
-        });
       }
-    } catch (error) {
-      if (error instanceof OftError) throw problem(error, { coin, to });
-      throw error;
-    }
+      if (!/^0x[0-9a-fA-F]{40}$/.test(r.sender)) {
+        throw new ApiError("invalid_request", "sender: that is not an EVM address (0x...).");
+      }
+      return sdk.evm({
+        coin,
+        from: asOft(from),
+        sender: r.sender as `0x${string}`,
+        recipient: r.recipient,
+        amount,
+        client: deps.evmClient(from as EvmChainId),
+        stellar: deps.stellar,
+        fee,
+      });
+    });
     const expiresAt = priced.expiresAt;
     const words: Record<string, (n: string) => string> = {
       approve: () => `Let ${coin}'s contract move the ${coin} you are sending.`,

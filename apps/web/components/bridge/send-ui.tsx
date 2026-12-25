@@ -35,6 +35,7 @@ import { memoOf } from "../../lib/stellar-memo";
 import { useFlash } from "../../lib/use-flash";
 import { Announce } from "../ui/announce";
 import { CHAIN_NAMES, type Chain, ChainGlyph } from "./chain-glyph";
+import { CoinLogo, CoinPicker, SendCoins } from "./coin-picker";
 import { CHECK_STEP } from "./progress-words";
 import {
   AutoTo,
@@ -120,16 +121,7 @@ export function SendBody({ children }: { children: ReactNode }) {
   );
 }
 
-/** A coin's own logo from `lib/coins.ts`, or its initial when there is no logo for it. */
-export function CoinLogo({ coin = "USDC" }: { coin?: string | undefined }) {
-  const logo = coinDisplay(coin)?.logoPath;
-  if (logo) return <img className="lg" src={logo} alt="" width={22} height={22} />;
-  return (
-    <span className="lg lg-initial" aria-hidden="true">
-      {coin.trim().charAt(0).toUpperCase()}
-    </span>
-  );
-}
+export { CoinLogo };
 
 export function ChainLogo({ chain }: { chain: string }) {
   return <ChainGlyph chain={chain as Chain} className="lg" />;
@@ -156,8 +148,6 @@ export function AmountField({
   onChange,
   onBlur,
   coin = "USDC",
-  coins,
-  onCoinChange,
   error,
   hint,
   balance,
@@ -170,10 +160,8 @@ export function AmountField({
   value: string;
   onChange: (v: string) => void;
   onBlur?: (() => void) | undefined;
+  /** The coin this form sends. The others the route carries come from `SendCoins`. */
   coin?: string | undefined;
-  /** Coins supported by the active route; unsupported coins are omitted (hidden, not greyed out). */
-  coins?: readonly string[] | undefined;
-  onCoinChange?: ((coin: string) => void) | undefined;
   /** Shown under the field, and marks it. */
   error?: ReactNode | undefined;
   /** A quiet line under the field (a limit, say) when there is no error. */
@@ -196,8 +184,8 @@ export function AmountField({
   const refusal = fromTyping && read !== null && !read.ok ? read.error : null;
   const problem = refusal ? t(refusal.key, lang, refusal.vars) : error;
   const errId = `${id}-err`;
-  const options = visibleCoins(coins, coin);
-  const canPick = Boolean(onCoinChange && options.length > 1);
+  const route = useContext(SendCoins);
+  const options = visibleCoins(route?.coins, coin);
   return (
     <div className="field">
       <div className="lab">
@@ -245,22 +233,13 @@ export function AmountField({
             onBlur?.();
           }}
         />
-        {canPick ? (
-          <label className="cpick">
-            <CoinLogo coin={coin} />
-            <select
-              aria-label="Coin you send"
-              value={coin}
-              disabled={disabled}
-              onChange={(e) => onCoinChange?.(e.target.value)}
-            >
-              {options.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </label>
+        {route && options.length > 1 ? (
+          <CoinPicker
+            coin={coin}
+            coins={options}
+            onPick={(c) => route.onPick(c, value)}
+            disabled={disabled}
+          />
         ) : (
           <span className="cpick still">
             <CoinLogo coin={coin} />
@@ -276,41 +255,6 @@ export function AmountField({
         hint && <p className="hint">{hint}</p>
       )}
     </div>
-  );
-}
-
-/**
- * The coin to send, above the form, for a route that carries more than USDC. A native select, so it
- * works with a keyboard and a screen reader; only the coins the API lists for the route are in it.
- */
-export function CoinChooser({
-  coin,
-  coins,
-  onChange,
-  disabled,
-}: {
-  coin: string;
-  coins: readonly string[];
-  onChange: (coin: string) => void;
-  disabled?: boolean;
-}) {
-  if (coins.length < 2) return null;
-  return (
-    <label className="cpick mb-4 inline-flex">
-      <CoinLogo coin={coin} />
-      <select
-        aria-label="Coin you send"
-        value={coin}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {coins.map((c) => (
-          <option key={c} value={c}>
-            {c}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 
@@ -1058,6 +1002,7 @@ export function MovingScreen({
   done,
   nowLine,
   stuck,
+  coin = "USDC",
   children,
 }: {
   title?: string | undefined;
@@ -1067,6 +1012,8 @@ export function MovingScreen({
   nowLine: ReactNode;
   /** What to do if it stalls: shown folded. */
   stuck?: ReactNode | undefined;
+  /** The coin on the way: its logo walks the stripes, in its colour. */
+  coin?: string | undefined;
   children?: ReactNode | undefined;
 }) {
   return (
@@ -1074,7 +1021,7 @@ export function MovingScreen({
       <h1 className="screen-title">{title}</h1>
       {lede && <p className="lede">{lede}</p>}
       <div className="xs-plate">
-        <div className="road">
+        <div className="road" data-coin={coin}>
           <ol className="stripes" aria-label={t("moving.progress")}>
             {steps.map((s, i) => (
               <li
@@ -1086,7 +1033,13 @@ export function MovingScreen({
                 <Tick />
                 <span>{s}</span>
                 {i === done && (
-                  <img className="walker" src="/tokens/usdc.svg" alt="" width={56} height={56} />
+                  <img
+                    className="walker"
+                    src={coinDisplay(coin)?.logoPath ?? "/tokens/usdc.svg"}
+                    alt=""
+                    width={56}
+                    height={56}
+                  />
                 )}
               </li>
             ))}

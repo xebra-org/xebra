@@ -6,7 +6,14 @@ const css = readFileSync(resolve(__dirname, "send-ui.css"), "utf8");
 
 describe("send-ui.css focus ring (#371)", () => {
   it("draws a 2 px accent focus ring on .well fields (amount, address, memo)", () => {
-    expect(css).toMatch(/\.xs \.well:focus-within\s*\{[^}]*outline:\s*2px solid var\(--accent\)/);
+    expect(css).toMatch(
+      /\.xs \.well:not\(\.amt\):focus-within,\s*\.xs \.amt:has\(input:focus\)\s*\{[^}]*outline:\s*2px solid var\(--accent\)/,
+    );
+  });
+
+  it("does not ring the amount field while only the coin picker in it has focus", () => {
+    expect(css).not.toMatch(/\.xs \.well:focus-within/);
+    expect(css).not.toMatch(/\.amt:focus-within/);
   });
 
   it("draws a 2 px accent focus ring on the saved receiver name field", () => {
@@ -16,7 +23,7 @@ describe("send-ui.css focus ring (#371)", () => {
   });
 
   it("keeps the 2 px red error border on invalid focused wells", () => {
-    const focusIdx = css.indexOf(".xs .well:focus-within");
+    const focusIdx = css.indexOf(".xs .amt:has(input:focus)");
     const badIdx = css.indexOf(".xs .well.bad:focus-within");
     expect(focusIdx).toBeGreaterThan(-1);
     expect(badIdx).toBeGreaterThan(focusIdx);

@@ -22,7 +22,7 @@ Arbitrum, OP Mainnet, Polygon, Avalanche, Monad and more) over Circle's CCTP. Ci
 one chain and mints it on the other, so there is no wrapped token and no pool. The app runs on
 **mainnet only**. Live routes: [xebra.exchange/routes](https://xebra.exchange/routes).
 
-USDT0, PYUSD and USDe also move between Stellar and some EVM chains, over LayerZero
+USDT0, PYUSD, USDe and sUSDe also move between Stellar and some EVM chains, over LayerZero
 ([guide](https://docs.xebra.exchange/docs/guides/send-other-stablecoins)).
 
 For developers and AI agents: [API](https://api.xebra.exchange/v1/openapi.json),
@@ -114,7 +114,7 @@ First mainnet runs: Stellar to NEAR on 2026-11-12, 36 seconds
 | | |
 |---|---|
 | Live routes | **713 routes** ([`/v1/routes`](https://api.xebra.exchange/v1/routes)). **706 carry USDC**, across **29 source chains** and **28 destination chains** |
-| Other stablecoins | **22 routes** between Stellar and 11 EVM chains, over LayerZero: USDT0 on all of them, PYUSD and USDe with Ethereum only. 15 of the 22 also carry USDC |
+| Other stablecoins | **22 routes** between Stellar and 11 EVM chains, over LayerZero: USDT0 on all of them, PYUSD, USDe and sUSDe with Ethereum only. 15 of the 22 also carry USDC |
 | Wrapper contract | **v2 live on Stellar mainnet** — `CCPVTWII2TW6VVSVA4JQ2KFHICGBG4QVAHPIGUPSIW3E4VNPUI4Y2WQR` ([`deployments/mainnet.json`](./deployments/mainnet.json), `cctpWrapperV2`). v1 (`CCNWLGFM…`) is retired |
 | Stellar corridors | **8 USDC destinations out of Stellar** (`arbitrum`, `arc`, `base`, `monad`, `optimism`, `polygon`, `solana`, `sui`) and **28 source chains into Stellar** (including `sui`, `solana`, `aptos`, `arc`, and 24 EVM chains). One early v1 burn is unrecoverable forever — see [`writeups/01-the-lost-dollar.md`](./writeups/01-the-lost-dollar.md) |
 | Delivery | Circle's Forwarding Service delivers to supported EVM chains and Solana. Because Circle does not forward into Stellar or Sui, Xebra runs relayers to finish transfers into Stellar and Sui; any unforwarded or failed delivery can also be finished at `/claim` |

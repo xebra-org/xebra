@@ -2,7 +2,7 @@ import { EVM_CHAINS, isEvmChainId } from "@xebra/sdk/core";
 import type { RecordedTransfer } from "../../lib/transfers-record";
 
 /**
- * The `/claim` link for a transfer whose delivery the record has not seen, in the form
+ * The `/claim` link for a transfer the record found unfinished (`claimable`), in the form
  * `app/claim/claim-client.tsx` reads (`tx`, and `src` for any chain but Stellar), or null when the
  * claim page could not open it. Pure, so it is tested without the page.
  *
@@ -31,11 +31,12 @@ function finishableDestination(to: string, source: string): boolean {
 }
 
 export function finishHref(
-  t: Pick<RecordedTransfer, "source" | "to" | "sourceTx" | "deliveryTx">,
+  t: Pick<RecordedTransfer, "source" | "to" | "sourceTx" | "deliveryTx" | "claimable">,
   /** Sources this deployment has switched off (`sui`, `solana`, `aptos`): the claim page refuses them. */
   sourcesOff: ReadonlySet<string> = new Set(),
 ): string | null {
-  if (t.deliveryTx) return null;
+  // Not having seen the delivery is not enough: most of those have arrived.
+  if (t.deliveryTx || !t.claimable) return null;
   if (sourcesOff.has(t.source)) return null;
   if (t.to !== null && !finishableDestination(t.to, t.source)) return null;
 

@@ -654,7 +654,8 @@
           "USDC",
           "USDT0",
           "PYUSD",
-          "USDe"
+          "USDe",
+          "sUSDe"
         ],
         "description": "The coin to send. USDC is the default and moves over Circle's CCTP; the others are issuer-run coins that move over LayerZero, between Stellar and an EVM chain.",
         "example": "USDC"
@@ -694,7 +695,7 @@
             "$ref": "#/components/schemas/Product"
           },
           "coin": {
-            "description": "Default USDC. USDT0, PYUSD and USDe go between Stellar and an EVM chain over LayerZero: the steps are an approval where the coin needs one, the send, then Xebra's fee in the same coin.",
+            "description": "Default USDC. The others go between Stellar and an EVM chain over LayerZero: the steps are an approval where the coin needs one, the send, then Xebra's fee in the same coin.",
             "$ref": "#/components/schemas/Coin"
           },
           "signatureChainId": {

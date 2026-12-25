@@ -182,7 +182,7 @@ export interface XebraCallOptions {
 /** What `getTransfer` and `waitForDelivery` take: the call options, and the coin sent. */
 export interface TransferCallOptions extends XebraCallOptions {
   /**
-   * The coin the transfer sent, for one that went over LayerZero (USDT0, PYUSD or USDe): its hash
+   * The coin the transfer sent, for one that went over LayerZero (any but USDC): its hash
    * is looked up on LayerZero Scan, not as a Circle burn. Leave it out for USDC.
    * @defaultValue "USDC"
    */
