@@ -7,6 +7,7 @@ import {
   scanUrl,
   submitFeeAfter,
   weiToHex,
+  withCoinRoutes,
 } from "./coin-send";
 
 const routes = [
@@ -23,6 +24,34 @@ describe("coinsFor", () => {
   it("offers only USDC where the API lists no other coin, or no route", () => {
     expect(coinsFor(routes, "stellar", "base")).toEqual(["USDC"]);
     expect(coinsFor(routes, "stellar", "nowhere")).toEqual(["USDC"]);
+  });
+  it("leaves USDC out where it cannot go and another coin can", () => {
+    const out = [{ from: "stellar", to: "ethereum", coins: ["USDT0", "sUSDe"] }];
+    expect(coinsFor(out, "stellar", "ethereum", false)).toEqual(["USDT0", "sUSDe"]);
+    // Nothing else listed: the USDC form explains the route itself.
+    expect(coinsFor([], "stellar", "ethereum", false)).toEqual(["USDC"]);
+  });
+});
+
+describe("withCoinRoutes", () => {
+  const map = { stellar: ["base", "monad"], ink: ["stellar"] };
+  it("adds the chains only a LayerZero coin reaches, after the USDC ones", () => {
+    expect(
+      withCoinRoutes(map, [
+        { from: "stellar", to: "monad", coins: ["USDC", "USDT0"] },
+        { from: "stellar", to: "ethereum", coins: ["USDT0", "PYUSD"] },
+        { from: "stellar", to: "ink", coins: ["USDT0"] },
+      ]),
+    ).toEqual({ stellar: ["base", "monad", "ethereum", "ink"], ink: ["stellar"] });
+  });
+  it("adds nothing for USDC alone, for a pair LayerZero does not run on, or for an unknown source", () => {
+    expect(
+      withCoinRoutes(map, [
+        { from: "stellar", to: "ethereum", coins: ["USDC"] },
+        { from: "stellar", to: "solana", coins: ["USDT0"] },
+        { from: "sei", to: "stellar", coins: ["USDT0"] },
+      ]),
+    ).toEqual(map);
   });
 });
 

@@ -1,5 +1,6 @@
 import type { Coin } from "@xebra/sdk";
 import { EVM_CHAINS, OFT_COINS } from "@xebra/sdk/core";
+import type { RouteMap } from "./route-map";
 
 /** What `GET /v1/routes` says about one route, as far as coins go. */
 export interface CoinRoute {
@@ -17,12 +18,31 @@ export function isCoinPair(from: string, to: string): boolean {
 /**
  * The coins a route can carry, USDC first, then the others in the order the API lists them. Asked
  * of the API rather than assumed: a coin is on a route only while Xebra has it switched on there.
+ * `usdc` is false where USDC cannot go, such as Stellar to Ethereum: then it is not offered.
  */
-export function coinsFor(routes: readonly CoinRoute[], from: string, to: string): string[] {
+export function coinsFor(
+  routes: readonly CoinRoute[],
+  from: string,
+  to: string,
+  usdc = true,
+): string[] {
   if (!isCoinPair(from, to)) return ["USDC"];
   const route = routes.find((r) => r.from === from && r.to === to);
   const listed = route?.coins ?? [];
+  const others = listed.filter(isOftCoin);
+  if (!usdc && others.length > 0) return others;
   return [...new Set(["USDC", ...listed])];
+}
+
+/** The USDC routes, plus the chains a source reaches only with a LayerZero coin. */
+export function withCoinRoutes(map: RouteMap, routes: readonly CoinRoute[]): RouteMap {
+  const out: Record<string, readonly string[]> = { ...map };
+  for (const { from, to, coins } of routes) {
+    const reach = out[from];
+    if (!reach || reach.includes(to) || !isCoinPair(from, to) || !coins?.some(isOftCoin)) continue;
+    out[from] = [...reach, to];
+  }
+  return out;
 }
 
 /** A coin that goes over LayerZero rather than Circle's CCTP. */
