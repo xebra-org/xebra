@@ -3,6 +3,7 @@ import arcLogo from "../../web/public/chains/arc.webp";
 import stellarLogo from "../../web/public/chains/stellar.webp";
 import usdcLogo from "../../web/public/tokens/usdc.svg";
 import { exact, short, shown } from "./amount.js";
+import circleLogo from "./circle.svg";
 import { ACTS, type Act, Demo, type State, type StepId, funding } from "./demo.js";
 import { ARC, STELLAR, stellarContract } from "./lib/config.js";
 import type { Balances, Keys } from "./lib/net.js";
@@ -72,7 +73,7 @@ function Track({ s }: { s: State }) {
         <b>Arc</b>
       </div>
       <div className="stop circle">
-        <i>C</i>
+        <img src={circleLogo} alt="" width={44} height={44} />
         <b>Circle</b>
       </div>
       <div className="stop vault">
