@@ -43,8 +43,15 @@ export const INCLUSION_FEE = "1000000";
  */
 export const MAX_STELLAR_NETWORK_FEE = 10_000_000n;
 
-/** Ledgers the allowance stays live for. It only needs to survive the following burn. */
+/** The furthest ahead the wrapper lets the allowance expire, in ledgers. */
 export const APPROVAL_TTL_LEDGERS = 60;
+
+/**
+ * Ledgers held back from that limit. The RPC's servers can be a ledger or more apart, so the one
+ * that simulates may be behind the one that gave the latest ledger. With nothing held back it saw
+ * an expiry past the limit and refused: 3 of 21 builds on mainnet on 2026-12-25.
+ */
+const APPROVAL_MARGIN_LEDGERS = 5;
 
 /**
  * Encodes `BridgeRequest` for the contract.
@@ -304,7 +311,7 @@ export async function buildStellarBridge(
   // `env.ledger().sequence()` the two values could never agree, and every transfer failed with
   // an authorization error rather than anything that named the real cause.
   //
-  // `+ APPROVAL_TTL_LEDGERS` rather than something smaller because it maximises the window: the
+  // Close to `APPROVAL_TTL_LEDGERS` rather than something smaller because it maximises the window: the
   // contract requires the expiry to be at or beyond the executing ledger, so this is what decides
   // how long the signed transaction stays submittable — about five minutes at 5s ledgers.
   const { sequence: latestLedger } = await server.getLatestLedger();
@@ -318,7 +325,7 @@ export async function buildStellarBridge(
     minFinalityThreshold: p.minFinalityThreshold,
     recipientNeedsAccount: p.recipientNeedsAccount,
     recipientOwner: p.recipientOwner ?? new Uint8Array(32),
-    approvalExpirationLedger: latestLedger + APPROVAL_TTL_LEDGERS,
+    approvalExpirationLedger: latestLedger + APPROVAL_TTL_LEDGERS - APPROVAL_MARGIN_LEDGERS,
     maxWrapperFee: p.maxWrapperFee,
     deadline,
   });
