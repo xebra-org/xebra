@@ -79,7 +79,20 @@ describe("buildStellarBridge", () => {
     expect(fn).toBe("bridge");
     expect(request.amount).toBe(INPUT.amount);
     expect(request.destination_domain).toBe(6);
-    expect(request.approval_expiration_ledger).toBe(LATEST + APPROVAL_TTL_LEDGERS);
+  });
+
+  it("keeps the approval inside the wrapper's limit on a server a few ledgers behind", async () => {
+    const step = await buildStellarBridge(
+      fakeRpc(),
+      { wrapperContractId: WRAPPER, networkPassphrase: Networks.PUBLIC },
+      INPUT,
+    );
+    if (step.tx.kind !== "stellar") throw new Error("wrong kind");
+    const expiry = Number(bridgeArgs(step.tx.xdr).request.approval_expiration_ledger);
+    const behind = LATEST - 5;
+    expect(expiry).toBeLessThanOrEqual(behind + APPROVAL_TTL_LEDGERS);
+    // And it outlives the transaction itself: 120 s, 24 ledgers at 5 s each.
+    expect(expiry).toBeGreaterThan(LATEST + 24);
   });
 
   it("expires when the transaction's own time bound does", async () => {
