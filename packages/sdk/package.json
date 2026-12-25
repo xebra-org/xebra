@@ -23,6 +23,11 @@
       "import": "./dist/build/index.js",
       "default": "./dist/build/index.js"
     },
+    "./arrival": {
+      "types": "./dist/arrival/index.d.ts",
+      "import": "./dist/arrival/index.js",
+      "default": "./dist/arrival/index.js"
+    },
     "./intents": {
       "types": "./dist/intents/index.d.ts",
       "import": "./dist/intents/index.js",

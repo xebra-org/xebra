@@ -44,6 +44,37 @@ the same transaction, or the whole transaction reverts and the user keeps every 
 wrapper does hold it, within one transaction, because Circle's EVM messenger burns from the caller;
 see [`SECURITY.md`](./SECURITY.md).)
 
+## New for Stellar Hacks: Full Orbit
+
+Everything here was built after 14 December 2026. Xebra itself, the USDC bridge, is older.
+
+| What | Try it | Where it runs |
+|---|---|---|
+| **Arrive in the vault.** USDC sent from another chain is minted on Stellar and deposited into a vault in one transaction, or nothing happens. | `/` | Stellar and Arc testnets |
+| **Pay five people on five chains with one signature.** If one payment cannot go, none do. | `/batch` | Stellar testnet and five others |
+| **A deposit API and MCP server**, so any wallet or assistant can offer the first one. It never holds a key. | `/v1`, `/mcp` | with the page |
+| **More coins on the live site**, over LayerZero: USDT0 between Stellar and 11 EVM chains, and others with Ethereum. | [xebra.exchange](https://xebra.exchange) | mainnet, real money |
+
+One command starts the first three. No wallet, faucet or settings: the page gets its own test money.
+
+```bash
+pnpm install && pnpm --filter "./packages/*" build && pnpm --filter @xebra/arrive dev
+```
+
+Open <http://localhost:3300>. What each button does, the API and what is simulated:
+[`apps/arrive`](./apps/arrive/README.md).
+
+| Contract | Stellar testnet |
+|---|---|
+| Arrival ([source, and a proof for each failure](./contracts/stellar-arrival/README.md)) | [`CDYMC2SR…KJMPS`](https://stellar.expert/explorer/testnet/contract/CDYMC2SRSPGUFITWC2GSQUG7YXYJDKX2NPCXRZPWUV7VJHTLUATKJMPS) |
+| Batch router ([source](./contracts/stellar-batch-router/README.md); the contract is from November, its page is new) | [`CC7ZLBD5…FYIS5`](https://stellar.expert/explorer/testnet/contract/CC7ZLBD534WFN7RZRWAAIA6SR5JYX26IANGWQIEPITCTRJPB3P3FYIS5) |
+
+[A deposit](https://stellar.expert/explorer/testnet/tx/df4f86a5ebbd59d2b8e1056363d76d1e3e2377f0e74955c5be5f452a0f4a5893) ·
+[a batch of five](https://stellar.expert/explorer/testnet/tx/c31599c70bb728d0c969ff65c2401339716eda9d42777680943adca503e70fe1).
+
+**Not finished:** neither contract is audited or on mainnet. The demo vault is DeFindex's own code with
+no strategy behind it, so it earns nothing.
+
 ## How to run
 
 Requires Node.js >= 22 and pnpm 9. Copy and run from the repository root:
