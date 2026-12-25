@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Doc } from "../lib/seo/docs";
+import { CONTENT_UPDATED } from "../lib/site";
 
 const MOCK_DOCS: Doc[] = [
   {
@@ -63,7 +64,7 @@ vi.mock("../lib/seo/live", () => ({
 import sitemap from "./sitemap";
 
 describe("sitemap", () => {
-  it("includes every indexed document and screen, excludes unindexed routes, receipts, and /admin", async () => {
+  it("includes every document, route and screen, excludes receipts and /admin", async () => {
     const entries = await sitemap();
     const urls = entries.map((e) => e.url);
 
@@ -74,10 +75,19 @@ describe("sitemap", () => {
     expect(urls).toContain("https://xebra.exchange/terms");
     expect(urls).toContain("https://xebra.exchange/privacy");
 
-    // Non-indexed EVM pair excluded
-    expect(urls).not.toContain("https://xebra.exchange/bridge/monad-to-xdc");
+    // A pair of small EVM chains is offered like any other route
+    expect(urls).toContain("https://xebra.exchange/bridge/monad-to-xdc");
     // No receipt pages and no /admin
     expect(urls.some((u) => /\/transfers\/.+/.test(u))).toBe(false);
     expect(urls.some((u) => u.includes("/admin"))).toBe(false);
+  });
+
+  it("dates the written pages, and not the transfers page, which changes with every transfer", async () => {
+    const entries = await sitemap();
+    const dated = (path: string) =>
+      entries.find((e) => e.url === `https://xebra.exchange${path}`)?.lastModified;
+    expect(dated("/fees")).toBe(CONTENT_UPDATED);
+    expect(dated("/near-intents")).toBe(CONTENT_UPDATED);
+    expect(dated("/transfers")).toBeUndefined();
   });
 });
