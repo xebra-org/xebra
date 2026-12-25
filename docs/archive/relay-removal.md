@@ -1,5 +1,8 @@
 # Removing the relay
 
+> **History.** The relay described here is gone. Two relayer accounts were added later, only for transfers
+> into Stellar and Sui: see [`deploying.md`](../deploying.md#what-runs-where).
+
 **Status (2026-10-14): done.** The removal was merged to `main` on 2026-09-30 (87fa729) together with
 the web app's move to wrapper v2, and is live: production answers 404 on `/api/relay/*` and
 `/api/health`, and Convex holds only the Iris rate counter. The "before cutover" items below were
@@ -8,7 +11,7 @@ rewritten. The "Left alone on purpose" list still stands.
 
 Decision, 2026-09-21: there is no relay. Circle's Forwarding Service mints on the destination, and a
 transfer whose forward fails is claimed by its owner at `/claim`. Why, and what protects users
-instead: [`forwarding-wrapper.md`](./forwarding-wrapper.md), "No relay".
+instead: [`forwarding-wrapper.md`](../forwarding-wrapper.md), "No relay".
 
 This branch (`forwarding-v2`) contains the code removal. **It cannot be deployed while the web app
 points at wrapper v1**: v1 burns are not forwarded, and nothing mints them any more. Cut over in one

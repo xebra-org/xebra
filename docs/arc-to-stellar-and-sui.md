@@ -1,6 +1,9 @@
 # Arc to Stellar, Arc to Sui, and Stellar to every chain
 
-Written 2026-11-26, branch `arc-to-stellar-sui`. Nothing here has been sent on mainnet yet.
+> **Shipped.** Both routes are live on the site and in `/v1` (checked 2026-12-25). The public record has no
+> transfer from Arc to either one yet.
+
+Written on 2026-11-26, while it was being built.
 
 ## Why Arc did not reach Stellar or Sui
 

@@ -147,7 +147,7 @@ Other sources differ in who takes the fee and who delivers:
 - **Through the fee wrapper:** the 15 destinations it lists. The contract enforces Xebra's fee, a cap per
   destination and a 48-hour delay on changes.
 - **Listed but refused today:** Ethereum, Linea, Plume, EDGE, Cronos, Plasma and X Layer. They are not on
-  the wrapper's list yet ([`docs/go-live.md`](./docs/go-live.md#turning-on-the-arc-wrapper)).
+  the wrapper's list yet ([`docs/arc-wrapper.md`](./docs/arc-wrapper.md#which-routes-use-it)).
 - **Around the wrapper:** Injective, Morph and Pharos, where Circle does not deliver, so the receiver
   claims; and Stellar and Sui, which Xebra's relayers finish.
 - **Into Arc from EVM chains:** built, and switched off. `NEXT_PUBLIC_ARC_RECEIVES_FROM` turns it on.
@@ -310,7 +310,7 @@ Every page also has a Markdown copy at `<page>.md` for search engines and assist
 | [`docs/sui.md`](./docs/sui.md) | Sui routes and the relayers |
 | [`docs/roadmap.md`](./docs/roadmap.md) | What comes after USDC |
 | [`docs/architecture.md`](./docs/architecture.md) | The original intent design. It describes the self-hosted stack, not what is deployed |
-| [`docs/go-live.md`](./docs/go-live.md) | The October 2026 launch checklist, kept as a record |
+| [`docs/README.md`](./docs/README.md) | Every other document in `docs/`, and which are current |
 | [`writeups/`](./writeups/README.md) | What went wrong on the way to mainnet |
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | Setup, checks before a pull request, and scope |
 | [`SECURITY.md`](./SECURITY.md) | What is in scope, and how to report a problem privately |

@@ -213,7 +213,7 @@ Arc → Base went through on mainnet on 2026-10-15: 0.78 USDC delivered as 0.725
 Circle's `feeExecuted` equal to `maxFee` (forward tx `0xcfd8f187…7563`). The other routes between Arc
 and the EVM chains were proven on testnet on 2026-10-14. Out of Arc they now go through the EVM fee
 wrapper (`NEXT_PUBLIC_ARC_USE_WRAPPER=1`; the destinations it does not list are refused,
-[`go-live.md`](./go-live.md#turning-on-the-arc-wrapper)). EVM chains → Arc is switched on by `NEXT_PUBLIC_ARC_RECEIVES_FROM` (a chain list or `all`;
+[`arc-wrapper.md`](./arc-wrapper.md#which-routes-use-it)). EVM chains → Arc is switched on by `NEXT_PUBLIC_ARC_RECEIVES_FROM` (a chain list or `all`;
 unset means none, and it was unset in production until 2026-11-28). It needs no other change: the
 burn goes straight to Circle on the source chain with the forwarding hook, Circle delivers on Arc
 (domain 26) and keeps its fee out of the burn, and Xebra's flat fee (0.01% plus 0.01 USDC) is a

@@ -1,7 +1,11 @@
 # USDT0 on Stellar (LayerZero)
 
-Research only. Nothing here is built or switched on. Gathered 2026-10-22 from the Stellar and LayerZero
-docs and usdt0.to; **none of it was run**.
+> **Since built.** USDT0 has been live on the site since 2026-12-24, with PYUSD, USDe and sUSDe. The code is
+> in `packages/sdk/src/core/oft` and `packages/sdk/src/build/oft.ts`, and the steps are in
+> [Send other stablecoins](https://docs.xebra.exchange/docs/guides/send-other-stablecoins).
+
+This is the research from before it was built, gathered on 2026-10-22 from the Stellar and LayerZero docs and
+usdt0.to. None of it had been run at the time.
 
 ## Addresses (Stellar mainnet)
 
@@ -37,7 +41,7 @@ Monad 30390, HyperEVM 30367, Plasma 30383, Tempo 30410, Flare 30295, Mantle 3018
 and more (24 networks on the deployments page). **Not Arc, Solana or Sui.** Between OFT chains the protocol
 fee is 0 bps; the cost is source and destination gas.
 
-## Why it is not on the page
+## Why it was not on the page then
 
 - It is a different token. CCTP burns and mints USDC; this moves USDT0 to USDT0. It does not reach Arc,
   Solana or Sui, so it does not meet Xebra's own routes.
@@ -45,5 +49,5 @@ fee is 0 bps; the cost is source and destination gas.
   Soroswap, Aquarius or the SDEX, and USDT0 on Stellar is thin (about $7M supply).
 - One measured Stellar to Arbitrum transfer took about 30 minutes (earlier note, unverified).
 
-If it is built: a separate "USDT0" asset toggle on the Stellar form, a direct OFT send (no swap, no custody),
+The plan then: a separate "USDT0" asset toggle on the Stellar form, a direct OFT send (no swap, no custody),
 a read-only `quote_send` first to prove the call shape, then one real transfer.

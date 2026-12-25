@@ -46,8 +46,8 @@ Deployed on Arc mainnet at `0x11b30470DAE40B2Fc27b7AA90dc58e6B4fE9f4c3` (2026-10
 [`deployments/mainnet.json`](../../deployments/mainnet.json)) and on Arc testnet at
 `0xEdf6867df28F6A5EdE4c3B701c9E9e5091FDef75` (2026-10-14,
 [`deployments/testnet.json`](../../deployments/testnet.json)). The site and `/v1` send through the
-mainnet one; its state, first mainnet transfer and the destinations it does not list yet are in
-[`docs/go-live.md`](../../docs/go-live.md#turning-on-the-arc-wrapper). The testnet one still charges
+mainnet one. Its state, first mainnet transfer and the destinations it does not list yet are in
+[`docs/arc-wrapper.md`](../../docs/arc-wrapper.md). The testnet one still charges
 the fee it was deployed with (0.10%, 0.30 USDC floor).
 
 ## XebraEscrow

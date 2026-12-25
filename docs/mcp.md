@@ -22,11 +22,13 @@ destinations wherever `list_routes` offers them.
 
 ## Where it lives
 
-- `app/mcp/route.ts` — the HTTP endpoint (POST only, open CORS, 16 KB body cap)
-- `lib/mcp/protocol.ts` — JSON-RPC and the MCP methods this needs (`initialize`, `ping`, `tools/list`, `tools/call`), no SDK
-- `lib/mcp/tools.ts` — the tools, with their network reads injected so they are tested with fakes
-- `lib/mcp/server.ts` — the real wiring: the contract's committed domains, the site's own `/api/circle-health` and `/api/delivery` handlers
-- `server.json` — the registry entry
+In `apps/web`:
+
+- `app/mcp/route.ts`: the HTTP endpoint (POST only, open CORS, 16 KB body cap)
+- `lib/mcp/protocol.ts`: JSON-RPC and the MCP methods this needs (`initialize`, `ping`, `tools/list`, `tools/call`), without an SDK
+- `lib/mcp/tools.ts`: the tools. Their network reads are passed in, so tests can fake them
+- `lib/mcp/server.ts`: the real wiring, to the contract's committed domains and the site's own `/api/circle-health` and `/api/delivery`
+- `server.json`: the registry entry
 
 ## Trying it
 
