@@ -1,12 +1,12 @@
-# Xebra v2 — Stellar-as-Hub, Stellar→Solana Corridor
+# The original design: Stellar as the hub, and a Stellar to Solana corridor
 
-**Status (2026-10-14):** this is the design written before the build, kept as history. What runs
-today is narrower: the CCTP rail goes through the Soroban wrapper v2, and Circle's Forwarding Service
-mints on the destination. There is no `cctp-relay` (deleted 2026-09-24), nothing on the deployment
-path uses Postgres, Redis, Redpanda or ECS, and the frontend connects wallets through Freighter,
-EIP-6963 and the Wallet Standard (no wagmi). Arc also sends to fourteen EVM chains and Solana by
-calling Circle directly. The solver no longer uses an event bus or a database: it polls Soroban RPC
-and keeps its state in one file (2026-11-05, see `apps/solver/README.md`). See the [README](../README.md).
+> **History, and not what is deployed.** This was written before anything was built. The code for the
+> self-hosted stack still refers to its sections, so it is kept as it was. For how Xebra works today, see the
+> [README](../README.md).
+>
+> Three things to know when reading it. The `cctp-relay` it describes was deleted on 2026-09-24. Nothing
+> deployed uses Postgres, Redis, Redpanda or ECS. And the solver now polls Soroban RPC and keeps its state in
+> one file ([`apps/solver`](../apps/solver/README.md)).
 
 ## Context
 

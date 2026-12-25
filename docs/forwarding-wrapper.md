@@ -312,7 +312,7 @@ sized close to it. The `max_fee` used was the live `high` quote at 1.0x and it w
 ## Rollout
 
 Carried out, with one change: v2 went to mainnet with Arc and Solana (account creation on) together,
-and the web app moved from v1 to v2 in one step on 2026-09-30 ([`cutover-v2.md`](./cutover-v2.md)).
+and the web app moved from v1 to v2 in one step on 2026-09-30 ([`cutover-v2.md`](./archive/cutover-v2.md)).
 
 1. Testnet end to end through the wrapper. **Done**, above.
 2. Review, then deploy v2 to mainnet with **Arc only** (`forward: true`, `max_forward_fee` ≈ 0.10).

@@ -1,7 +1,7 @@
 # The lost dollar
 
-One dollar. It is still out there, burned on Stellar, attested by Circle, addressed to somewhere
-nobody can reach. It will be there forever.
+One dollar is still out there, burned on Stellar, attested by Circle, and addressed to somewhere nobody
+can ever reach.
 
 ## What happened
 
@@ -23,27 +23,25 @@ succeed, a token account would have to exist *at that exact address*.
 
 ## Why that is permanent
 
-Solana addresses are either on the ed25519 curve or off it. Wallet addresses are on the curve —
-that is what makes them signable. Program-derived addresses, which token accounts are, are
+Solana addresses are either on the ed25519 curve or off it. Wallet addresses are on the curve,
+which is what makes them signable. Program-derived addresses, which token accounts are, are
 deliberately off it.
 
-`2GiJjx…` is on the curve. A token account can therefore never exist there. Not "does not yet" —
-*cannot*. The mint has no valid destination and never will.
+`2GiJjx…` is on the curve. A token account can therefore never exist there, so the mint has no valid destination and
+never will.
 
 The usual escape hatch does not apply either. CCTP's guarantee is that an attested message can be
 submitted by anyone, so funds are never hostage to one relayer. That is true and it did not help:
 the message was fine, the destination was impossible.
 
-The second escape hatch — have the owner sign something — did not apply because the address was a
+The second escape hatch, having the owner sign something, did not apply because the address was a
 **centralised exchange deposit address**. Nobody available held that key. Not the user, not the
 exchange in any practical sense.
 
-So: burned, attested, addressed to a void. Recoverable by nobody.
-
 ## What made it possible
 
-The frontend accepted a Solana address and passed it straight through as `mintRecipient`. That is
-the entire bug. It is one missing derivation:
+The frontend accepted a Solana address and passed it straight through as `mintRecipient`. The whole bug
+is one missing derivation:
 
 ```ts
 const [tokenAccount] = PublicKey.findProgramAddressSync(
@@ -60,7 +58,7 @@ Every subsequent safeguard in this codebase exists because of that dollar:
 - the contract rejects an all-zero recipient and checks the address *shape* per destination chain
 - a test asserts the derivation against a known mainnet pair
 
-The contract cannot fully protect you here, and it is worth being honest about that. Whether a
+The contract cannot fully protect you here. Whether a
 32-byte value on Solana is a token account is a fact about Solana. A Stellar contract cannot see
 it. The protection has to live in the client, and it does.
 
@@ -70,7 +68,7 @@ Much later, with the wrapper deployed and the relay running, a transfer went to
 `B8vQF8ESWbGcYLmH7veQPyshVH7XfDHPg2pAPk4RjV7d`.
 
 That is the USDC token account **of the same exchange address that ate the dollar.** Same
-destination. Addressed correctly this time — the derived token account rather than the wallet.
+destination, addressed correctly this time: the derived token account rather than the wallet.
 
 Burn `edb52d3a52833a0ec52fccca27fbcb0e9c3ebb52479d88ac8da26951d542ed2f`, mint
 `4eLxMjX4RoGwHDiPpi7uD2ydHuaaUqhrZiJq2T7uU3mK3KeqT5TC32yRmpMCndZzWiLGZ3DsZ1iwhB4mgX3oBkdb`,
@@ -87,5 +85,4 @@ sending ERC-20 to a contract that cannot move them. The mistake is treating an a
 destination when it is really a *claim* that some specific account exists and is able to accept
 that specific asset.
 
-Check the claim. Show the user what you checked. And when the check fails, refuse — do not let
-the transaction proceed and hope.
+Check the claim, and show the user what you checked. When the check fails, refuse the transaction.

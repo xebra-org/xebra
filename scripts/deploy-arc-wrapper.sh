@@ -57,7 +57,7 @@ USDC=0x3600000000000000000000000000000000000000
 : "${FEE_RECIPIENT:?set FEE_RECIPIENT, where withdrawn fees go}"
 if [ "$NETWORK" = mainnet ]; then
   [ "$(echo "$ADMIN" | tr A-F a-f)" != "$(echo "$PAUSER" | tr A-F a-f)" ] \
-    || die "admin and pauser are the same address; docs/go-live.md wants two people"
+    || die "admin and pauser are the same address; docs/GOVERNANCE.md wants two people"
 fi
 if [ -n "${ACCOUNT:-}" ]; then
   SIGNER=(--account "$ACCOUNT")

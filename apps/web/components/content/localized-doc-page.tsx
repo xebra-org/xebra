@@ -33,7 +33,10 @@ export function LocalizedDocPage({ doc, locale }: { doc: LocalizedDoc; locale: s
         wide
       />
       <JsonLd
-        data={[articleLd(doc, CONTENT_UPDATED, locale), ...(doc.faq ? [faqLd(doc.faq)] : [])]}
+        data={[
+          articleLd(doc, CONTENT_UPDATED, locale),
+          ...(doc.faq ? [faqLd(doc.faq, locale)] : []),
+        ]}
       />
     </div>
   );

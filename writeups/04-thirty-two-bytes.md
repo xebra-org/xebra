@@ -1,7 +1,7 @@
 # Thirty-two bytes
 
 The first transfer through the deployed contract burned correctly, got attested by Circle, was
-picked up automatically by the relay — and then failed to mint with:
+picked up automatically by the relay, and then failed to mint with:
 
 ```
 Transaction too large: 1264 > 1232
@@ -25,18 +25,18 @@ I had added this, for safety:
 That costs 40 bytes: the ComputeBudget program id joins the account table (32) plus a compiled
 instruction (8).
 
-**1224 + 40 = 1264.** Exactly the number in the error.
+**1224 + 40 = 1264**, the number in the error.
 
 The comment I wrote above it said the 200k default "leaves no margin for Circle raising its own
 costs." It was a considered decision, and it was wrong, because there was no margin to spend in the
 first place.
 
-## The fix, and its honesty
+## The fix
 
-Remove it. The mint now relies on the 200,000-unit default against **185,553 units** measured on a
-real mainnet mint — about 7% of headroom.
+I removed it. The mint now relies on the 200,000-unit default against **185,553 units** measured on a
+real mainnet mint, which leaves about 7% of headroom.
 
-That is genuinely thin, and worth stating rather than hiding. If Circle's program ever costs more,
+That is thin. If Circle's program ever costs more,
 the answer is an **address lookup table**, which replaces each 32-byte account key with a one-byte
 index and would free hundreds of bytes. It is not a compute budget instruction, which cannot fit.
 
@@ -61,8 +61,8 @@ minute, forever, without ever being retried.
 `queued` and `waiting_attestation` and returned everything else untouched. The two requeued each
 other in a loop.
 
-Worse: `attempts` is only incremented by a real submission failure, which never ran. So the counter
-never advanced and the attempt limit never ended it either. **A transfer that failed once could
+`attempts` only goes up on a real submission failure, and none ever ran, so the attempt limit never ended
+it either. **A transfer that failed once could
 neither be retried nor given up on.**
 
 One word in a switch statement:
@@ -80,7 +80,7 @@ rejected on chain by `used_nonce` rather than paid for twice.
 ## The tests
 
 Both now have regression tests that measure the real thing rather than exercising the fixed code.
-The size one builds the actual instruction, serialises it, and asserts three things — that it
+The size one builds the actual instruction, serialises it, and asserts three things: that it
 fits, that the headroom is under 64 bytes so nobody assumes there is room, and that adding a
 compute budget instruction reproduces the production error **including its message**:
 
@@ -91,10 +91,8 @@ expect(() => tx.serialize({ requireAllSignatures: false, verifySignatures: false
 
 ## The lesson
 
-**A safety margin you cannot afford is not a safety margin.** It is a failure you have not
-measured yet.
+**A safety margin you cannot afford is a failure you have not measured yet.**
 
-The deeper one: nothing in the suite measured the transaction. Plenty of tests asserted that the
-instruction had the right accounts in the right order — all correct, all passing, all irrelevant to
-whether the thing could physically be submitted. When a system has a hard physical limit, assert
-against the limit.
+Nothing in the suite measured the transaction. Plenty of tests asserted that the instruction had the right
+accounts in the right order, and all of them passed, but none said whether it could be submitted. When a
+system has a hard limit, assert against the limit.
