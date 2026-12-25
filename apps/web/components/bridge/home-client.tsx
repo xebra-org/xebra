@@ -18,7 +18,7 @@ import dynamic from "next/dynamic";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type WalletSeen, sourceForWallet } from "../../lib/auto-pick";
-import { type CoinRoute, coinsFor, isOftCoin } from "../../lib/coin-send";
+import { type CoinRoute, coinsFor, isOftCoin, withCoinRoutes } from "../../lib/coin-send";
 import { env, isCctpRailConfigured } from "../../lib/env";
 import { recallHyperliquidTransfer } from "../../lib/hyperliquid/client";
 import { nextPollDelay } from "../../lib/poll-backoff";
@@ -498,7 +498,7 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
       return { ...cur, [source]: [...ids] };
     });
   }, []);
-  const routeMap = useMemo<RouteMap>(() => {
+  const usdcRoutes = useMemo<RouteMap>(() => {
     const m: Record<string, readonly string[]> = {
       stellar: [
         ...stellarDestinations({
@@ -525,6 +525,24 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
     for (const [source, ids] of Object.entries(liveOptions)) if (m[source]) m[source] = ids;
     return m;
   }, [sui, solana, aptos, hyperliquid, liveOptions]);
+
+  // The coins each route carries, as the API lists them. Absent until it answers, and when it
+  // lists nothing but USDC: then the screen is exactly what it was.
+  const [routeCoins, setRouteCoins] = useState<CoinRoute[]>([]);
+  useEffect(() => {
+    let live = true;
+    fetch("/v1/routes")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { routes?: CoinRoute[] } | null) => {
+        if (live && body?.routes) setRouteCoins(body.routes.filter((r) => r.coins?.length));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  // USDC does not go from Stellar to Ethereum, say, but other coins do: those chains are offered too.
+  const routeMap = useMemo(() => withCoinRoutes(usdcRoutes, routeCoins), [usdcRoutes, routeCoins]);
 
   // Where the money goes. The form for `from` owns the real value (a saved transfer or a link can
   // set it); it reports it here, and the To tile sends picks back down.
@@ -583,24 +601,21 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
 
   const sourceBalances = useSourceBalances(sources, connections, busy);
 
-  // The coins each route carries, as the API lists them. Absent until it answers, and when it
-  // lists nothing but USDC: then the screen is exactly what it was.
-  const [routeCoins, setRouteCoins] = useState<CoinRoute[]>([]);
+  // A link to a chain only the other coins reach: the USDC form cannot open it, so it is opened here
+  // once the API has said which those are.
+  const linkToOpened = useRef(false);
   useEffect(() => {
-    let live = true;
-    fetch("/v1/routes")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body: { routes?: CoinRoute[] } | null) => {
-        if (live && body?.routes) setRouteCoins(body.routes.filter((r) => r.coins?.length));
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, []);
+    const wanted = prefill?.to;
+    if (!wanted || linkToOpened.current || usdcRoutes[from]?.includes(wanted)) return;
+    if (!routeMap[from]?.includes(wanted)) return;
+    linkToOpened.current = true;
+    setTo(wanted);
+  }, [prefill, from, usdcRoutes, routeMap]);
+
   const [coin, setCoin] = useState("USDC");
-  const coins = coinsFor(routeCoins, from, to);
-  const sendCoin = coins.includes(coin) && isOftCoin(coin) ? coin : null;
+  const coins = coinsFor(routeCoins, from, to, usdcRoutes[from]?.includes(to) ?? false);
+  const shownCoin = coins.includes(coin) ? coin : (coins[0] ?? "USDC");
+  const sendCoin = isOftCoin(shownCoin) ? shownCoin : null;
   const pickCoin = (next: string, amount: string) => {
     setTyped({
       to: to as NonNullable<DeepLink["to"]>,
@@ -619,6 +634,8 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
     );
     return () => cancelAnimationFrame(frame);
   }, [coin]);
+
+  const filled = typed ?? (prefill?.to === to ? prefill : null);
 
   const sourcePicker = (
     <div className="mb-6">
@@ -706,8 +723,8 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
                   from={from}
                   to={to}
                   coin={sendCoin}
-                  {...(typed?.amount ? { initialAmount: typed.amount } : {})}
-                  {...(typed?.recipient ? { initialRecipient: typed.recipient } : {})}
+                  {...(filled?.amount ? { initialAmount: filled.amount } : {})}
+                  {...(filled?.recipient ? { initialRecipient: filled.recipient } : {})}
                   header={sourcePicker}
                   onBusyChange={setBusy}
                 />
