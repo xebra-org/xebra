@@ -37,6 +37,8 @@ import {
 import { type DeliveryView, getDelivery, getRouteHealth } from "../../lib/circle-status";
 import { env, isCctpRailConfigured } from "../../lib/env";
 import { formatError, reportError } from "../../lib/format-error";
+import { type MessageKey, t } from "../../lib/i18n";
+import { rich } from "../../lib/i18n/rich";
 import { linkFields } from "../../lib/link-prefill";
 import { unitsToInput } from "../../lib/max-amount";
 import { noteArrived, noteSent } from "../../lib/my-transfers";
@@ -202,7 +204,7 @@ export type StellarBurnReceiptState =
       kind: "waiting-stellar";
       txHash: string;
       explorerUrl: string;
-      statusText: "Waiting for Stellar to confirm";
+      statusText: string;
       /** The signed transaction's upper time bound (ms since epoch), when it has one. */
       deadlineMs?: number;
       pollCircle: false;
@@ -259,8 +261,7 @@ export function mapStellarBurnResult(
         kind: "failed",
         txHash,
         explorerUrl,
-        message:
-          "Stellar did not accept the burn. No USDC left your wallet. Only the network fee was spent.",
+        message: t("stellarForm.burnFailed"),
         pollCircle: false,
       };
     case "expired":
@@ -268,8 +269,7 @@ export function mapStellarBurnResult(
         kind: "not-sent",
         txHash,
         explorerUrl,
-        message:
-          "Stellar did not confirm the burn before its time bound expired, so it was not sent. No USDC left your wallet. It is safe to try again.",
+        message: t("stellarForm.burnExpired"),
         pollCircle: false,
       };
     case "unconfirmed":
@@ -277,8 +277,7 @@ export function mapStellarBurnResult(
         kind: "unconfirmed",
         txHash,
         explorerUrl,
-        message:
-          "We could not confirm with Stellar whether the burn was sent, so it may have landed. Check it on stellar.expert before trying again: if it went through, sending again would move your USDC twice.",
+        message: t("stellarForm.burnUnconfirmed"),
         ...deadline,
         pollCircle: false,
       };
@@ -287,7 +286,7 @@ export function mapStellarBurnResult(
         kind: "waiting-stellar",
         txHash,
         explorerUrl,
-        statusText: "Waiting for Stellar to confirm",
+        statusText: t("stellarForm.waiting"),
         ...deadline,
         pollCircle: false,
       };
@@ -356,18 +355,10 @@ export async function pollPendingStellarBurn(
 const CLAIM_ONLY_FEE: MaxFeeChoice = { ok: true, maxFee: 0n };
 
 /** The receipt for a chain Circle does not deliver to: it ends at `/claim`, by design. */
-const CLAIM_ONLY_RECEIPT = {
-  intro:
-    "Circle signs the transfer within a few minutes. It does not deliver to Sui by itself, so once it is signed, the link below finishes it with any Sui wallet for a little SUI gas. Until then your USDC is safe and still yours.",
-  claimableLine: "Circle has signed it. One Sui transaction finishes it.",
-};
+const CLAIM_ONLY_RECEIPT: MessageKey = "stellarForm.suiClaimIntro";
 
 /** The receipt when Xebra finishes the Sui side and pays its gas (the box on the Sui panel). */
-const SUI_RELAYED_RECEIPT = {
-  intro:
-    "Circle signs the transfer within a few minutes, then Xebra finishes it on Sui and pays the gas. Nothing else to do. If Xebra cannot finish it, the link below lets any Sui wallet do it, and your USDC is safe and still yours until then.",
-  claimableLine: "Xebra could not finish it on Sui. One Sui transaction from any wallet does.",
-};
+const SUI_RELAYED_RECEIPT: MessageKey = "stellarForm.suiRelayedIntro";
 
 /** Which kind of address a destination takes, for the recipient field and the wallet button. */
 function addressFamily(id: DestinationId): "solana" | "sui" | "evm" {
@@ -381,10 +372,10 @@ function addressFamily(id: DestinationId): "solana" | "sui" | "evm" {
  */
 function pathProblem(forwarded: boolean, claimOnly: boolean, name: string): string | null {
   if (claimOnly && forwarded) {
-    return `The bridge contract would ask Circle to deliver to ${name}, which Circle does not do.`;
+    return t("stellarForm.pathForwarded", undefined, { chain: name });
   }
   if (!claimOnly && !forwarded) {
-    return `Automatic delivery to ${name} is not available for this transfer right now.`;
+    return t("stellarForm.pathNotForwarded", undefined, { chain: name });
   }
   return null;
 }
@@ -397,10 +388,10 @@ function pathProblem(forwarded: boolean, claimOnly: boolean, name: string): stri
  */
 function stellarSubmitError(err: unknown, ctx: ErrorContext): UserError {
   if (err instanceof BridgeSubmitError) {
-    const title = "Stellar did not accept the transfer";
+    const title = t("stellarForm.refusedTitle");
     if (isReadable(err.message)) return messageError(err.message, { title });
     return {
-      ...messageError("Stellar checked the transfer and refused it before anything moved.", {
+      ...messageError(t("stellarForm.refusedBody"), {
         title,
       }),
       detail: err.message,
@@ -637,9 +628,9 @@ export function StellarBridgeForm({
   const domainProblem = !isCctpRailConfigured
     ? null
     : domains === null
-      ? "We could not read the bridge contract's settings just now. This page tries again every minute."
+      ? t("stellarForm.settingsUnread")
       : domains !== undefined && !committedCfg
-        ? `The bridge contract does not send to ${dest.name} yet, so nothing can be sent there.`
+        ? t("stellarForm.notCommitted", undefined, { chain: dest.name })
         : null;
 
   const amount = useMemo(() => {
@@ -654,7 +645,7 @@ export function StellarBridgeForm({
     if (amountInput.trim() === "") return null;
     try {
       const parsed = parseUsdc(amountInput);
-      return parsed <= 0n ? "Enter an amount greater than zero." : null;
+      return parsed <= 0n ? t("form.amountZero") : null;
     } catch {
       return friendlyAmountError(amountInput, 7);
     }
@@ -761,7 +752,11 @@ export function StellarBridgeForm({
     amount !== null &&
     amount > 0n &&
     amount < routeMinimum
-      ? `The smallest transfer to ${dest.name} right now is about ${formatUsdc(suggestedMinimum(routeMinimum))} USDC. Circle's delivery fee is ${formatUsdc(maxFee)} USDC, and it cannot be more than a tenth of what is sent.`
+      ? t("stellarForm.minimum", undefined, {
+          chain: dest.name,
+          minimum: formatUsdc(suggestedMinimum(routeMinimum)),
+          fee: formatUsdc(maxFee),
+        })
       : null;
   // Veil moves at most 1,000 USDC in one request; Freighter and LOBSTR keep the contract's own cap.
   const sendsWithVeil = connections.stellar?.walletKey === VEIL_WALLET_KEY;
@@ -867,11 +862,7 @@ export function StellarBridgeForm({
       // Still waiting on Circle's fee or the contract's caps. Not an error unless the fee service
       // has answered that it cannot be read.
       setQuote(null);
-      setQuoteError(
-        healthUnavailable
-          ? "We could not get Circle's delivery fee just now. Try again in a moment."
-          : null,
-      );
+      setQuoteError(healthUnavailable ? t("form.noDeliveryFee") : null);
       return;
     }
     let cancelled = false;
@@ -1015,7 +1006,7 @@ export function StellarBridgeForm({
       } else {
         consecutiveFailures += 1;
         if (consecutiveFailures >= CONSECUTIVE_POLL_FAILURES_THRESHOLD) {
-          setPollError("can't reach the status service");
+          setPollError(t("form.cantReach"));
         }
         setDelivery(result);
       }
@@ -1292,8 +1283,8 @@ export function StellarBridgeForm({
         checkBeforeSend((e) => {
           if (!live()) return;
           setVeilCheckError(
-            e.title === "The transfer wasn't sent"
-              ? { ...e, title: "This transfer can't be sent right now" }
+            e.title === t("userError.notSent.title")
+              ? { ...e, title: t("stellarForm.cantSendNow") }
               : e,
           );
         }, true),
@@ -1347,13 +1338,10 @@ export function StellarBridgeForm({
           veilCheckStopError(
             background,
             err,
-            messageError(
-              "We could not read the bridge contract's settings just now, so nothing was sent.",
-              {
-                title: "We couldn't check the bridge just now",
-                steps: ["Wait a minute, then send again."],
-              },
-            ),
+            messageError(t("stellarForm.bridgeUnread"), {
+              title: t("stellarForm.bridgeUnreadTitle"),
+              steps: [t("stellarForm.waitThenSend")],
+            }),
           ),
         );
         return null;
@@ -1364,9 +1352,9 @@ export function StellarBridgeForm({
       if (!background) setDomains(latestDomains);
       const latestCfg = latestDomains?.get(dest.domain);
       if (!latestCfg) {
-        stop(`The bridge contract does not send to ${dest.name} right now, so nothing was sent.`, {
-          title: `${dest.name} isn't available right now`,
-          steps: ["Choose another destination, or try again later."],
+        stop(t("stellarForm.chainOff", undefined, { chain: dest.name }), {
+          title: t("stellarForm.chainOffTitle", undefined, { chain: dest.name }),
+          steps: [t("stellarForm.chooseOther")],
         });
         return null;
       }
@@ -1379,8 +1367,8 @@ export function StellarBridgeForm({
         );
         const problem = spendingAccountProblem(account);
         if (problem) {
-          stop(`${problem} Nothing was sent.`, {
-            title: "Your spending account can't send this yet",
+          stop(t("form.nothingSent", undefined, { reason: problem }), {
+            title: t("stellarForm.spendingCantTitle"),
           });
           return null;
         }
@@ -1391,10 +1379,10 @@ export function StellarBridgeForm({
         if (!background) setHealthState({ key: healthKey, value: fresh });
         if (fresh?.status === "down") {
           stop(
-            `Circle is not able to deliver to ${dest.name} right now, so nothing was sent. ${fresh.reasons[0] ?? ""}`.trim(),
+            `${t("stellarForm.circleCant", undefined, { chain: dest.name })} ${fresh.reasons[0] ?? ""}`.trim(),
             {
-              title: `Circle can't deliver to ${dest.name} right now`,
-              steps: ["Try again later. This page checks every minute."],
+              title: t("stellarForm.circleCantTitle", undefined, { chain: dest.name }),
+              steps: [t("stellarForm.tryLater")],
             },
           );
           return null;
@@ -1404,14 +1392,11 @@ export function StellarBridgeForm({
           report(
             veilCheckStopError(
               background,
-              new Error("Circle's delivery fee could not be read."),
-              messageError(
-                "We could not get Circle's delivery fee just now, so nothing was sent.",
-                {
-                  title: "We couldn't get the delivery fee",
-                  steps: ["Wait a minute, then send again."],
-                },
-              ),
+              new Error(t("stellarForm.feeUnread")),
+              messageError(t("stellarForm.noFeeNothingSent"), {
+                title: t("stellarForm.noFeeTitle"),
+                steps: [t("stellarForm.waitThenSend")],
+              }),
             ),
           );
           return null;
@@ -1441,22 +1426,24 @@ export function StellarBridgeForm({
       const problem = pathProblem(latest.forwarded, dest.claimOnly, dest.name);
       if (problem) {
         if (!background) setQuote(null);
-        stop(`${problem} Nothing was sent.`);
+        stop(t("form.nothingSent", undefined, { reason: problem }));
         return null;
       }
       if (latest.fee > quote.fee) {
         if (background) {
           // The page's own price catches up within a minute; the button waits until it has.
-          stop(
-            `Circle's delivery fee just went up to ${formatUsdc(latest.fee)} USDC. Nothing has been sent. The new total will show here within a minute, and then you can send.`,
-            { title: "The fee is changing" },
-          );
+          stop(t("stellarForm.feeRising", undefined, { fee: formatUsdc(latest.fee) }), {
+            title: t("stellarForm.feeRisingTitle"),
+          });
           return null;
         }
         setQuote(latest);
         stop(
-          `Circle's delivery fee moved while you were reviewing: the fee is now ${formatUsdc(latest.fee)} USDC, was ${formatUsdc(quote.fee)}. Nothing was sent. Check the new total and confirm again.`,
-          { title: "The fee changed while you were reviewing" },
+          t("stellarForm.feeMoved", undefined, {
+            fee: formatUsdc(latest.fee),
+            before: formatUsdc(quote.fee),
+          }),
+          { title: t("form.feeChanged") },
         );
         return null;
       }
@@ -1568,9 +1555,7 @@ export function StellarBridgeForm({
         : Promise.resolve(null);
     try {
       // The wrapper approves and burns inside one invocation, so this is one signature.
-      setStep(
-        veil ? "Approve the transfer in the Veil window" : "Confirm the transfer in your wallet",
-      );
+      setStep(veil ? t("stellarForm.approveVeil") : t("form.confirmTransfer"));
       // Veil builds, signs and sends the call itself and answers with the hash; it is confirmed on
       // Stellar below exactly like a wallet-signed one.
       // With no wrapper configured, submitBridge refuses before anything is signed.
@@ -1600,7 +1585,7 @@ export function StellarBridgeForm({
       );
       // Soroban `PENDING` only guarantees queueing. Wait for Horizon ledger confirmation before
       // handing the hash to Circle so an on-chain `FAILED` tx never sits at "Waiting for the check to finish".
-      setStep("Waiting for Stellar to confirm");
+      setStep(t("stellarForm.waiting"));
       let waitOutcome: StellarWaitOutcome = "confirmed";
       try {
         await waitForTx(config, hash);
@@ -1645,7 +1630,7 @@ export function StellarBridgeForm({
           err instanceof VeilConnectError &&
           (err.code === "cancelled" || err.code === "refused")
         ) {
-          setStep("Checking your Veil balance");
+          setStep(t("stellarForm.checkingVeil"));
           setVeilWatching(true);
           money = await checkVeilMoney(
             () => getUsdcBalance(config, user),
@@ -1693,7 +1678,7 @@ export function StellarBridgeForm({
   return (
     <>
       <h2 id="bridge-heading" className="sr-only">
-        Bridge USDC from Stellar to {dest.name}
+        {t("form.heading", undefined, { from: "Stellar", to: dest.name })}
       </h2>
 
       {/* The From and To tiles show the route when the send screen gives them. */}
@@ -1710,12 +1695,12 @@ export function StellarBridgeForm({
                     {spendFrom.slice(0, 4)}…{spendFrom.slice(-4)}
                   </span>
                 ) : address ? (
-                  "No spending address yet"
+                  t("stellarForm.noSpendingAddress")
                 ) : (
-                  "No wallet connected"
+                  t("form.noWallet")
                 )
               }
-              toDetail={destinationCheck.ok ? "Address checks out" : "Native USDC"}
+              toDetail={destinationCheck.ok ? t("form.addressOk") : t("form.nativeUsdc")}
             />
           </div>
 
@@ -1731,18 +1716,27 @@ export function StellarBridgeForm({
               to={sentTo}
               address={target.trim()}
               got={{ amount: quote ? formatUsdc(quote.netBurned - quote.forwardFee) : "—" }}
-              paid={quote ? `${formatUsdc(quote.amount)} USDC` : "—"}
-              fees={quote ? `${formatUsdc(quote.fee)} USDC` : "—"}
+              paid={
+                quote ? t("send.usdcAmount", undefined, { amount: formatUsdc(quote.amount) }) : "—"
+              }
+              fees={
+                quote ? t("send.usdcAmount", undefined, { amount: formatUsdc(quote.fee) }) : "—"
+              }
               date={today()}
               onAgain={startOver}
               share={{
-                text: `USDC sent from Stellar to ${stellarDestination(sentTo).name} with Xebra.`,
+                text: t("form.shareText", undefined, {
+                  from: "Stellar",
+                  to: stellarDestination(sentTo).name,
+                }),
                 url: burnReceipt.explorerUrl,
               }}
               details={[
                 <a key="tx" href={burnReceipt.explorerUrl} target="_blank" rel="noreferrer">
-                  Stellar transaction {burnReceipt.txHash.slice(0, 6)}…
-                  {burnReceipt.txHash.slice(-4)}
+                  {t("form.chainTransaction", undefined, {
+                    chain: "Stellar",
+                    hash: `${burnReceipt.txHash.slice(0, 6)}…${burnReceipt.txHash.slice(-4)}`,
+                  })}
                 </a>,
               ]}
             />
@@ -1750,45 +1744,54 @@ export function StellarBridgeForm({
             <MovingScreen
               lede={
                 stellarDestination(sentTo).claimOnly
-                  ? (sentRelayed ? SUI_RELAYED_RECEIPT : CLAIM_ONLY_RECEIPT).intro
-                  : `Circle moves it to ${stellarDestination(sentTo).name}. Nothing for you to do.`
+                  ? t(sentRelayed ? SUI_RELAYED_RECEIPT : CLAIM_ONLY_RECEIPT)
+                  : t("form.circleMovesRest", undefined, { chain: stellarDestination(sentTo).name })
               }
-              steps={["You approve", "Leaves Stellar", CHECK_STEP, "They get it"]}
+              steps={[
+                t("moving.approve"),
+                t("receipt.step.leaves", undefined, { chain: "Stellar" }),
+                CHECK_STEP,
+                t("moving.receive"),
+              ]}
               done={delivery?.status === "known" && delivery.state === "forwarding" ? 3 : 2}
               nowLine={
                 delivery?.status === "known" && delivery.state === "forwarding"
-                  ? `Circle is delivering to ${stellarDestination(sentTo).name}`
+                  ? t("form.delivering", undefined, { chain: stellarDestination(sentTo).name })
                   : CHECK_PENDING
               }
-              stuck={
-                <>
-                  Your USDC is not lost. Once Circle signs it, anyone can finish it on the{" "}
-                  <a href={`/claim?tx=${encodeURIComponent(burnReceipt.txHash)}`}>claim page</a>.
-                </>
-              }
+              stuck={rich("stellarForm.stuck", {
+                claim: (
+                  <a href={`/claim?tx=${encodeURIComponent(burnReceipt.txHash)}`}>
+                    {t("form.claimPage")}
+                  </a>
+                ),
+              })}
             >
               {pollError && !stalled && (
                 <Notice tone="alarm" title={pollError} className="mt-3">
-                  We can&rsquo;t reach the status service right now. Your transfer is not affected;
-                  check {stellarDestination(sentTo).name} for the USDC, or try again shortly.
+                  {t("form.cantReachBody", undefined, { chain: stellarDestination(sentTo).name })}
                 </Notice>
               )}
               {stalled && (
-                <Notice tone="info" title="Still waiting for delivery" className="mt-3">
+                <Notice tone="info" title={t("form.stillWaiting")} className="mt-3">
                   <p>
                     {delivery?.status === "known" && delivery.state === "forwarding"
-                      ? `Circle is delivering to ${stellarDestination(sentTo).name}.`
+                      ? t("form.deliveringSentence", undefined, {
+                          chain: stellarDestination(sentTo).name,
+                        })
                       : `${CHECK_PENDING}.`}
                   </p>
                   <p className="mt-1.5">
-                    You can track or complete the transfer on the{" "}
-                    <a
-                      href={`/claim?tx=${encodeURIComponent(burnReceipt.txHash)}`}
-                      className="underline underline-offset-2 hover:text-bone"
-                    >
-                      claim page
-                    </a>
-                    .
+                    {rich("form.track", {
+                      claim: (
+                        <a
+                          href={`/claim?tx=${encodeURIComponent(burnReceipt.txHash)}`}
+                          className="underline underline-offset-2 hover:text-bone"
+                        >
+                          {t("form.claimPage")}
+                        </a>
+                      ),
+                    })}
                   </p>
                 </Notice>
               )}
@@ -1796,16 +1799,23 @@ export function StellarBridgeForm({
                 {!delivered &&
                   (saved ? (
                     <p className="max-w-[18rem] text-xs leading-relaxed text-bone/35">
-                      Safe to close this tab. Come back on the same browser and it picks up where it
-                      left off.
+                      {t("stellarForm.safeToClose")}
                     </p>
                   ) : (
                     <p className="max-w-[20rem] text-xs leading-relaxed text-bone/45">
-                      This browser could not save your transfer. Keep this hash to find it again:{" "}
-                      <span className="tabular font-mono text-bone/70">
-                        {burnReceipt.txHash.slice(0, 6)}...{burnReceipt.txHash.slice(-4)}
-                      </span>{" "}
-                      <CopyButton value={burnReceipt.txHash} label="transaction hash" />
+                      {rich("stellarForm.notSaved", {
+                        hash: (
+                          <span className="tabular font-mono text-bone/70">
+                            {burnReceipt.txHash.slice(0, 6)}...{burnReceipt.txHash.slice(-4)}
+                          </span>
+                        ),
+                        copy: (
+                          <CopyButton
+                            value={burnReceipt.txHash}
+                            label={t("form.transactionHash")}
+                          />
+                        ),
+                      })}
                     </p>
                   ))}
               </div>
@@ -1813,16 +1823,22 @@ export function StellarBridgeForm({
           )
         ) : burnReceipt?.kind === "waiting-stellar" ? (
           <MovingScreen
-            lede="Stellar is confirming your payment."
-            steps={["You approve", "Leaves Stellar", CHECK_STEP, "They get it"]}
+            lede={t("stellarForm.confirming")}
+            steps={[
+              t("moving.approve"),
+              t("receipt.step.leaves", undefined, { chain: "Stellar" }),
+              CHECK_STEP,
+              t("moving.receive"),
+            ]}
             done={1}
             nowLine={burnReceipt.statusText}
-            stuck={
-              <>
-                You can track or finish it on the{" "}
-                <a href={`/claim?tx=${encodeURIComponent(burnReceipt.txHash)}`}>claim page</a>.
-              </>
-            }
+            stuck={rich("stellarForm.trackOrFinish", {
+              claim: (
+                <a href={`/claim?tx=${encodeURIComponent(burnReceipt.txHash)}`}>
+                  {t("form.claimPage")}
+                </a>
+              ),
+            })}
           />
         ) : reviewing ? (
           <ReviewScreen
@@ -1833,19 +1849,25 @@ export function StellarBridgeForm({
               quote
                 ? [
                     {
-                      label: "You pay",
+                      label: t("form.youPay"),
                       value: (
                         <>
-                          <CoinLogo /> {formatUsdc(quote.amount)} USDC
+                          <CoinLogo />{" "}
+                          {t("send.usdcAmount", undefined, { amount: formatUsdc(quote.amount) })}
                         </>
                       ),
                     },
-                    { label: "Fees", value: `− ${formatUsdc(quote.fee)} USDC` },
+                    {
+                      label: t("pass.fees"),
+                      value: t("form.minusUsdc", undefined, { amount: formatUsdc(quote.fee) }),
+                    },
                     ...(quote.remainder > 0n
                       ? [
                           {
-                            label: "Stays in your wallet",
-                            value: `${formatUsdc(quote.remainder)} USDC`,
+                            label: t("stellarForm.staysInWallet"),
+                            value: t("send.usdcAmount", undefined, {
+                              amount: formatUsdc(quote.remainder),
+                            }),
                           },
                         ]
                       : []),
@@ -1856,12 +1878,16 @@ export function StellarBridgeForm({
               amount: quote ? formatUsdc(quote.netBurned - quote.forwardFee) : null,
             }}
             after={[
-              { label: "Network fee", value: "A little XLM, in your wallet", wrap: true },
+              {
+                label: t("form.networkFee"),
+                value: t("form.networkFeeValue", undefined, { coin: "XLM" }),
+                wrap: true,
+              },
               ...(dest.claimOnly
                 ? [
                     {
-                      label: `On ${dest.name}`,
-                      value: "They claim it, paying a little gas",
+                      label: t("form.onChain", undefined, { chain: dest.name }),
+                      value: t("stellarForm.theyClaim"),
                       wrap: true,
                     },
                   ]
@@ -1869,23 +1895,25 @@ export function StellarBridgeForm({
             ]}
             result={
               quoteError
-                ? { tone: "no", title: "Could not price this transfer", text: quoteError }
+                ? { tone: "no", title: t("form.noPrice"), text: quoteError }
                 : quote
                   ? {
                       tone: "info",
-                      title: "Ready to send",
-                      text: `Circle moves it to ${dest.name}.`,
+                      title: t("form.ready"),
+                      text: t("form.circleMoves", undefined, { chain: dest.name }),
                     }
                   : undefined
             }
             payLabel={
               submitting
-                ? (step ?? "Working…")
+                ? (step ?? t("form.working"))
                 : sendsWithVeil && ready && veilButton === "checking"
-                  ? "Checking the transfer…"
+                  ? t("stellarForm.checking")
                   : sendsWithVeil && ready && veilButton === "refresh"
-                    ? "Tap to refresh the price"
-                    : `Pay ${quote ? formatUsdc(quote.amount) : amountInput.trim()} USDC`
+                    ? t("stellarForm.refresh")
+                    : t("form.pay", undefined, {
+                        amount: quote ? formatUsdc(quote.amount) : amountInput.trim(),
+                      })
             }
             onPay={bridge}
             onBack={() => setReviewing(false)}
@@ -1897,29 +1925,28 @@ export function StellarBridgeForm({
             {veilWatching && (
               <Notice
                 tone="info"
-                title="Making sure nothing left your account"
+                title={t("stellarForm.veilWatchingTitle")}
                 live="polite"
                 className="mt-5"
               >
-                Veil&apos;s window closed without a result. A transfer it had already sent can still
-                go through for about 2 minutes, so we are watching your balance. Keep this page
-                open, and don&apos;t send again yet.
+                {t("stellarForm.veilWatching")}
               </Notice>
             )}
 
             {/* After a send the balance re-reads lower (the burn spent it) while the quote stays, so
             the shortfall must not show under the receipt. */}
             {!txHash && shortfall !== null && (
-              <Notice tone="alarm" title="Not enough USDC" className="mt-5">
-                {fromSpending ? "Your spending account" : "This wallet"} holds{" "}
-                <span className="tabular">{formatUsdc(balance ?? 0n)}</span> USDC, and this transfer
-                needs <span className="tabular">{formatUsdc(quote?.amount ?? 0n)}</span> including
-                the fee — <span className="tabular">{formatUsdc(shortfall)}</span> short.
+              <Notice tone="alarm" title={t("form.notEnough")} className="mt-5">
+                {rich(fromSpending ? "stellarForm.shortSpending" : "stellarForm.shortWallet", {
+                  balance: <span className="tabular">{formatUsdc(balance ?? 0n)}</span>,
+                  needed: <span className="tabular">{formatUsdc(quote?.amount ?? 0n)}</span>,
+                  short: <span className="tabular">{formatUsdc(shortfall)}</span>,
+                })}
               </Notice>
             )}
 
             {burnReceipt?.kind === "failed" && (
-              <Notice tone="alarm" title="Stellar did not accept the burn" className="mt-5">
+              <Notice tone="alarm" title={t("stellarForm.burnFailedTitle")} className="mt-5">
                 <p>{burnReceipt.message}</p>
                 <p className="mt-2">
                   <a
@@ -1928,14 +1955,14 @@ export function StellarBridgeForm({
                     rel="noreferrer"
                     className="text-xs text-bone/70 underline decoration-bone/25 underline-offset-[3px] transition-colors duration-200 ease-haptic hover:text-bone hover:decoration-bone/50"
                   >
-                    View transaction on stellar.expert
+                    {t("stellarForm.viewTransaction")}
                   </a>
                 </p>
               </Notice>
             )}
 
             {burnReceipt?.kind === "unconfirmed" && (
-              <Notice tone="alarm" title="Could not confirm the burn" className="mt-5">
+              <Notice tone="alarm" title={t("stellarForm.burnUnconfirmedTitle")} className="mt-5">
                 <p>{burnReceipt.message}</p>
                 <p className="tabular mt-2 break-all font-mono text-[0.75rem] text-bone/40">
                   {burnReceipt.txHash}
@@ -1947,7 +1974,7 @@ export function StellarBridgeForm({
                     rel="noreferrer"
                     className="text-xs text-bone/70 underline decoration-bone/25 underline-offset-[3px] transition-colors duration-200 ease-haptic hover:text-bone hover:decoration-bone/50"
                   >
-                    Check it on stellar.expert
+                    {t("stellarForm.checkExpert")}
                   </a>
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -1965,18 +1992,18 @@ export function StellarBridgeForm({
                       )
                     }
                   >
-                    Check Stellar again
+                    {t("stellarForm.checkAgain")}
                   </Button>
                   {/* The way out once stellar.expert has answered: a refresh no longer clears this. */}
                   <Button size="sm" variant="quiet" onClick={startOver}>
-                    Start over
+                    {t("stellarForm.startOver")}
                   </Button>
                 </div>
               </Notice>
             )}
 
             {burnReceipt?.kind === "not-sent" && (
-              <Notice tone="alarm" title="The burn was not sent" className="mt-5">
+              <Notice tone="alarm" title={t("stellarForm.burnNotSentTitle")} className="mt-5">
                 <p>{burnReceipt.message}</p>
                 <p className="tabular mt-2 break-all font-mono text-[0.75rem] text-bone/40">
                   {burnReceipt.txHash}
@@ -1988,7 +2015,7 @@ export function StellarBridgeForm({
                     rel="noreferrer"
                     className="text-xs text-bone/70 underline decoration-bone/25 underline-offset-[3px] transition-colors duration-200 ease-haptic hover:text-bone hover:decoration-bone/50"
                   >
-                    View transaction on stellar.expert
+                    {t("stellarForm.viewTransaction")}
                   </a>
                 </p>
               </Notice>
@@ -2009,19 +2036,16 @@ export function StellarBridgeForm({
             {!txHash && health?.status === "down" && (
               <Notice
                 tone="alarm"
-                title={`Circle is not delivering to ${dest.name} right now`}
+                title={t("form.circleDown", undefined, { chain: dest.name })}
                 className="mt-5"
               >
                 <p>{health.reasons[0]}</p>
-                <p className="mt-1.5 text-bone/35">
-                  Bridging is paused so your USDC is not burned into a transfer nobody can complete.
-                  This page checks again every minute.
-                </p>
+                <p className="mt-1.5 text-bone/35">{t("form.paused")}</p>
               </Notice>
             )}
             {!txHash && health?.status === "degraded" && (
               <p className="mt-5 text-[0.75rem] leading-relaxed text-bone/40">
-                {health.reasons[0]}. You can still bridge.
+                {t("form.degraded", undefined, { reason: health.reasons[0] ?? "" })}
               </p>
             )}
           </ReviewScreen>
@@ -2038,7 +2062,7 @@ export function StellarBridgeForm({
                 onAddressChange={typeSpendingAddress}
                 problem={
                   veilSecretPasted
-                    ? "That was a secret key, so we cleared it. Never paste a secret key into any website. Paste the spending address, which starts with G."
+                    ? t("stellarForm.secretKey")
                     : (spendingInput.problem ?? spendingProblem)
                 }
                 holds={
@@ -2069,9 +2093,9 @@ export function StellarBridgeForm({
 
             {to === undefined && destinations.length > 1 && (
               <div className="mt-6">
-                <PickerLabel>Send to</PickerLabel>
+                <PickerLabel>{t("route.sendTo")}</PickerLabel>
                 <ChainPicker
-                  legend="Destination chain"
+                  legend={t("form.destinationChain")}
                   name="destination-chain"
                   options={destinations}
                   value={destId}
@@ -2082,20 +2106,24 @@ export function StellarBridgeForm({
             )}
 
             {domainProblem && !txHash && (
-              <Notice tone="alarm" title={`Not sending to ${dest.name} right now`} className="mb-5">
+              <Notice
+                tone="alarm"
+                title={t("stellarForm.notSendingTitle", undefined, { chain: dest.name })}
+                className="mb-5"
+              >
                 {domainProblem}
               </Notice>
             )}
 
             <AddressField
               id="destination"
-              label={`Their ${dest.name} address`}
+              label={t("form.theirAddress", undefined, { chain: dest.name })}
               value={destination}
               onChange={(v) => {
                 setDestination(v);
                 setSubmitError(null);
               }}
-              placeholder={destId === "sui" ? "0x… or name.sui" : dest.addressPlaceholder}
+              placeholder={destId === "sui" ? t("form.suiPlaceholder") : dest.addressPlaceholder}
               disabled={submitting || Boolean(txHash)}
               receiver={{
                 to: destId,
@@ -2149,29 +2177,28 @@ export function StellarBridgeForm({
             {veilWatching && (
               <Notice
                 tone="info"
-                title="Making sure nothing left your account"
+                title={t("stellarForm.veilWatchingTitle")}
                 live="polite"
                 className="mt-5"
               >
-                Veil&apos;s window closed without a result. A transfer it had already sent can still
-                go through for about 2 minutes, so we are watching your balance. Keep this page
-                open, and don&apos;t send again yet.
+                {t("stellarForm.veilWatching")}
               </Notice>
             )}
 
             {/* After a send the balance re-reads lower (the burn spent it) while the quote stays, so
             the shortfall must not show under the receipt. */}
             {!txHash && shortfall !== null && (
-              <Notice tone="alarm" title="Not enough USDC" className="mt-5">
-                {fromSpending ? "Your spending account" : "This wallet"} holds{" "}
-                <span className="tabular">{formatUsdc(balance ?? 0n)}</span> USDC, and this transfer
-                needs <span className="tabular">{formatUsdc(quote?.amount ?? 0n)}</span> including
-                the fee — <span className="tabular">{formatUsdc(shortfall)}</span> short.
+              <Notice tone="alarm" title={t("form.notEnough")} className="mt-5">
+                {rich(fromSpending ? "stellarForm.shortSpending" : "stellarForm.shortWallet", {
+                  balance: <span className="tabular">{formatUsdc(balance ?? 0n)}</span>,
+                  needed: <span className="tabular">{formatUsdc(quote?.amount ?? 0n)}</span>,
+                  short: <span className="tabular">{formatUsdc(shortfall)}</span>,
+                })}
               </Notice>
             )}
 
             {burnReceipt?.kind === "failed" && (
-              <Notice tone="alarm" title="Stellar did not accept the burn" className="mt-5">
+              <Notice tone="alarm" title={t("stellarForm.burnFailedTitle")} className="mt-5">
                 <p>{burnReceipt.message}</p>
                 <p className="mt-2">
                   <a
@@ -2180,14 +2207,14 @@ export function StellarBridgeForm({
                     rel="noreferrer"
                     className="text-xs text-bone/70 underline decoration-bone/25 underline-offset-[3px] transition-colors duration-200 ease-haptic hover:text-bone hover:decoration-bone/50"
                   >
-                    View transaction on stellar.expert
+                    {t("stellarForm.viewTransaction")}
                   </a>
                 </p>
               </Notice>
             )}
 
             {burnReceipt?.kind === "unconfirmed" && (
-              <Notice tone="alarm" title="Could not confirm the burn" className="mt-5">
+              <Notice tone="alarm" title={t("stellarForm.burnUnconfirmedTitle")} className="mt-5">
                 <p>{burnReceipt.message}</p>
                 <p className="tabular mt-2 break-all font-mono text-[0.75rem] text-bone/40">
                   {burnReceipt.txHash}
@@ -2199,7 +2226,7 @@ export function StellarBridgeForm({
                     rel="noreferrer"
                     className="text-xs text-bone/70 underline decoration-bone/25 underline-offset-[3px] transition-colors duration-200 ease-haptic hover:text-bone hover:decoration-bone/50"
                   >
-                    Check it on stellar.expert
+                    {t("stellarForm.checkExpert")}
                   </a>
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -2217,18 +2244,18 @@ export function StellarBridgeForm({
                       )
                     }
                   >
-                    Check Stellar again
+                    {t("stellarForm.checkAgain")}
                   </Button>
                   {/* The way out once stellar.expert has answered: a refresh no longer clears this. */}
                   <Button size="sm" variant="quiet" onClick={startOver}>
-                    Start over
+                    {t("stellarForm.startOver")}
                   </Button>
                 </div>
               </Notice>
             )}
 
             {burnReceipt?.kind === "not-sent" && (
-              <Notice tone="alarm" title="The burn was not sent" className="mt-5">
+              <Notice tone="alarm" title={t("stellarForm.burnNotSentTitle")} className="mt-5">
                 <p>{burnReceipt.message}</p>
                 <p className="tabular mt-2 break-all font-mono text-[0.75rem] text-bone/40">
                   {burnReceipt.txHash}
@@ -2240,7 +2267,7 @@ export function StellarBridgeForm({
                     rel="noreferrer"
                     className="text-xs text-bone/70 underline decoration-bone/25 underline-offset-[3px] transition-colors duration-200 ease-haptic hover:text-bone hover:decoration-bone/50"
                   >
-                    View transaction on stellar.expert
+                    {t("stellarForm.viewTransaction")}
                   </a>
                 </p>
               </Notice>
@@ -2261,19 +2288,16 @@ export function StellarBridgeForm({
             {!txHash && health?.status === "down" && (
               <Notice
                 tone="alarm"
-                title={`Circle is not delivering to ${dest.name} right now`}
+                title={t("form.circleDown", undefined, { chain: dest.name })}
                 className="mt-5"
               >
                 <p>{health.reasons[0]}</p>
-                <p className="mt-1.5 text-bone/35">
-                  Bridging is paused so your USDC is not burned into a transfer nobody can complete.
-                  This page checks again every minute.
-                </p>
+                <p className="mt-1.5 text-bone/35">{t("form.paused")}</p>
               </Notice>
             )}
             {!txHash && health?.status === "degraded" && (
               <p className="mt-5 text-[0.75rem] leading-relaxed text-bone/40">
-                {health.reasons[0]}. You can still bridge.
+                {t("form.degraded", undefined, { reason: health.reasons[0] ?? "" })}
               </p>
             )}
 
@@ -2282,10 +2306,10 @@ export function StellarBridgeForm({
               onClick={address ? () => setReviewing(true) : connect}
             >
               {!address
-                ? "Connect wallet to continue"
+                ? t("form.connectToContinue")
                 : !spendFrom
-                  ? "Enter your spending address"
-                  : "Continue"}
+                  ? t("stellarForm.enterSpending")
+                  : t("form.continue")}
             </SendCta>
           </>
         )}

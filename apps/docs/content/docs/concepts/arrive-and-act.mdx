@@ -12,12 +12,17 @@ Stellar transaction that mints it, deposits it into a vault for the person it wa
 deposit happens or nothing does.** The source is its README,
 [`contracts/stellar-arrival`](https://github.com/xebra-org/xebra/tree/main/contracts/stellar-arrival).
 
+**Try it:** the demo in
+[`apps/arrive`](https://github.com/xebra-org/xebra/tree/main/apps/arrive) runs the whole flow with
+test money it gets for you, including a vault that refuses. No wallet needed.
+
 ## How a transfer goes
 
 1. The sender burns USDC and names the arrival contract as **both** `mintRecipient` and
    `destinationCaller`, with a hook saying who it is for and what to do with it. Always build the
-   burn with `buildArrivalBurn` (`scripts/arrival/hook.mjs`): it sets `destinationCaller`, and
-   refuses the arrival and USDC contracts as beneficiary.
+   burn with `buildArrivalBurn` from `@xebra/sdk/arrival` (in the repository, not in a published
+   version yet): it sets `destinationCaller`, and refuses the arrival and USDC contracts as
+   beneficiary.
 2. Once Circle signs, anyone calls `arrive(message, attestation)` on Stellar. Nobody else can mint
    the message.
 3. The contract calls Circle's `MessageTransmitter`, pays the fee named in the hook, and has the

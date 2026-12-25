@@ -38,7 +38,7 @@ import {
 } from "./send-ui";
 
 /**
- * Sends a coin that is not USDC (USDT0, PYUSD or USDe) between Stellar and an EVM chain, over
+ * Sends a coin that is not USDC (USDT0, PYUSD, USDe or sUSDe) between Stellar and an EVM chain, over
  * LayerZero. Priced and built by Xebra's own API (`/v1/quote`, `/v1/transfers` with `coin`), which
  * checks the receiver before anything is signed. The wallet signs the steps in order: an approval
  * where the coin needs one, the send (which is the issuer's own contract: Xebra holds nothing), then

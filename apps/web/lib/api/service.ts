@@ -1,6 +1,7 @@
 import { StrKey } from "@stellar/stellar-sdk";
 import { type CircleHealth, IrisUnavailable } from "@xebra/cctp-client";
 import { type BurnRecipient, FINALITY, encodeReceiveMessage } from "@xebra/cctp-evm";
+import type { Coin } from "@xebra/sdk";
 import {
   InsufficientUsdcError,
   StellarSimulationError,
@@ -113,7 +114,7 @@ export interface Fees {
 
 export interface Quote {
   /** Absent means USDC. */
-  coin?: "USDC" | "USDT0" | "PYUSD" | "USDe";
+  coin?: Coin;
   from: SourceId;
   to: DestId;
   speed: Speed;

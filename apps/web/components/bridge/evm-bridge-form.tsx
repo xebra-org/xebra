@@ -43,6 +43,8 @@ import {
 import { ensureChain } from "../../lib/evm-rpc";
 import { type WrapperSettings, getWrapperSettings, termsFor } from "../../lib/evm-wrapper";
 import { formatError, reportError } from "../../lib/format-error";
+import { t } from "../../lib/i18n";
+import { rich } from "../../lib/i18n/rich";
 import { linkFields } from "../../lib/link-prefill";
 import { unitsToInput } from "../../lib/max-amount";
 import { noteArrived, noteSent } from "../../lib/my-transfers";
@@ -282,7 +284,7 @@ export function EvmBridgeForm({
   const amountError = useMemo(() => {
     if (amountInput.trim() === "") return null;
     try {
-      return parseUsdc6(amountInput) <= 0n ? "Enter an amount greater than zero." : null;
+      return parseUsdc6(amountInput) <= 0n ? t("form.amountZero") : null;
     } catch {
       return friendlyAmountError(amountInput, 6);
     }
@@ -419,9 +421,9 @@ export function EvmBridgeForm({
     plan && !plan.ok && plan.kind === "cap"
       ? plan.reason
       : wrapperAddress && wrapperSettings === null
-        ? `We could not read Xebra's contract on ${source.name} just now. Try again in a moment.`
+        ? t("evmForm.contractUnreadRetry", undefined, { chain: source.name })
         : healthUnavailable
-          ? "We could not get Circle's delivery fee just now. Try again in a moment."
+          ? t("form.noDeliveryFee")
           : null;
 
   // The wallet's USDC on the source chain. Only asked once the wallet is known to be on that
@@ -481,7 +483,7 @@ export function EvmBridgeForm({
       } else {
         consecutiveFailures += 1;
         if (consecutiveFailures >= CONSECUTIVE_POLL_FAILURES_THRESHOLD) {
-          setPollError("can't reach the status service");
+          setPollError(t("form.cantReach"));
         }
         setDelivery(result);
       }
@@ -598,21 +600,21 @@ export function EvmBridgeForm({
       const settings = wrapperAddress ? await getWrapperSettings(source.cctpDomainId) : undefined;
       if (wrapperAddress) {
         setWrapperSettings(settings);
-        if (!settings) return `We could not read Xebra's contract on ${source.name} just now.`;
+        if (!settings) return t("evmForm.contractUnread", undefined, { chain: source.name });
       }
       const fresh = await getRouteHealth(source.cctpDomainId, destination.cctpDomainId, opening);
       setHealthState({ key: healthKey, value: fresh });
       if (fresh?.status === "down") {
-        return `Circle is not able to deliver to ${destination.name} right now. ${fresh.reasons[0] ?? ""}`.trim();
+        return `${t("evmForm.circleCant", undefined, { chain: destination.name })} ${fresh.reasons[0] ?? ""}`.trim();
       }
       const freshTier = tierFor(fresh, source, speedAtSigning);
       if (!freshTier) {
         return speedAtSigning === "fast" && fresh?.tiers?.standard
-          ? "Circle is not offering Fast on this route right now. Choose Standard, or try again shortly."
-          : "We could not get Circle's delivery fee just now.";
+          ? t("evmForm.noFast")
+          : t("evmForm.noDeliveryFee");
       }
       const latest = planFor(amount, freshTier, destination, opening, settings);
-      if (!latest) return `We could not read Xebra's contract on ${source.name} just now.`;
+      if (!latest) return t("evmForm.contractUnread", undefined, { chain: source.name });
       return latest.ok
         ? {
             tier: freshTier,
@@ -629,7 +631,7 @@ export function EvmBridgeForm({
       // committed, because this is the last moment declining costs nothing.
       const priced = await priceNow();
       if (typeof priced === "string") {
-        setSubmitError(messageError(`${priced} Nothing was sent.`));
+        setSubmitError(messageError(t("form.nothingSent", undefined, { reason: priced })));
         return;
       }
       // Circle's fee drifts by a few percent over minutes. If the total went up, stop and show it
@@ -638,8 +640,11 @@ export function EvmBridgeForm({
       if (priced.fee > plan.fee) {
         setSubmitError(
           messageError(
-            `The fee moved while you were reviewing: it is now ${formatUsdc6(priced.fee)} USDC, was ${formatUsdc6(plan.fee)}. Nothing was sent. Check the new total and confirm again.`,
-            { title: "The fee changed while you were reviewing" },
+            t("evmForm.feeMoved", undefined, {
+              fee: formatUsdc6(priced.fee),
+              before: formatUsdc6(plan.fee),
+            }),
+            { title: t("form.feeChanged") },
           ),
         );
         return;
@@ -671,9 +676,7 @@ export function EvmBridgeForm({
         currentMaxFee: async () => {
           const again = await priceNow();
           if (typeof again === "string") {
-            throw new Error(
-              `${again} Nothing was burned; the approval is still in place. Send again.`,
-            );
+            throw new Error(t("evmForm.nothingBurned", undefined, { reason: again }));
           }
           return again.maxFee;
         },
@@ -734,12 +737,12 @@ export function EvmBridgeForm({
     txHash && sent
       ? {
           eta: sent.fast
-            ? "A Fast transfer usually lands in under a minute."
-            : `A Standard transfer from ${source.name} usually takes ${source.standardEta}.`,
+            ? t("evmForm.etaFast")
+            : t("evmForm.etaStandard", undefined, { chain: source.name, eta: source.standardEta }),
           burnUrl: explorerTxUrl(source, txHash),
           claimHref: `/claim?tx=${encodeURIComponent(txHash)}&src=${source.cctpDomainId}`,
           expires: sent.fast,
-          claimableLine: `Circle has attested this transfer but has not delivered it to ${sent.destination.name}.`,
+          claimableLine: t("evmForm.claimable", undefined, { chain: sent.destination.name }),
         }
       : undefined;
 
@@ -772,9 +775,9 @@ export function EvmBridgeForm({
   });
   const destinationPicker = to === undefined && pickerOptions.length > 1 && (
     <div className="mt-6">
-      <PickerLabel>Send to</PickerLabel>
+      <PickerLabel>{t("route.sendTo")}</PickerLabel>
       <ChainPicker
-        legend="Destination chain"
+        legend={t("form.destinationChain")}
         name="evm-destination-chain"
         options={pickerOptions}
         value={relayedTo ?? destId}
@@ -792,8 +795,10 @@ export function EvmBridgeForm({
     return (
       <>
         <h2 id="bridge-heading" className="sr-only">
-          Bridge USDC from {source.name} to{" "}
-          {claimedOn ? claimedOn.name : relayedTo === "sui" ? "Sui" : "Stellar"}
+          {t("form.heading", undefined, {
+            from: source.name,
+            to: claimedOn ? claimedOn.name : relayedTo === "sui" ? "Sui" : "Stellar",
+          })}
         </h2>
         <SendBody>
           <EvmStellarPanel
@@ -824,14 +829,16 @@ export function EvmBridgeForm({
     shownDelivery?.status === "known" &&
     (shownDelivery.state === "forwarding" || shownDelivery.state === "claimable");
   const payLabel = !address
-    ? "Connect an EVM wallet"
+    ? t("form.connectEvm")
     : !onSource
       ? switching
-        ? `Switching to ${source.name}…`
-        : `Switch wallet to ${source.name}`
+        ? t("evmForm.switching", undefined, { chain: source.name })
+        : t("evmForm.switchWallet", undefined, { chain: source.name })
       : submitting
-        ? (step ?? "Working…")
-        : `Pay ${amount !== null ? formatUsdc6(amount) : amountInput.trim()} USDC`;
+        ? (step ?? t("form.working"))
+        : t("form.pay", undefined, {
+            amount: amount !== null ? formatUsdc6(amount) : amountInput.trim(),
+          });
 
   // Shown on the send screen and again on review, where the transfer is signed.
   const notices = (
@@ -839,16 +846,13 @@ export function EvmBridgeForm({
       {/* After a send the balance re-reads lower (the burn spent it) while the amount stays, so
           the shortfall must not show under the receipt. */}
       {!txHash && short && balance !== null && amount !== null && (
-        <Notice tone="alarm" title="Not enough USDC" className="mt-5">
-          This wallet holds <span className="tabular">{formatUsdc6(balance)}</span> USDC on{" "}
-          {source.name}
-          {source.id === "arc" ? (
-            <>
-              , of which <span className="tabular">{formatUsdc6(spendable ?? 0n)}</span> can be sent
-              once gas is kept back
-            </>
-          ) : null}
-          . This transfer needs <span className="tabular">{formatUsdc6(amount)}</span>.
+        <Notice tone="alarm" title={t("form.notEnough")} className="mt-5">
+          {rich(source.id === "arc" ? "evmForm.shortArc" : "evmForm.short", {
+            balance: <span className="tabular">{formatUsdc6(balance)}</span>,
+            chain: source.name,
+            spendable: <span className="tabular">{formatUsdc6(spendable ?? 0n)}</span>,
+            needed: <span className="tabular">{formatUsdc6(amount)}</span>,
+          })}
         </Notice>
       )}
 
@@ -857,19 +861,16 @@ export function EvmBridgeForm({
       {!txHash && health?.status === "down" && (
         <Notice
           tone="alarm"
-          title={`Circle is not delivering to ${dest.name} right now`}
+          title={t("form.circleDown", undefined, { chain: dest.name })}
           className="mt-5"
         >
           <p>{health.reasons[0]}</p>
-          <p className="mt-1.5 text-bone/35">
-            Bridging is paused so your USDC is not burned into a transfer nobody can complete. This
-            page checks again every minute.
-          </p>
+          <p className="mt-1.5 text-bone/35">{t("form.paused")}</p>
         </Notice>
       )}
       {!txHash && health?.status === "degraded" && (
         <p className="-mt-2 mb-4 text-[0.75rem] leading-relaxed text-bone/40">
-          {health.reasons[0]}. You can still bridge.
+          {t("form.degraded", undefined, { reason: health.reasons[0] ?? "" })}
         </p>
       )}
     </>
@@ -878,7 +879,7 @@ export function EvmBridgeForm({
   return (
     <>
       <h2 id="bridge-heading" className="sr-only">
-        Bridge USDC from {source.name} to {dest.name}
+        {t("form.heading", undefined, { from: source.name, to: dest.name })}
       </h2>
 
       {/* The From and To tiles show the route when the send screen gives them. */}
@@ -895,10 +896,10 @@ export function EvmBridgeForm({
                     {address.slice(0, 6)}…{address.slice(-4)}
                   </span>
                 ) : (
-                  "No wallet connected"
+                  t("form.noWallet")
                 )
               }
-              toDetail={recipientCheck.ok ? "Address checks out" : "Native USDC"}
+              toDetail={recipientCheck.ok ? t("form.addressOk") : t("form.nativeUsdc")}
             />
           </div>
 
@@ -909,17 +910,19 @@ export function EvmBridgeForm({
       <SendBody>
         {txHash && sent && reverted ? (
           <div className="xs-screen">
-            <h1 className="screen-title">Not sent</h1>
+            <h1 className="screen-title">{t("evmForm.notSent")}</h1>
             <div className="xs-plate">
-              <Notice tone="alarm" title={`${source.name} reverted the transfer`}>
-                The transaction was mined and failed, so nothing was burned and your USDC has not
-                left your wallet. The gas for it was spent.
+              <Notice
+                tone="alarm"
+                title={t("evmForm.revertedTitle", undefined, { chain: source.name })}
+              >
+                {t("evmForm.reverted")}
                 <p className="tabular mt-2 break-all font-mono text-[0.75rem] text-bone/40">
                   {txHash}
                 </p>
               </Notice>
               <button type="button" className="second mt-3" onClick={startAgain}>
-                Start again
+                {t("evmForm.startAgain")}
               </button>
             </div>
           </div>
@@ -928,18 +931,24 @@ export function EvmBridgeForm({
             from={source.id}
             to={sent.destination.id}
             address={sent.recipient}
-            got={{ label: "They got about", amount: formatUsdc6(sent.paid - sent.fee) }}
-            paid={`${formatUsdc6(sent.paid)} USDC`}
-            fees={`${formatUsdc6(sent.fee)} USDC`}
+            got={{ label: t("form.theyGotAbout"), amount: formatUsdc6(sent.paid - sent.fee) }}
+            paid={t("send.usdcAmount", undefined, { amount: formatUsdc6(sent.paid) })}
+            fees={t("send.usdcAmount", undefined, { amount: formatUsdc6(sent.fee) })}
             date={today()}
             onAgain={startAgain}
             share={{
-              text: `USDC sent from ${source.name} to ${sent.destination.name} with Xebra.`,
+              text: t("form.shareText", undefined, {
+                from: source.name,
+                to: sent.destination.name,
+              }),
               url: explorerTxUrl(source, txHash),
             }}
             details={[
               <a key="burn" href={explorerTxUrl(source, txHash)} target="_blank" rel="noreferrer">
-                {source.name} transaction {txHash.slice(0, 6)}…{txHash.slice(-4)}
+                {t("form.chainTransaction", undefined, {
+                  chain: source.name,
+                  hash: `${txHash.slice(0, 6)}…${txHash.slice(-4)}`,
+                })}
               </a>,
               ...(shownDelivery?.status === "known" && shownDelivery.forwardTxHash
                 ? [
@@ -949,8 +958,10 @@ export function EvmBridgeForm({
                       target="_blank"
                       rel="noreferrer"
                     >
-                      {sent.destination.name} transaction {shownDelivery.forwardTxHash.slice(0, 6)}…
-                      {shownDelivery.forwardTxHash.slice(-4)}
+                      {t("form.chainTransaction", undefined, {
+                        chain: sent.destination.name,
+                        hash: `${shownDelivery.forwardTxHash.slice(0, 6)}…${shownDelivery.forwardTxHash.slice(-4)}`,
+                      })}
                     </a>,
                   ]
                 : []),
@@ -958,8 +969,13 @@ export function EvmBridgeForm({
           />
         ) : txHash && sent ? (
           <MovingScreen
-            lede={`${receiptRoute?.eta ?? ""} Circle moves it to ${sent.destination.name}. Nothing for you to do.`.trim()}
-            steps={["You approve", `Leaves ${source.name}`, CHECK_STEP, "They get it"]}
+            lede={`${receiptRoute?.eta ?? ""} ${t("form.circleMovesRest", undefined, { chain: sent.destination.name })}`.trim()}
+            steps={[
+              t("moving.approve"),
+              t("receipt.step.leaves", undefined, { chain: source.name }),
+              CHECK_STEP,
+              t("moving.receive"),
+            ]}
             done={
               signed
                 ? 3
@@ -971,31 +987,29 @@ export function EvmBridgeForm({
             nowLine={
               shownDelivery?.status === "known"
                 ? shownDelivery.state === "forwarding"
-                  ? `Circle is delivering to ${sent.destination.name}`
+                  ? t("form.delivering", undefined, { chain: sent.destination.name })
                   : shownDelivery.state === "claimable"
-                    ? `${CHECK_DONE}. It needs claiming`
+                    ? t("evmForm.needsClaiming", undefined, { done: CHECK_DONE })
                     : shownDelivery.state === "failed"
-                      ? `Circle could not deliver this to ${sent.destination.name}`
+                      ? t("evmForm.couldNotDeliver", undefined, { chain: sent.destination.name })
                       : CHECK_PENDING
                 : shownDelivery?.status === "unknown"
-                  ? "We cannot read Circle's status right now"
+                  ? t("evmForm.statusUnread")
                   : CHECK_PENDING
             }
-            stuck={
-              <>
-                {STUCK_LEAD}{" "}
+            stuck={rich("evmForm.stuck", {
+              lead: STUCK_LEAD,
+              claim: (
                 <a
                   href={
                     receiptRoute?.claimHref ??
                     `/claim?tx=${encodeURIComponent(txHash)}&src=${source.cctpDomainId}`
                   }
                 >
-                  claim page
+                  {t("form.claimPage")}
                 </a>
-                . If you sped up or cancelled this in your wallet, look up the new transaction hash
-                there.
-              </>
-            }
+              ),
+            })}
           >
             <p className="hint num mt-3 flex items-center justify-center gap-2">
               <a
@@ -1004,15 +1018,15 @@ export function EvmBridgeForm({
                 rel="noreferrer"
                 className="underline underline-offset-2"
               >
-                {source.name} transaction {txHash.slice(0, 6)}…{txHash.slice(-4)}
+                {t("form.chainTransaction", undefined, {
+                  chain: source.name,
+                  hash: `${txHash.slice(0, 6)}…${txHash.slice(-4)}`,
+                })}
               </a>
-              <CopyButton value={txHash} label="transaction hash" />
+              <CopyButton value={txHash} label={t("form.transactionHash")} />
             </p>
             {/* Circle's Forwarding Service mints on these routes; nothing here takes part in it. */}
-            <LeaveLine>
-              Safe to close this tab: Circle delivers it without this page. To check on it later,
-              look up the transaction above on the claim page.
-            </LeaveLine>
+            <LeaveLine>{t("evmForm.safeToClose")}</LeaveLine>
             {shownDelivery &&
               (shownDelivery.status === "unknown" ||
                 shownDelivery.state === "failed" ||
@@ -1026,30 +1040,30 @@ export function EvmBridgeForm({
               )}
             {pollError && !stalled && (
               <Notice tone="alarm" title={pollError} className="mt-3">
-                We can&rsquo;t reach the status service right now. Your transfer is not affected;
-                check {sent.destination.name} for the USDC, or try again shortly.
+                {t("form.cantReachBody", undefined, { chain: sent.destination.name })}
               </Notice>
             )}
             {stalled && (
-              <Notice tone="info" title="Still waiting for delivery" className="mt-3">
+              <Notice tone="info" title={t("form.stillWaiting")} className="mt-3">
                 <p>
                   {shownDelivery?.status === "known" && shownDelivery.state === "forwarding"
-                    ? `Circle is delivering to ${sent.destination.name}.`
+                    ? t("form.deliveringSentence", undefined, { chain: sent.destination.name })
                     : `${CHECK_PENDING}.`}
                 </p>
                 <p className="mt-1.5">
-                  You can track or complete the transfer on the{" "}
-                  <a
-                    href={
-                      receiptRoute?.claimHref ??
-                      `/claim?tx=${encodeURIComponent(txHash)}&src=${source.cctpDomainId}`
-                    }
-                    className="underline underline-offset-2 hover:text-bone"
-                  >
-                    claim page
-                  </a>
-                  . If you sped up or cancelled this in your wallet, look up the new transaction
-                  hash on the claim page.
+                  {rich("evmForm.track", {
+                    claim: (
+                      <a
+                        href={
+                          receiptRoute?.claimHref ??
+                          `/claim?tx=${encodeURIComponent(txHash)}&src=${source.cctpDomainId}`
+                        }
+                        className="underline underline-offset-2 hover:text-bone"
+                      >
+                        {t("form.claimPage")}
+                      </a>
+                    ),
+                  })}
                 </p>
               </Notice>
             )}
@@ -1063,19 +1077,39 @@ export function EvmBridgeForm({
               plan?.ok && amount !== null
                 ? [
                     {
-                      label: "You pay",
+                      label: t("form.youPay"),
                       value: (
                         <>
-                          <CoinLogo /> {formatUsdc6(amount)} USDC
+                          <CoinLogo />{" "}
+                          {t("send.usdcAmount", undefined, { amount: formatUsdc6(amount) })}
                         </>
                       ),
                     },
-                    { label: "Delivery fee", value: `− ${formatUsdc6(plan.deliveryFee)} USDC` },
+                    {
+                      label: t("form.deliveryFee"),
+                      value: t("form.minusUsdc", undefined, {
+                        amount: formatUsdc6(plan.deliveryFee),
+                      }),
+                    },
                     ...(plan.speedFee > 0n
-                      ? [{ label: "Fast transfer", value: `− ${formatUsdc6(plan.speedFee)} USDC` }]
+                      ? [
+                          {
+                            label: t("form.fastTransfer"),
+                            value: t("form.minusUsdc", undefined, {
+                              amount: formatUsdc6(plan.speedFee),
+                            }),
+                          },
+                        ]
                       : []),
                     ...(plan.xebraFee > 0n
-                      ? [{ label: "Xebra fee", value: `− ${formatUsdc6(plan.xebraFee)} USDC` }]
+                      ? [
+                          {
+                            label: t("form.xebraFee"),
+                            value: t("form.minusUsdc", undefined, {
+                              amount: formatUsdc6(plan.xebraFee),
+                            }),
+                          },
+                        ]
                       : []),
                   ]
                 : []
@@ -1083,23 +1117,23 @@ export function EvmBridgeForm({
             receive={{ amount: plan?.ok ? formatUsdc6(plan.received) : null }}
             after={[
               {
-                label: "Network fee",
-                value: `A little ${source.nativeCurrency.symbol}, in your wallet`,
+                label: t("form.networkFee"),
+                value: t("form.networkFeeValue", undefined, { coin: source.nativeCurrency.symbol }),
                 wrap: true,
               },
               {
-                label: "Usually takes",
-                value: chosenSpeed === "fast" ? "under a minute" : source.standardEta,
+                label: t("evmForm.usuallyTakes"),
+                value: chosenSpeed === "fast" ? t("evmForm.underMinute") : source.standardEta,
               },
             ]}
             result={
               quoteError
-                ? { tone: "no", title: "Could not price this transfer", text: quoteError }
+                ? { tone: "no", title: t("form.noPrice"), text: quoteError }
                 : plan?.ok
                   ? {
                       tone: "info",
-                      title: "Ready to send",
-                      text: `Circle moves it to ${dest.name}.`,
+                      title: t("form.ready"),
+                      text: t("form.circleMoves", undefined, { chain: dest.name }),
                     }
                   : undefined
             }
@@ -1110,7 +1144,7 @@ export function EvmBridgeForm({
             payDisabled={Boolean(address) && (onSource ? !ready : switching)}
           >
             {address && onSource && !submitting && (
-              <p className="hint">Two prompts in your wallet: an approval, then the transfer.</p>
+              <p className="hint">{t("evmForm.twoPrompts")}</p>
             )}
             {notices}
           </ReviewScreen>
@@ -1137,7 +1171,7 @@ export function EvmBridgeForm({
               }
               hint={
                 balance !== null && source.id === "arc"
-                  ? `Arc pays gas in USDC, so ${formatUsdc6(ARC_GAS_RESERVE_UNITS)} is kept back.`
+                  ? t("evmForm.arcGas", undefined, { amount: formatUsdc6(ARC_GAS_RESERVE_UNITS) })
                   : undefined
               }
             />
@@ -1146,13 +1180,13 @@ export function EvmBridgeForm({
 
             <AddressField
               id="destination"
-              label={`Their ${dest.name} address`}
+              label={t("form.theirAddress", undefined, { chain: dest.name })}
               value={recipientInput}
               onChange={(v) => {
                 setRecipientInput(v);
                 setSubmitError(null);
               }}
-              placeholder={dest.evm ? "0x…" : "Recipient wallet"}
+              placeholder={dest.evm ? "0x…" : t("evmForm.recipientWallet")}
               disabled={busy}
               receiver={{
                 to: destId,
@@ -1182,13 +1216,19 @@ export function EvmBridgeForm({
 
             {fastOffered && (
               <div className="mb-5 mt-6">
-                <PickerLabel>Speed</PickerLabel>
+                <PickerLabel>{t("evmForm.speed")}</PickerLabel>
                 <SpeedPicker
                   value={speed}
                   onChange={setSpeed}
                   disabled={busy}
-                  fastDetail={`Under a minute · ${fastFee !== null ? `+${formatUsdc6(fastFee)} USDC` : "small extra fee"}`}
-                  standardDetail={`${source.standardEta} · no extra fee`}
+                  fastDetail={
+                    fastFee !== null
+                      ? t("evmForm.fastDetail", undefined, { amount: formatUsdc6(fastFee) })
+                      : t("evmForm.fastDetailUnknown")
+                  }
+                  standardDetail={t("evmForm.standardDetail", undefined, {
+                    eta: source.standardEta,
+                  })}
                 />
               </div>
             )}
@@ -1200,7 +1240,7 @@ export function EvmBridgeForm({
             />
 
             {quoteError && (
-              <Notice tone="alarm" title="Could not price this transfer" className="mb-5">
+              <Notice tone="alarm" title={t("form.noPrice")} className="mb-5">
                 {quoteError}
               </Notice>
             )}
@@ -1212,12 +1252,12 @@ export function EvmBridgeForm({
               onClick={!address ? connect : onSource ? () => setReviewing(true) : switchChain}
             >
               {!address
-                ? "Connect wallet to continue"
+                ? t("form.connectToContinue")
                 : !onSource
                   ? switching
-                    ? `Switching to ${source.name}…`
-                    : `Switch wallet to ${source.name}`
-                  : "Continue"}
+                    ? t("evmForm.switching", undefined, { chain: source.name })
+                    : t("evmForm.switchWallet", undefined, { chain: source.name })
+                  : t("form.continue")}
             </SendCta>
           </>
         )}

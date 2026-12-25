@@ -1,7 +1,7 @@
 /**
- * The stablecoins that move over LayerZero (issuer-run OFT contracts), where each one lives.
+ * The coins that move over LayerZero (issuer-run OFT contracts), where each one lives.
  *
- * Every address was read from mainnet on 21 Dec 2026: the Stellar contract's `peer(eid)` names the
+ * Every address was read from mainnet on 21 Dec 2026 (sUSDe on 24 Dec): the Stellar contract's `peer(eid)` names the
  * EVM contract, and that contract's `peers(30600)` names the Stellar one back. A chain whose
  * contract does not point back is left out (USDT0 on Unichain, on that day). `pnpm --filter @xebra/sdk oft:verify`
  * repeats the check.
@@ -24,7 +24,9 @@ export const LZ_EIDS = {
 } as const;
 
 export type OftChain = keyof typeof LZ_EIDS;
-export type OftCoin = "USDT0" | "PYUSD" | "USDe";
+/** The coins, in the order they are offered. */
+export const OFT_COINS = ["USDT0", "PYUSD", "USDe", "sUSDe"] as const;
+export type OftCoin = (typeof OFT_COINS)[number];
 
 export interface OftDeployment {
   /** The contract `send` is called on. */
@@ -139,6 +141,21 @@ export const OFT_DEPLOYMENTS: Record<OftCoin, Partial<Record<OftChain, OftDeploy
     ethereum: {
       oft: "0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34",
       token: "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
+      decimals: 18,
+      approvalRequired: true,
+    },
+  },
+  // The Stellar asset's code is SUSDE.
+  sUSDe: {
+    stellar: {
+      oft: "CBOMJ7XJAI6ESNHRJRK6LAEOUDQ62BSEAWBDBFWNK5DFRMEIWNCGHZ4S",
+      token: "CACSKWC753QVGC4J6YPDBIR2BEHFVWIAE7CBSS3HOVYMN623OAIQYE2M",
+      decimals: 7,
+      approvalRequired: false,
+    },
+    ethereum: {
+      oft: "0x211Cc4DD073734dA055fbF44a2b4667d5E5fE5d2",
+      token: "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497",
       decimals: 18,
       approvalRequired: true,
     },

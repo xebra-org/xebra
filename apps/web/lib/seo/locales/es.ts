@@ -1,5 +1,6 @@
 import { FEES } from "../facts";
 import type { Faq } from "../faq";
+import { guideUrl } from "./guides";
 
 /**
  * Spanish (`es`) copy for the written SEO pages and route/hub templates:
@@ -23,7 +24,7 @@ export const esFaq: Faq[] = [
   },
   {
     q: "¿Qué pasa si la entrega falla o se detiene?",
-    a: "Tus fondos no se pierden. Una vez que Circle atesta la quema, cualquiera puede completar el acuñado en /claim pegando el hash de la transacción y pagando el gas de destino.",
+    a: `Tus fondos no se pierden. Una vez que Circle atesta la quema, cualquiera puede completar el acuñado en /claim pegando el hash de la transacción y pagando el gas de destino. Guías: [Mi transferencia está atascada](${guideUrl("es", "my-transfer-is-stuck")}) y [Reclama una transferencia atascada](${guideUrl("es", "claim-a-stuck-transfer")}).`,
   },
   {
     q: "¿Xebra custodia mis fondos?",
@@ -58,7 +59,7 @@ El servicio de entrega de Circle cobra por enviar el acuñado en la red de desti
 2. **Atestación.** Circle espera la finalidad de la red de origen y firma una atestación.
 3. **Acuñado.** El servicio de entrega de Circle envía la atestación en el destino y acuña USDC nativo para el destinatario.
 
-Si la entrega falla, abre [reclamar](/claim), pega el hash de la transacción y completa el acuñado desde tu billetera.
+Si la entrega falla, abre [reclamar](/claim), pega el hash de la transacción y completa el acuñado desde tu billetera. Si tarda más de lo normal, lee [Mi transferencia está atascada](${guideUrl("es", "my-transfer-is-stuck")}).
 `,
   },
   security: {

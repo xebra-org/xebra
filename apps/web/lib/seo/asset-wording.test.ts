@@ -8,6 +8,6 @@ describe("assetWording", () => {
   });
 
   it("names the other coins once they are switched on", () => {
-    expect(assetWording(liveCoins("1"))).toBe("native USDC, USDT0, PYUSD and USDe");
+    expect(assetWording(liveCoins("1"))).toBe("native USDC, USDT0, PYUSD, USDe and sUSDe");
   });
 });

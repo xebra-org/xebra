@@ -44,5 +44,13 @@
     "vaultNote": "DeFindex's own testnet factory and vault wasm, holding Circle testnet USDC, with no strategy (earns nothing)",
     "mockAdapter": "CDITZZHLO5GPNBHR3ZFFJSYMLYGIXQH4QOXT3X34ERPARVQRC77P53RE",
     "mockVault": "CAO7M4EOUEYC5YIEQLA5MZW7DPYEP2RU5AZGCOLUPPYPIMC6YT7BCNAU"
+  },
+  "stellarBatchRouter": {
+    "network": "Stellar testnet",
+    "deployedAt": "2026-12-24",
+    "contractId": "CC7ZLBD534WFN7RZRWAAIA6SR5JYX26IANGWQIEPITCTRJPB3P3FYIS5",
+    "wasmHash": "3f1c2461324724d1c250d7abea87afb0cefd29a7719c9c79fb834bdaffa78a7e",
+    "wrapper": "CBKBCGWRTE2LGLSJZV33GVAX5GI3ESSZLUCIZL2UTPCTWFIERJIXIFFG",
+    "wrapperNote": "The mainnet wrapper v2 WASM (sha256 b5227c30...), allowing Arc testnet, Base Sepolia, Avalanche Fuji, OP Sepolia and Polygon Amoy. Its admin key was not kept. Deployed by apps/arrive/scripts/deploy-batch.ts"
   }
 }

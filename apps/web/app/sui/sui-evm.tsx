@@ -37,6 +37,8 @@ import { type SuiSigner, useWallets } from "../../components/wallet/wallet-provi
 import { takeCarriedAddress } from "../../lib/address-family";
 import { type DeliveryView, getDelivery, getRouteHealth } from "../../lib/circle-status";
 import { reportError } from "../../lib/format-error";
+import { t } from "../../lib/i18n";
+import { rich } from "../../lib/i18n/rich";
 import { unitsToInput } from "../../lib/max-amount";
 import { noteArrived, noteSent } from "../../lib/my-transfers";
 import {
@@ -126,9 +128,9 @@ export function SuiDestinationPicker({
 }) {
   return (
     <div className="field min-w-0">
-      <PickerLabel>Send to</PickerLabel>
+      <PickerLabel>{t("form.sendTo")}</PickerLabel>
       <ChainPicker
-        legend="Destination chain"
+        legend={t("form.destinationChain")}
         name="sui-destination"
         options={options.map((id) => ({ id, name: CHAIN_NAMES[id] }))}
         value={value}
@@ -142,9 +144,8 @@ export function SuiDestinationPicker({
 /** Shown above a transfer the wallet called failed but that Sui shows was sent. */
 export function RecoveredNotice({ className }: { className?: string }) {
   return (
-    <Notice tone="info" title="Your transfer went through" {...(className ? { className } : {})}>
-      Your wallet reported an error, but the burn is on Sui. Do not send it again: it is on its way
-      below.
+    <Notice tone="info" title={t("suiForm.recoveredTitle")} {...(className ? { className } : {})}>
+      {t("suiForm.recoveredBody")}
     </Notice>
   );
 }
@@ -165,19 +166,32 @@ const shortHash = (s: string) => `${s.slice(0, 6)}…${s.slice(-4)}`;
 export function feeRows(amount: bigint, plan: Extract<FeePlan, { ok: true }>): ReviewRow[] {
   return [
     {
-      label: "You pay",
+      label: t("form.youPay"),
       value: (
         <>
           <CoinLogo /> {formatUsdc6(amount)} USDC
         </>
       ),
     },
-    { label: "Delivery fee", value: `− ${formatUsdc6(plan.deliveryFee)} USDC` },
+    {
+      label: t("form.deliveryFee"),
+      value: t("form.minusUsdc", undefined, { amount: formatUsdc6(plan.deliveryFee) }),
+    },
     ...(plan.speedFee > 0n
-      ? [{ label: "Fast transfer fee", value: `− ${formatUsdc6(plan.speedFee)} USDC` }]
+      ? [
+          {
+            label: t("form.fastTransferFee"),
+            value: t("form.minusUsdc", undefined, { amount: formatUsdc6(plan.speedFee) }),
+          },
+        ]
       : []),
     ...(plan.xebraFee > 0n
-      ? [{ label: "Xebra fee", value: `− ${formatUsdc6(plan.xebraFee)} USDC` }]
+      ? [
+          {
+            label: t("form.xebraFee"),
+            value: t("form.minusUsdc", undefined, { amount: formatUsdc6(plan.xebraFee) }),
+          },
+        ]
       : []),
   ];
 }
@@ -189,7 +203,8 @@ export interface SentFigures {
   fees: string | null;
 }
 
-const usdcOrDash = (v: string | null | undefined) => (v ? `${v} USDC` : "—");
+const usdcOrDash = (v: string | null | undefined) =>
+  v ? t("send.usdcAmount", undefined, { amount: v }) : "—";
 
 /**
  * A burn Circle forwards, after it is signed: on its way until Circle has delivered it, then the
@@ -229,7 +244,7 @@ export function ForwardedProgress({
   const known = delivery?.status === "known" ? delivery : null;
   const burnLink = (
     <a href={burnUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-      {sourceName} transaction {shortHash(tx)}
+      {t("form.chainTransaction", undefined, { chain: sourceName, hash: shortHash(tx) })}
     </a>
   );
 
@@ -239,13 +254,13 @@ export function ForwardedProgress({
         from={from}
         to={destination.id}
         address={address}
-        got={{ label: "They got about", amount: figures?.got ?? "—" }}
+        got={{ label: t("form.theyGotAbout"), amount: figures?.got ?? "—" }}
         paid={usdcOrDash(figures?.paid)}
         fees={usdcOrDash(figures?.fees)}
         date={today()}
         onAgain={onReset}
         share={{
-          text: `USDC sent from ${sourceName} to ${destination.name} with Xebra.`,
+          text: t("form.shareText", undefined, { from: sourceName, to: destination.name }),
           url: burnUrl,
         }}
         details={[
@@ -258,7 +273,10 @@ export function ForwardedProgress({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  {destination.name} transaction {shortHash(known.forwardTxHash)}
+                  {t("form.chainTransaction", undefined, {
+                    chain: destination.name,
+                    hash: shortHash(known.forwardTxHash),
+                  })}
                 </a>,
               ]
             : []),
@@ -270,24 +288,29 @@ export function ForwardedProgress({
   const attested = known !== null && known.state !== "waiting";
   const nowLine =
     delivery?.status === "unknown"
-      ? "Checking with Circle"
+      ? t("suiForm.checkingCircle")
       : known?.state === "forwarding"
-        ? `Circle is delivering to ${destination.name}`
+        ? t("form.delivering", undefined, { chain: destination.name })
         : known?.state === "failed"
-          ? `Circle could not deliver it to ${destination.name}`
+          ? t("form.couldNotDeliverIt", undefined, { chain: destination.name })
           : known?.state === "claimable"
-            ? `Ready to claim on ${destination.name}`
+            ? t("form.readyToClaim", undefined, { chain: destination.name })
             : CHECK_PENDING;
 
   return (
     <MovingScreen
-      lede={`Circle moves it to ${destination.name}. ${eta} Nothing for you to do.`}
-      steps={["You approve", `Leaves ${sourceName}`, CHECK_STEP, "They get it"]}
+      lede={t("form.ledeEta", undefined, { chain: destination.name, eta })}
+      steps={[
+        t("receipt.step.approve"),
+        t("receipt.step.leaves", undefined, { chain: sourceName }),
+        CHECK_STEP,
+        t("receipt.step.receive"),
+      ]}
       done={attested ? 3 : 2}
       nowLine={nowLine}
       stuck={
         <>
-          {STUCK_LEAD} <a href={claimHref}>claim page</a>.
+          {STUCK_LEAD} <a href={claimHref}>{t("form.claimPage")}</a>.
         </>
       }
     >
@@ -304,19 +327,18 @@ export function ForwardedProgress({
       )}
       <p className="hint">{burnLink}</p>
       {saved ? (
-        <p className="hint">
-          Safe to close this tab. Come back on the same browser and it picks up where it left off.
-        </p>
+        <p className="hint">{t("stellarForm.safeToClose")}</p>
       ) : (
         <p className="hint">
-          This browser could not save your transfer. Keep this hash to find it again:{" "}
-          <span className="tabular font-mono">{shortHash(tx)}</span>{" "}
-          <CopyButton value={tx} label="transaction hash" />
+          {rich("stellarForm.notSaved", {
+            hash: <span className="tabular font-mono">{shortHash(tx)}</span>,
+            copy: <CopyButton value={tx} label={t("form.transactionHash")} />,
+          })}
         </p>
       )}
       <div className="mt-3">
         <Button variant="quiet" size="sm" onClick={onReset}>
-          Start over
+          {t("stellarForm.startOver")}
         </Button>
       </div>
     </MovingScreen>
@@ -436,10 +458,10 @@ export function SuiForwarded({
       if (!cancelled) setHealthState({ key, value: h });
     };
     void load();
-    const t = setInterval(load, HEALTH_MS);
+    const every = setInterval(load, HEALTH_MS);
     return () => {
       cancelled = true;
-      clearInterval(t);
+      clearInterval(every);
     };
   }, [chain.cctpDomainId, opensAccount, digest]);
 
@@ -482,7 +504,11 @@ export function SuiForwarded({
   );
   const routeDown = health?.status === "down" || (health !== null && !tier);
   const quoteError = routeDown
-    ? `Circle cannot deliver from Sui to ${chain.name} right now${health?.reasons[0] ? `: ${health.reasons[0]}` : ""}. Nothing has been burned. Try again shortly.`
+    ? t(health?.reasons[0] ? "form.cannotDeliverBecause" : "form.cannotDeliver", undefined, {
+        from: "Sui",
+        to: chain.name,
+        reason: health?.reasons[0] ?? "",
+      })
     : plan && !plan.ok && plan.kind === "cap"
       ? plan.reason
       : null;
@@ -491,8 +517,8 @@ export function SuiForwarded({
   const amountError =
     units !== null && balance !== null && units > balance
       ? balance === 0n
-        ? "You have no USDC on Sui."
-        : `You have ${formatUsdc6(balance)} USDC. Send that or less.`
+        ? t("evmPanel.noUsdc", undefined, { chain: "Sui" })
+        : t("evmPanel.overBalance", undefined, { amount: formatUsdc6(balance) })
       : plan && !plan.ok && plan.kind !== "cap"
         ? plan.reason
         : null;
@@ -529,7 +555,7 @@ export function SuiForwarded({
       });
       const body = (await res.json()) as { transaction?: string; error?: string };
       if (!res.ok || !body.transaction) {
-        setError(body.error ?? "Could not prepare the transfer.");
+        setError(body.error ?? t("form.prepareFailed"));
         // A fee that moved is shown again from a fresh quote before anything is signed.
         if (res.status === 409) {
           const value = await getRouteHealth(SUI_DOMAIN, chain.cctpDomainId, opensAccount);
@@ -609,7 +635,7 @@ export function SuiForwarded({
         delivery={shown}
         destination={chain}
         claimHref={`/claim?tx=${encodeURIComponent(digest)}&src=${SUI_DOMAIN}`}
-        eta="This usually takes a few minutes."
+        eta={t("form.etaMinutes")}
         address={recipient.trim()}
         figures={{
           got: plan?.ok ? formatUsdc6(plan.received) : null,
@@ -624,15 +650,17 @@ export function SuiForwarded({
 
   const label =
     step === "preparing"
-      ? "Preparing"
+      ? t("form.preparing")
       : step === "signing"
-        ? "Confirm in your wallet"
+        ? t("form.confirmInWallet")
         : step === "checking"
-          ? "Checking Sui"
-          : `Pay ${units !== null ? formatUsdc6(units) : amount.trim()} USDC`;
+          ? t("suiForm.checkingSui")
+          : t("form.pay", undefined, {
+              amount: units !== null ? formatUsdc6(units) : amount.trim(),
+            });
 
   const errorNotice = error && (
-    <Notice tone="alarm" title="Could not send" className="mt-5">
+    <Notice tone="alarm" title={t("evmPanel.couldNotSend")} className="mt-5">
       {error}
     </Notice>
   );
@@ -646,19 +674,29 @@ export function SuiForwarded({
         rows={plan?.ok && units !== null ? feeRows(units, plan) : []}
         receive={{ amount: plan?.ok ? formatUsdc6(plan.received) : null }}
         after={[
-          { label: "Network fee", value: "A little SUI, in your wallet", wrap: true },
           {
-            label: `On ${chain.name}`,
-            value: `Circle delivers it. They need no ${chain.evm ? chain.evm.nativeCurrency.symbol : "SOL"}`,
+            label: t("form.networkFee"),
+            value: t("form.networkFeeValue", undefined, { coin: "SUI" }),
             wrap: true,
           },
-          { label: "Arrives in", value: "A few minutes" },
+          {
+            label: t("form.onChain", undefined, { chain: chain.name }),
+            value: t("form.circleDelivers", undefined, {
+              coin: chain.evm ? chain.evm.nativeCurrency.symbol : "SOL",
+            }),
+            wrap: true,
+          },
+          { label: t("form.arrivesIn"), value: t("form.fewMinutes") },
         ]}
         result={
           quoteError
-            ? { tone: "no", title: "Could not price this transfer", text: quoteError }
+            ? { tone: "no", title: t("form.noPrice"), text: quoteError }
             : plan?.ok
-              ? { tone: "info", title: "Ready to send", text: `Circle moves it to ${chain.name}.` }
+              ? {
+                  tone: "info",
+                  title: t("form.ready"),
+                  text: t("form.circleMoves", undefined, { chain: chain.name }),
+                }
               : undefined
         }
         payLabel={label}
@@ -687,7 +725,7 @@ export function SuiForwarded({
           amount.trim() === ""
             ? undefined
             : units === null
-              ? "Enter an amount of USDC, up to 6 decimals."
+              ? t("form.amountFormat")
               : (amountError ?? undefined)
         }
         balance={
@@ -699,13 +737,13 @@ export function SuiForwarded({
 
       <AddressField
         id="sui-evm-recipient"
-        label={`Their ${chain.name} address`}
+        label={t("form.theirAddress", undefined, { chain: chain.name })}
         value={recipient}
         onChange={(v) => {
           setRecipient(v);
           setError(null);
         }}
-        placeholder={chain.evm ? "0x…" : "Their Solana wallet"}
+        placeholder={chain.evm ? "0x…" : t("form.theirSolanaWallet")}
         disabled={step !== "idle"}
         receiver={{
           to: chain.id,
@@ -735,7 +773,7 @@ export function SuiForwarded({
       />
 
       {quoteError && (
-        <Notice tone="alarm" title="Could not price this transfer" className="mb-5">
+        <Notice tone="alarm" title={t("form.noPrice")} className="mb-5">
           {quoteError}
         </Notice>
       )}
@@ -745,7 +783,7 @@ export function SuiForwarded({
         disabled={Boolean(signer) && !canSend}
         onClick={signer ? () => setReviewing(true) : () => openWallets(["sui"])}
       >
-        {signer ? "Continue" : "Connect wallet to continue"}
+        {signer ? t("form.continue") : t("form.connectToContinue")}
       </SendCta>
     </>
   );
