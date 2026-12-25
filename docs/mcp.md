@@ -41,13 +41,17 @@ OAuth discovery even on a server that asks for none, so test the real connector 
 
 ## Being found
 
-Publishing `server.json` to the official registry needs the domain proven (a DNS TXT record or
-`/.well-known/mcp-registry-auth`) and is the owner's step:
+Publishing `server.json` to the official registry needs the domain proven. The proof is the public key
+in `public/.well-known/mcp-registry-auth`; the private key is kept out of the repository, with the owner.
+Once the file is live, from `apps/web`, with `KEY` set to the private key's path:
 
 ```
-mcp-publisher login dns --domain xebra.exchange
+MCP_PRIVATE_KEY="$(openssl pkey -in "$KEY" -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')" \
+  mcp-publisher login http --domain xebra.exchange
 mcp-publisher publish
 ```
+
+If the key is lost, make a new pair and replace the file: nothing else depends on it.
 
 `/.well-known/mcp` is not used: that part of the standard is still unsettled. Search ranking and what a
 model answers cannot be set from our side; this makes Xebra findable and citable.

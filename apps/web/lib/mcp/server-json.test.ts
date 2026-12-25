@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import manifest from "../../server.json";
 
@@ -10,5 +11,14 @@ describe("server.json", () => {
     expect(manifest.description.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
     expect(manifest.title.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
     expect(manifest.name).toMatch(/^[a-zA-Z0-9.-]+\/[a-zA-Z0-9._-]+$/);
+  });
+
+  it("proves the domain with one Ed25519 public key, and nothing else", () => {
+    const proof = readFileSync(
+      new URL("../../public/.well-known/mcp-registry-auth", import.meta.url),
+      "utf8",
+    );
+    const key = /^v=MCPv1; k=ed25519; p=([A-Za-z0-9+/]{43}=)\n$/.exec(proof)?.[1];
+    expect(Buffer.from(key ?? "", "base64")).toHaveLength(32);
   });
 });
