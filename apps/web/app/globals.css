@@ -515,6 +515,9 @@
   .net-list[open] {
     display: flex;
   }
+  .net-list.short {
+    height: auto;
+  }
   .net-list::backdrop {
     background: rgb(0 0 0 / 0.45);
   }

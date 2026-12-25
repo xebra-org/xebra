@@ -190,9 +190,11 @@ export default async function Page({
                   {c.counted - c.listed === 1
                     ? msg("transfers.counted.otherOne")
                     : msg(
+                        // Exactly one has its own sentence. 21 is "one" in Russian, but it
+                        // still needs its number.
                         pluralKey(
                           c.counted - c.listed,
-                          "transfers.counted.otherOne",
+                          "transfers.counted.otherMany",
                           "transfers.counted.otherFew",
                           "transfers.counted.otherMany",
                         ),
@@ -399,7 +401,7 @@ function TxLinks({ t }: { t: RecordedTransfer }) {
 }
 
 /**
- * The way into `/claim` for a transfer whose delivery the record has not seen. A link, not a
+ * The way into `/claim` for a transfer the record found unfinished. A link, not a
  * button: it opens the claim page, which checks with Circle and the chain before anything is signed.
  */
 function FinishLink({ href, className }: { href: string | null; className: string }) {

@@ -6,7 +6,7 @@ import {
 import { type SeoLocale, renderLocalizedRoute } from "../../../../lib/seo/i18n";
 import { findDoc, getDocs } from "../../../../lib/seo/live";
 import { routeLocales } from "../../../../lib/seo/localized";
-import { isIndexedRoute } from "../../../../lib/seo/routes";
+import { isTranslatedRoute } from "../../../../lib/seo/routes";
 
 export const dynamicParams = false;
 
@@ -15,7 +15,7 @@ export async function generateStaticParams() {
   const locales = routeLocales();
   if (locales.length === 0) return [];
   const routes = (await getDocs()).flatMap((d) =>
-    d.route && isIndexedRoute(d.route) ? [d.route.slug] : [],
+    d.route && isTranslatedRoute(d.route) ? [d.route.slug] : [],
   );
   return locales.flatMap((locale) => routes.map((route) => ({ locale, route })));
 }
@@ -29,12 +29,12 @@ async function load({ params }: Props) {
   if (!found?.route) return null;
   const doc = renderLocalizedRoute(found.route, locale as SeoLocale);
   // `localizedMetadata` adds the locale prefix itself.
-  return { locale, doc: { ...doc, path: found.path } };
+  return { locale, route: found.route, doc: { ...doc, path: found.path } };
 }
 
 export async function generateMetadata(props: Props) {
   const page = await load(props);
-  return page ? localizedMetadata(page.doc, page.locale) : {};
+  return page ? localizedMetadata(page.doc, page.locale, page.route) : {};
 }
 
 export default async function Page(props: Props) {

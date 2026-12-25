@@ -68,6 +68,7 @@ describe("which coin routes are offered", () => {
       "USDT0",
       "PYUSD",
       "USDe",
+      "sUSDe",
     ]);
     expect(r.find((x) => x.from === "stellar" && x.to === "ink")?.coins).toEqual(["USDT0"]);
   });
@@ -96,6 +97,7 @@ describe("which coin routes are offered", () => {
       "USDT0",
       "PYUSD",
       "USDe",
+      "sUSDe",
     ]);
     // A pair only LayerZero reaches is its own route.
     expect(wire.routes.find((r) => r.from === "stellar" && r.to === "ink")?.coins).toEqual([
@@ -274,6 +276,42 @@ describe("a build", () => {
       new OftError("recipient_cannot_receive", "No contract exists at that address."),
     );
     await expect(ask()).rejects.toMatchObject({ code: "invalid_recipient" });
+  });
+});
+
+describe("a network that cannot be read", () => {
+  const send = {
+    coin: "USDT0",
+    from: "stellar",
+    to: "arbitrum",
+    amount: 5_000_000n,
+    sender: G,
+    recipient: FEE_EVM,
+    pricing: ANYONE,
+  };
+
+  it("is asked once more before the person is told", async () => {
+    const { svc, stellar } = setup();
+    stellar.mockRejectedValueOnce(new Error("socket hang up"));
+    expect((await svc.build(send)).steps.map((x) => x.id)).toEqual(["send", "fee"]);
+    expect(stellar).toHaveBeenCalledTimes(2);
+  });
+
+  it("then says to try again, not that something is wrong on our side", async () => {
+    const { svc, stellar } = setup();
+    stellar.mockRejectedValue(new Error("socket hang up"));
+    await expect(svc.build(send)).rejects.toMatchObject({
+      code: "upstream_unavailable",
+      message: "The network could not be read just now. Nothing was sent. Try again in a moment.",
+    });
+    expect(stellar).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not ask twice when the answer was a refusal", async () => {
+    const { svc, stellar } = setup();
+    stellar.mockRejectedValue(new OftError("insufficient_balance", "Your wallet holds less."));
+    await expect(svc.build(send)).rejects.toMatchObject({ code: "insufficient_balance" });
+    expect(stellar).toHaveBeenCalledTimes(1);
   });
 });
 

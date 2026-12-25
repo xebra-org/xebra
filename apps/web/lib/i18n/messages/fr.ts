@@ -18,9 +18,9 @@ export const fr = {
   "walletModal.blurb.stellar": "Paie le transfert et le signe. Nécessaire pour envoyer.",
   "walletModal.blurb.solana": "Renseigne votre adresse Solana comme destinataire.",
   "walletModal.blurb.evmMany":
-    "Paie et signe un transfert qui part d’un réseau EVM, renseigne un destinataire et termine une réclamation.",
+    "Paie et signe un transfert qui part d’un réseau EVM, renseigne un destinataire et permet de réclamer un transfert.",
   "walletModal.blurb.evm":
-    "Renseigne votre adresse Arc comme destinataire et termine une réclamation.",
+    "Renseigne votre adresse Arc comme destinataire et permet de réclamer un transfert.",
   "walletModal.blurb.sui": "Paie et signe un transfert qui part de Sui.",
   "walletModal.blurb.aptos": "Paie et signe un transfert qui part d’Aptos.",
   "walletModal.connectedWith": "Connecté · {wallet}",
@@ -39,7 +39,7 @@ export const fr = {
   "notFound.code": "ERREUR 404",
   "notFound.title": "Il n’y a rien à cette adresse.",
   "notFound.body":
-    "Le lien est peut-être ancien ou mal saisi. Une page manquante n’affecte pas vos fonds\u00A0: un transfert que vous avez lancé reste sur la blockchain, et vous pouvez le suivre depuis la page de réclamation avec son hash.",
+    "Le lien est peut-être ancien ou mal saisi. Une page manquante n’affecte pas vos fonds\u00A0: un transfert que vous avez lancé reste sur la blockchain, et vous pouvez le suivre depuis la page «\u00A0Réclamer\u00A0» avec son hash.",
   "notFound.openBridge": "Ouvrir le pont",
   "notFound.routes": "Routes",
   "notFound.routesNote": "Toutes les paires de réseaux entre lesquelles nous déplaçons des USDC.",
@@ -189,6 +189,7 @@ export const fr = {
   "route.swapsWithTo": "Échange avec Vers",
   "route.swapsWithFrom": "Échange avec De",
   "send.usdcAmount": "{amount} USDC",
+  "send.coin": "Jeton que vous envoyez",
   "saved.edit": "Modifier",
   "saved.receivers": "Destinataires enregistrés",
   "saved.group": "Destinataires enregistrés, sur cet appareil",
@@ -349,10 +350,10 @@ export const fr = {
   "receipt.lede": "{sent}depuis {from}, envoyé le {date}.",
   "receipt.ledeTo": "{sent}depuis {from} vers {to}, envoyé le {date}.",
   "receipt.step.approve": "Vous approuvez",
-  "receipt.step.leaves": "Départ de {chain}",
+  "receipt.step.leaves": "Quitte {chain}",
   "receipt.step.receive": "Ils reçoivent",
   "receipt.stuck":
-    "Vos USDC ne sont pas perdus. Une fois qu’un transfert est signé par Circle, tout le monde peut le terminer depuis son propre portefeuille\u00A0; la page de réclamation vérifie d’abord et le dit s’il est déjà arrivé.",
+    "Vos USDC ne sont pas perdus. Une fois qu’un transfert est signé par Circle, tout le monde peut le terminer depuis son propre portefeuille\u00A0; la page «\u00A0Réclamer\u00A0» vérifie d’abord et le dit s’il est déjà arrivé.",
   "receipt.finish": "Terminez-le vous-même",
   "receipt.retry": "Réessayer",
   "receipt.details": "Détails",
@@ -392,7 +393,7 @@ export const fr = {
   "userError.wrongNetwork.stepNoChain": "Passez {wallet} sur Mainnet.",
   "userError.funds.title": "Pas assez dans votre portefeuille",
   "userError.funds.body":
-    "Le portefeuille doit contenir les USDC que vous envoyez, plus un peu de {token} pour payer les frais de réseau.",
+    "Le portefeuille doit contenir les USDC que vous envoyez, plus un petit montant en {token} pour payer les frais de réseau.",
   "userError.funds.bodyNoToken":
     "Le portefeuille doit contenir les USDC que vous envoyez, plus un peu du jeton propre au réseau pour payer les frais de réseau.",
   "userError.funds.step": "Ajoutez des fonds au portefeuille, ou envoyez un montant plus petit.",
@@ -423,7 +424,7 @@ export const fr = {
   "userError.oft.thisCoin": "ce jeton",
   "userError.oft.thatNetwork": "ce réseau",
   "userError.oft.theNetworkCoin": "la monnaie du réseau",
-  "userError.oft.paused.title": "Les envois de {coin} sont suspendus",
+  "userError.oft.paused.title": "{coin}\u00A0: envois suspendus",
   "userError.oft.paused.body":
     "L’entreprise derrière {coin} a suspendu son envoi entre réseaux. Rien n’a quitté votre portefeuille.",
   "userError.oft.paused.step": "Réessayez plus tard, ou envoyez des USDC à la place.",
@@ -431,10 +432,11 @@ export const fr = {
   "userError.oft.sendLimit.body":
     "{coin} limite le montant accepté en un envoi, et ce montant sort de cette limite. Rien n’a quitté votre portefeuille.",
   "userError.oft.sendLimit.step": "Saisissez un autre montant et réessayez.",
-  "userError.oft.insufficientFee.title": "Pas assez de {feeToken} pour les frais de livraison",
+  "userError.oft.insufficientFee.title": "Solde {feeToken} insuffisant pour les frais de livraison",
   "userError.oft.insufficientFee.body":
     "Cet envoi comporte des frais de livraison, payés en {feeToken}, en plus du montant. Rien n’a quitté votre portefeuille.",
-  "userError.oft.insufficientFee.step": "Ajoutez un peu de {feeToken} à votre portefeuille.",
+  "userError.oft.insufficientFee.step":
+    "Ajoutez un petit montant en {feeToken} à votre portefeuille.",
   "userError.oft.cannotReceive.title": "Le destinataire ne peut pas encore recevoir {coin}",
   "userError.oft.cannotReceive.body":
     "L’adresse saisie n’est pas prête à recevoir {coin}, le transfert n’arriverait donc pas. Rien n’a quitté votre portefeuille.",
@@ -442,22 +444,22 @@ export const fr = {
     "Demandez au destinataire d’ajouter {coin} à son portefeuille, ou de créer le compte.",
   "userError.oft.badRecipient.title": "Cette adresse ne fonctionne pas ici",
   "userError.oft.badRecipient.body":
-    "L’adresse n’en est pas une que {to} peut payer. Rien n’a quitté votre portefeuille.",
+    "Cette adresse ne peut pas recevoir sur {to}. Rien n’a quitté votre portefeuille.",
   "userError.oft.badRecipient.step":
     "Vérifiez l’adresse, ou demandez au destinataire de la copier à nouveau.",
   "userError.oft.noRoute.title": "{coin} ne peut pas aller vers {to}",
   "userError.oft.noRoute.body":
-    "L’envoi de {coin} vers {to} n’est pas proposé. Rien n’a quitté votre portefeuille.",
+    "Envoyer {coin} vers {to} n’est pas proposé. Rien n’a quitté votre portefeuille.",
   "userError.oft.noRoute.step": "Choisissez un autre réseau, ou un autre jeton.",
-  "userError.oft.insufficientBalance.title": "Votre portefeuille contient moins de {coin} que cela",
+  "userError.oft.insufficientBalance.title": "Solde {coin} insuffisant dans votre portefeuille",
   "userError.oft.insufficientBalance.body":
-    "Vous avez demandé d’envoyer plus de {coin} que le portefeuille n’en contient. Rien n’a quitté votre portefeuille.",
+    "Le montant demandé dépasse le solde {coin} du portefeuille. Rien n’a quitté votre portefeuille.",
   "userError.oft.insufficientBalance.step": "Saisissez un montant plus petit, ou ajoutez-en.",
   "userError.oft.badAmount.title": "Vérifiez le montant",
   "userError.oft.badAmount.body":
     "Le montant doit être supérieur à zéro, avec au plus 6 décimales. Rien n’a quitté votre portefeuille.",
   "userError.oft.badAmount.step": "Modifiez le montant et réessayez.",
-  "userError.oft.quoteFailed.title": "Impossible d’établir le prix de {coin}",
+  "userError.oft.quoteFailed.title": "Prix indisponible pour {coin}",
   "userError.oft.quoteFailed.body":
     "Le contrat qui envoie {coin} n’a pas donné de prix pour le moment. Rien n’a quitté votre portefeuille.",
   "userError.oft.quoteFailed.step": "Attendez un instant et renvoyez.",
@@ -491,11 +493,11 @@ export const fr = {
   "receive.inactive":
     "Cette adresse Stellar n’est pas encore active. Demandez à la personne d’activer d’abord son portefeuille.",
   "receive.switchedOff":
-    "Cette adresse Stellar ne peut pas recevoir de {token} pour le moment\u00A0: son {token} a été désactivé par l’émetteur.",
+    "Cette adresse Stellar ne peut pas recevoir {token} pour le moment\u00A0: l’émetteur a désactivé {token} pour cette adresse.",
   "receive.limit":
-    "Cette adresse Stellar a une limite de {token} trop basse pour ce montant. Envoyez moins, ou demandez à la personne de la relever.",
+    "Cette adresse Stellar a une limite {token} trop basse pour ce montant. Envoyez moins, ou demandez à la personne de la relever.",
   "receive.noTrustline":
-    "Cette adresse Stellar ne peut pas encore recevoir de {token}. Demandez à la personne d’ajouter d’abord {token} dans son portefeuille.",
+    "Cette adresse Stellar ne peut pas encore recevoir {token}. Demandez à la personne d’ajouter d’abord {token} dans son portefeuille.",
   "receive.askXlm":
     "Bonjour, activez votre portefeuille Stellar (il a besoin d’un peu de XLM) pour que je puisse vous envoyer de l’argent avec Xebra.",
   "receive.askActivateAdd":
@@ -523,18 +525,18 @@ export const fr = {
   "recover.waiting": "En attente du réseau…",
   "recover.submit": "Signer et envoyer",
   "recover.note":
-    "Le script de récupération a déjà signé pour les frais et le loyer. Votre portefeuille ajoute seulement la signature de l’adresse bloquée. En cas d’échec, aucun fonds ne bouge ; le loyer est remboursé à la fermeture du compte temporaire à la dernière étape.",
+    "Le script de récupération a déjà signé pour les frais et le loyer. Votre portefeuille ajoute seulement la signature de l’adresse bloquée. En cas d’échec, aucun fonds ne bouge\u00A0; le loyer est remboursé à la fermeture du compte temporaire à la dernière étape.",
   "claim.title": "Réclamez vous-même un transfert",
   "claim.intro":
-    "L’attestation de Circle pour une destruction est publique\u00A0: toute personne qui la détient peut terminer la création, vous compris, y compris pour des transferts qui ne sont pas les vôtres. Utilisez-la quand la livraison automatique de Circle a échoué.",
-  "claim.how.heading": "Comment fonctionne la réclamation",
+    "L’attestation de Circle pour une destruction est publique\u00A0: toute personne qui la détient peut terminer l’émission, vous compris, y compris pour des transferts qui ne sont pas les vôtres. Utilisez-la quand la livraison automatique de Circle a échoué.",
+  "claim.how.heading": "Comment réclamer un transfert",
   "claim.how.step1":
     "Choisissez le réseau sur lequel la destruction a eu lieu et collez le hash de sa transaction.",
   "claim.how.step2": "La page demande à Circle l’attestation de la destruction, qui est publique.",
   "claim.how.step3":
-    "Connectez un portefeuille sur le réseau de destination et soumettez la création. Vous payez le gas de ce réseau\u00A0; les USDC vont à la personne désignée par la destruction.",
+    "Connectez un portefeuille sur le réseau de destination et soumettez l’émission. Vous payez le gas de ce réseau\u00A0; les USDC vont à la personne désignée par la destruction.",
   "claim.how.solanaNote":
-    "Sur Solana, ce sont les frais de la transaction plus environ 0,0007 SOL de loyer permanent, et environ 0,0015 SOL de plus si le compte USDC du destinataire doit d’abord être ouvert. Si la page indique « déjà créé », Circle l’a livré et il n’y a rien à réclamer.",
+    "Sur Solana, ce sont les frais de la transaction plus environ 0,0007 SOL de loyer permanent, et environ 0,0015 SOL de plus si le compte USDC du destinataire doit d’abord être ouvert. Si la page indique « déjà émis », Circle l’a livré et il n’y a rien à réclamer.",
   "claim.stellarContract": "Contrat Stellar",
   "claim.circleUnavailable":
     "Le service de Circle ne répond pas pour le moment. Votre transfert n’est pas perdu\u00A0; réessayez dans quelques minutes.",
@@ -567,30 +569,30 @@ export const fr = {
   "claim.unsupported.title": "Cette page ne peut pas réclamer sur ce réseau",
   "claim.unsupported.body":
     "Circle a attesté ce transfert pour une destination (domaine CCTP {domain}) à laquelle cette page ne soumet pas. L’attestation reste valable et peut être soumise avec n’importe quel outil CCTP.",
-  "claim.alreadyMinted.title": "Déjà créé",
+  "claim.alreadyMinted.title": "Déjà émis",
   "claim.alreadyMinted.body":
     "Circle a déjà livré ce transfert, très probablement grâce à son service de réacheminement. Rien n’est dû et il n’y a rien à réclamer.",
-  "claim.minted": "Créé",
+  "claim.minted": "Émis",
   "claim.payingWallet": "Portefeuille payeur",
   "claim.claimIt": "Réclamer",
   "claim.cancelled.body":
     "Vous avez annulé. Vos USDC attendent toujours d’être réclamés\u00A0; réessayez quand vous voulez.",
-  "claim.maybeSent.title": "Impossible de confirmer la réclamation",
+  "claim.maybeSent.title": "Impossible de confirmer que le transfert a été réclamé",
   "claim.maybeSent.bodyStatus":
-    "Votre réclamation est peut-être déjà partie. Vérifiez votre portefeuille ou l’état du transfert avant de réessayer.",
+    "Votre demande est peut-être déjà partie. Vérifiez votre portefeuille ou l’état du transfert avant de réessayer.",
   "claim.maybeSent.bodyExplorer":
-    "Votre réclamation est peut-être déjà partie. Vérifiez votre portefeuille ou l’explorateur avant de réessayer.",
+    "Votre demande est peut-être déjà partie. Vérifiez votre portefeuille ou l’explorateur avant de réessayer.",
   "claim.building": "Préparation de la transaction…",
-  "claim.buildingMint": "Préparation de la création…",
+  "claim.buildingMint": "Préparation de l’émission…",
   "claim.step.openAccount": "Ouverture du compte USDC (1 sur 2)",
-  "claim.step.mintTwo": "Création (2 sur 2)",
-  "claim.step.mint": "Création",
+  "claim.step.mintTwo": "Émission (2 sur 2)",
+  "claim.step.mint": "Émission",
   "claim.step.confirm": "{step}\u00A0: confirmez dans votre portefeuille…",
   "claim.step.submitting": "{step}\u00A0: envoi…",
   "claim.step.waitingSolana": "{step}\u00A0: attente de Solana…",
   "claim.solana.ready.title": "Attesté et réclamable",
   "claim.solana.ready.body":
-    "Les fonds attendent. Soumettre la création vous coûte les frais de Solana et environ 0,0007 SOL de loyer du compte, que personne ne peut récupérer\u00A0; c’est le coût que couvrent normalement les frais de livraison de Circle. Si le destinataire n’a pas encore de compte USDC, en ouvrir un est une demande distincte au portefeuille, d’abord, et environ 0,0015 SOL de plus.",
+    "Les fonds attendent. Soumettre l’émission vous coûte les frais de Solana et environ 0,0007 SOL de loyer du compte, que personne ne peut récupérer\u00A0; c’est le coût que couvrent normalement les frais de livraison de Circle. Si le destinataire n’a pas encore de compte USDC, en ouvrir un est une demande distincte au portefeuille, d’abord, et environ 0,0015 SOL de plus.",
   "claim.solana.payerNote":
     "Ce portefeuille paie le gas. Les USDC vont à la personne désignée par la destruction, qui peut être quelqu’un d’autre\u00A0; c’est ainsi qu’un tiers peut débloquer un transfert bloqué.",
   "claim.whoReceives.title": "Qui le reçoit\u00A0?",
@@ -599,15 +601,14 @@ export const fr = {
   "claim.ph.destWallet": "Portefeuille Solana de destination",
   "claim.switching": "Passage à {chain}…",
   "claim.checking": "Vérification du transfert…",
-  "claim.wouldFail": "{chain} indique que cette création échouerait\u00A0: {reason}",
+  "claim.wouldFail": "{chain} indique que cette émission échouerait\u00A0: {reason}",
   "claim.confirmWallet": "Confirmez dans votre portefeuille…",
-  "claim.waitingFor": "Attente de {chain}…",
-  "claim.reverted": "la transaction {hash} a été annulée sur le réseau",
+  "claim.waitingFor": "En attente\u00A0: {chain}…",
+  "claim.reverted": "la transaction {hash} a échoué sur le réseau",
   "claim.askingResign": "Demande à Circle de signer à nouveau…",
   "claim.reattestRefused": "Circle n’a pas accepté la demande\u00A0: {reason}.",
   "claim.viewExplorer": "Voir sur l’explorateur {chain}",
-  "claim.confirming.title":
-    "Votre réclamation a été envoyée et est encore en cours de confirmation",
+  "claim.confirming.title": "Votre demande a été envoyée et attend encore sa confirmation",
   "claim.expired.title": "Cette attestation a expiré",
   "claim.expired.body":
     "Il s’agissait d’un transfert Rapide, et la signature de Circle sur un tel transfert reste valable environ un jour. Rien n’est perdu\u00A0: les USDC sont toujours détruits et toujours dus. Circle signe à nouveau sur demande, et la nouvelle signature peut être utilisée ici comme d’habitude.",
@@ -619,10 +620,10 @@ export const fr = {
     "Circle n’a pas indiqué l’identifiant qui permet de demander une nouvelle attestation. Recherchez à nouveau la transaction dans un instant.",
   "claim.evm.ready.title": "Attesté et réclamable sur {chain}",
   "claim.evm.ready.body":
-    "Les fonds attendent. Soumettre la création vous coûte du gas sur {chain}\u00A0: {cost}. C’est le coût que couvrent normalement les frais de livraison de Circle.",
+    "Les fonds attendent. Soumettre l’émission vous coûte du gas sur {chain}\u00A0: {cost}. C’est le coût que couvrent normalement les frais de livraison de Circle.",
   "claim.connectWallet": "Connecter le portefeuille",
   "claim.evm.payerNote":
-    "Ce portefeuille paie le gas et a besoin d’un peu de {symbol} sur {chain} pour cela. Les USDC vont à la personne désignée par la destruction, qui peut être quelqu’un d’autre\u00A0; c’est ainsi qu’un tiers peut débloquer un transfert bloqué.",
+    "Ce portefeuille paie le gas et a besoin d’un petit montant en {symbol} sur {chain} pour cela. Les USDC vont à la personne désignée par la destruction, qui peut être quelqu’un d’autre\u00A0; c’est ainsi qu’un tiers peut débloquer un transfert bloqué.",
   "claim.stellar.noRoute.title": "Cette page ne peut pas terminer ce transfert sur Stellar",
   "claim.stellar.noRoute.body":
     "Circle a signé ce transfert vers Stellar, mais il a été envoyé depuis un réseau pour lequel cette page ne termine pas les transferts vers Stellar. Le transfert attend toujours et rien n’est perdu.",
@@ -663,7 +664,7 @@ export const fr = {
     "Ce portefeuille paie le gas. Les USDC vont à l’adresse ci-dessus, quel que soit le portefeuille qui signe\u00A0; n’importe qui peut donc terminer un transfert pour quelqu’un d’autre.",
   "claim.sui.claimWithMine": "Réclamer avec mon portefeuille Sui",
   "claim.sui.claim": "Réclamer sur Sui",
-  "form.heading": "Envoyer des USDC de {from} vers {to}",
+  "form.heading": "Envoyer des USDC depuis {from} vers {to}",
   "form.noWallet": "Aucun portefeuille connecté",
   "form.addressOk": "L’adresse est correcte",
   "form.nativeUsdc": "USDC natif",
@@ -680,7 +681,7 @@ export const fr = {
   "form.youPay": "Vous payez",
   "form.minusUsdc": "− {amount} USDC",
   "form.networkFee": "Frais de réseau",
-  "form.networkFeeValue": "Un peu de {coin}, dans votre portefeuille",
+  "form.networkFeeValue": "Un petit montant en {coin}, dans votre portefeuille",
   "form.deliveryFee": "Frais de livraison",
   "form.fastTransfer": "Transfert rapide",
   "form.xebraFee": "Frais Xebra",
@@ -691,7 +692,7 @@ export const fr = {
   "form.circleMovesRest": "Circle l’achemine vers {chain}. Vous n’avez rien à faire.",
   "form.delivering": "Circle livre vers {chain}",
   "form.deliveringSentence": "Circle livre vers {chain}.",
-  "form.claimPage": "page de réclamation",
+  "form.claimPage": "page «\u00A0Réclamer\u00A0»",
   "form.track": "Vous pouvez suivre ou terminer le transfert sur la {claim}.",
   "form.cantReach": "service de suivi injoignable",
   "form.cantReachBody":
@@ -699,7 +700,7 @@ export const fr = {
   "form.stillWaiting": "Livraison toujours en attente",
   "form.transactionHash": "hash de transaction",
   "form.chainTransaction": "Transaction {chain} {hash}",
-  "form.shareText": "USDC envoyés de {from} vers {to} avec Xebra.",
+  "form.shareText": "USDC envoyés depuis {from} vers {to} avec Xebra.",
   "form.theyGotAbout": "Ils ont reçu environ",
   "form.notEnough": "Pas assez d’USDC",
   "form.circleDown": "Circle ne livre pas vers {chain} pour l’instant",
@@ -728,7 +729,7 @@ export const fr = {
   "stellarForm.checkAgain": "Interroger Stellar à nouveau",
   "stellarForm.startOver": "Recommencer",
   "stellarForm.suiClaimIntro":
-    "Circle signe le transfert en quelques minutes. Circle ne livre pas vers Sui de lui-même\u00A0: une fois signé, le lien ci-dessous le termine avec n’importe quel portefeuille Sui, pour un peu de SUI en frais de réseau. D’ici là, vos USDC sont en sécurité et restent à vous.",
+    "Circle signe le transfert en quelques minutes. Circle ne livre pas vers Sui d’elle-même\u00A0: une fois signé, le lien ci-dessous le termine avec n’importe quel portefeuille Sui, pour un peu de SUI en frais de réseau. D’ici là, vos USDC sont en sécurité et restent à vous.",
   "stellarForm.suiRelayedIntro":
     "Circle signe le transfert en quelques minutes, puis Xebra le termine sur Sui et paie les frais de réseau. Rien d’autre à faire. Si Xebra ne peut pas le terminer, le lien ci-dessous permet à n’importe quel portefeuille Sui de le faire, et d’ici là vos USDC sont en sécurité et restent à vous.",
   "stellarForm.pathForwarded":
@@ -811,7 +812,7 @@ export const fr = {
   "evmForm.shortArc":
     "Ce portefeuille détient {balance} USDC sur {chain}, dont {spendable} peuvent être envoyés une fois les frais de réseau réservés. Ce transfert en demande {needed}.",
   "evmForm.notSent": "Non envoyé",
-  "evmForm.revertedTitle": "{chain} a annulé le transfert",
+  "evmForm.revertedTitle": "Le transfert a échoué sur {chain}",
   "evmForm.reverted":
     "La transaction a été incluse dans un bloc et a échoué\u00A0: rien n’a été brûlé et vos USDC n’ont pas quitté votre portefeuille. Ses frais de réseau ont été dépensés.",
   "evmForm.startAgain": "Recommencer",
@@ -821,9 +822,9 @@ export const fr = {
   "evmForm.stuck":
     "{lead} {claim}. Si vous l’avez accéléré ou annulé dans votre portefeuille, cherchez-y le nouveau hash de transaction.",
   "evmForm.track":
-    "Vous pouvez suivre ou terminer le transfert sur la {claim}. Si vous l’avez accéléré ou annulé dans votre portefeuille, cherchez le nouveau hash de transaction sur la page de réclamation.",
+    "Vous pouvez suivre ou terminer le transfert sur la {claim}. Si vous l’avez accéléré ou annulé dans votre portefeuille, cherchez le nouveau hash de transaction sur la page «\u00A0Réclamer\u00A0».",
   "evmForm.safeToClose":
-    "Vous pouvez fermer cet onglet sans risque\u00A0: Circle livre sans cette page. Pour vérifier plus tard, cherchez la transaction ci-dessus sur la page de réclamation.",
+    "Vous pouvez fermer cet onglet sans risque\u00A0: Circle livre sans cette page. Pour vérifier plus tard, cherchez la transaction ci-dessus sur la page «\u00A0Réclamer\u00A0».",
   "evmForm.usuallyTakes": "Durée habituelle",
   "evmForm.underMinute": "moins d’une minute",
   "evmForm.twoPrompts":
@@ -853,7 +854,7 @@ export const fr = {
   "evmPanel.theyClaimOn": "Le destinataire le réclame sur {chain}",
   "evmPanel.claimOn": "Le réclamer sur {chain}",
   "evmPanel.claimSafeToClose":
-    "Vous pouvez fermer cet onglet sans risque\u00A0: rien sur cette page ne le termine. Le destinataire le réclame sur {chain} depuis la page de réclamation quand il le souhaite, avec la transaction ci-dessus.",
+    "Vous pouvez fermer cet onglet sans risque\u00A0: rien sur cette page ne le termine. Le destinataire le réclame sur {chain} depuis la page «\u00A0Réclamer\u00A0» quand il le souhaite, avec la transaction ci-dessus.",
   "evmPanel.finishing": "Xebra le termine sur {chain}",
   "evmPanel.needsHand": "L’émission a besoin d’un coup de main",
   "evmPanel.keepOpen":
@@ -882,4 +883,149 @@ export const fr = {
     "Une adresse Sui (0x et 64 caractères) ou un nom .sui. Pas une adresse EVM\u00A0: un transfert CCTP est irréversible.",
   "evmPanel.pointsTo": "{name} renvoie à {address}",
   "evmPanel.cannotPrice": "Calcul du prix impossible",
+  "form.preparing": "Préparation",
+  "form.confirmInWallet": "Confirmez dans votre portefeuille",
+  "form.sendTo": "Envoyer vers",
+  "form.upTo": "Jusqu’à {max} USDC par transfert.",
+  "form.limit": "La limite est de {max} USDC par transfert.",
+  "form.amountFormat": "Saisissez un montant en USDC, avec 6\u00A0décimales au maximum.",
+  "form.badAddress": "Cette adresse n’est pas correcte.",
+  "form.theirSolanaWallet": "Son portefeuille Solana",
+  "form.noneIntoStellar": "Gratuit vers Stellar",
+  "form.xebraFinishes": "Xebra le termine pour le destinataire",
+  "form.youFinish":
+    "Vous le terminez depuis un portefeuille Stellar, pour quelques centièmes de XLM",
+  "form.circleDelivers": "Circle le livre. Le destinataire n’a aucun {coin} à prévoir",
+  "form.arrivesIn": "Arrive en",
+  "form.fewMinutes": "Quelques minutes",
+  "form.etaMinutes": "Cela prend généralement quelques minutes.",
+  "form.checkedXebra": "Il est vérifié, puis Xebra le termine sur Stellar.",
+  "form.checkedYou": "Il est vérifié, puis vous le terminez sur Stellar.",
+  "form.checkedXebraRest":
+    "Il est vérifié, puis Xebra le termine sur Stellar. Vous n’avez rien à faire.",
+  "form.cannotDeliver":
+    "Circle ne peut pas livrer depuis {from} vers {to} pour le moment. Rien n’a été brûlé. Réessayez dans un instant.",
+  "form.cannotDeliverBecause":
+    "Circle ne peut pas livrer depuis {from} vers {to} pour le moment\u00A0: {reason}. Rien n’a été brûlé. Réessayez dans un instant.",
+  "form.statusDown": "Le service de suivi est injoignable pour le moment",
+  "form.safeOnChain":
+    "Votre transfert est en sécurité sur la blockchain\u00A0; cette page continue d’essayer.",
+  "form.prepareFailed": "Impossible de préparer le transfert.",
+  "form.nothingWasSent": "Rien n’a été envoyé.",
+  "form.fastTransferFee": "Frais de transfert rapide",
+  "form.couldNotDeliverIt": "Circle n’a pas pu le livrer sur {chain}",
+  "form.couldntDeliverTitle": "Circle n’a pas pu le livrer",
+  "form.readyToClaim": "Prêt à réclamer sur {chain}",
+  "form.ledeEta": "Circle l’achemine vers {chain}. {eta} Vous n’avez rien à faire.",
+  "form.openClaim": "Ouvrir la page «\u00A0Réclamer\u00A0»",
+  "form.useMyAddress": "Utiliser ma propre adresse {chain} ({address})",
+  "solanaForm.networkFee": "environ 0.0035 SOL, dans votre portefeuille",
+  "solanaForm.minStellar": "Envoyez au moins {amount} USDC vers Stellar.",
+  "solanaForm.notAddress": "Ce n’est pas une adresse {chain}.",
+  "solanaForm.waiting": "En attente de Solana",
+  "solanaForm.aMinute": "Une à deux minutes",
+  "solanaForm.eta": "Cela prend généralement une à deux minutes.",
+  "solanaForm.refused": "Le message de Circle a été refusé\u00A0: {reason}.",
+  "aptosForm.walletGone": "Votre portefeuille Aptos n’est plus disponible. Reconnectez-le.",
+  "aptosForm.wrongNetwork":
+    "{wallet} n’est pas sur le réseau principal d’Aptos. Passez au réseau principal, puis renvoyez.",
+  "aptosForm.maybeSent":
+    "Ce transfert a peut-être été envoyé. Vérifiez votre portefeuille avant de réessayer.",
+  "aptosForm.didNotGo": "Le transfert n’est pas parti. Rien n’a été envoyé.",
+  "aptosForm.prepareFailedSafe":
+    "Impossible de préparer le transfert. Rien n’a été envoyé. Réessayez.",
+  "aptosForm.walletAsks": "Votre portefeuille demande",
+  "aptosForm.twice": "Deux fois\u00A0: la destruction, puis les frais de Xebra",
+  "aptosForm.stellarRelayed":
+    "Xebra le termine à partir de 1.02 USDC\u00A0; en dessous, vous le terminez depuis un portefeuille Stellar",
+  "aptosForm.checked": "Il est vérifié, puis terminé sur Stellar.",
+  "aptosForm.cannotComplete": "Cette destruction ne peut pas être terminée sur Stellar ({reason}).",
+  "hlForm.unreachable":
+    "Xebra est injoignable pour le moment. Rien n’a été envoyé. Réessayez dans un instant.",
+  "hlForm.noSignature": "Le portefeuille n’a renvoyé aucune signature.",
+  "hlForm.noPrice": "Xebra est injoignable pour le moment, il n’y a donc pas encore de prix.",
+  "hlForm.limit": "La limite est pour l’instant de {max} USDC par retrait.",
+  "hlForm.canWithdraw": "Votre compte Hyperliquid peut retirer {amount} USDC pour le moment.",
+  "hlForm.notStarted": "Le retrait n’a pas commencé",
+  "hlForm.unrecognised":
+    "Xebra a renvoyé une réponse que cette page ne reconnaît pas. Rien n’a été envoyé.",
+  "hlForm.refused": "Hyperliquid a refusé le retrait",
+  "hlForm.lost": "Nous avons perdu la trace du retrait",
+  "hlForm.lostBody": "Il est peut-être arrivé chez Hyperliquid.",
+  "hlForm.lostStep1": "Vérifiez votre solde Hyperliquid et son historique avant de renvoyer.",
+  "hlForm.lostStep2": "Si les USDC sont partis, ils sont en route via Circle.",
+  "hlForm.prepareFailed": "Xebra n’a pas pu préparer le retrait. Rien n’a été envoyé. Réessayez.",
+  "hlForm.closedTitle": "Les retraits depuis Hyperliquid ne sont pas encore ouverts",
+  "hlForm.closedReason": "Cette route est désactivée pour le moment.",
+  "hlForm.closedBody":
+    "{reason} Vos USDC restent sur Hyperliquid tant que vous ne les déplacez pas.",
+  "hlForm.sign1": "Signez le retrait (1 sur 2)",
+  "hlForm.sign2": "Signez les frais de Xebra (2 sur 2)",
+  "hlForm.sending": "Envoi à Hyperliquid",
+  "hlForm.activation": "Frais du premier retrait",
+  "hlForm.noNetworkFee": "Gratuit\u00A0: deux signatures sans gas",
+  "hlForm.activationNote": "Prélevés par Hyperliquid, une fois par compte",
+  "hlForm.cannotPrice": "Impossible de calculer le prix de ce retrait",
+  "hlForm.connectFoot":
+    "Connectez le portefeuille avec lequel vous tradez sur Hyperliquid, pas un portefeuille API ou agent. Rien n’est encore payé.",
+  "hlForm.heading": "Retirer des USDC de Hyperliquid vers {to}",
+  "hlForm.youSign": "Vous signez",
+  "hlForm.handing": "Hyperliquid le transmet à Circle",
+  "hlForm.stuck":
+    "Vos USDC ne sont pas perdus. Si Circle ne peut pas les livrer, cette page renvoie à la page «\u00A0Réclamer\u00A0», où n’importe qui peut terminer le transfert.",
+  "hlForm.unheardTitle": "Hyperliquid n’a pas répondu",
+  "hlForm.unheardBody":
+    "Le retrait est peut-être passé, ou non. Cette page le surveille\u00A0; vérifiez votre solde Hyperliquid avant de renvoyer.",
+  "hlForm.safe": "Votre retrait est en sécurité\u00A0; cette page continue d’essayer.",
+  "hlForm.notSaved":
+    "Ce navigateur n’a pas pu enregistrer votre retrait. Conservez ceci pour le retrouver\u00A0: {id} {copy}",
+  "hlForm.idLabel": "identifiant du retrait",
+  "suiForm.titleStellar": "Envoyer des USDC de Sui vers Stellar",
+  "suiForm.title": "Envoyer des USDC depuis Sui",
+  "suiForm.lede":
+    "Brûlez des USDC natifs sur Sui avec le CCTP de Circle\u00A0: ils sont émis sur {where} à l’adresse de votre choix. Aucun jeton enveloppé, et Xebra ne détient jamais vos fonds.",
+  "suiForm.either": "{first} ou {second}",
+  "suiForm.orChosen": "Stellar ou le réseau de votre choix",
+  "suiForm.pilot": "Pilote sur le réseau principal",
+  "suiForm.pilotBody":
+    "USDC réels. Vérifiez deux fois l’adresse du destinataire\u00A0: l’émission va uniquement à l’adresse saisie, et une destruction est irréversible.",
+  "suiForm.pilotBodyCapped":
+    "USDC réels, jusqu’à {max} par transfert. Vérifiez deux fois l’adresse du destinataire\u00A0: l’émission va uniquement à l’adresse saisie, et une destruction est irréversible.",
+  "suiForm.checkingSui": "Vérification sur Sui",
+  "suiForm.moreThanFee": "Envoyez plus que les frais Xebra de {fee} USDC.",
+  "suiForm.details": "Détails du transfert",
+  "suiForm.cancelled": "Demande du portefeuille annulée",
+  "suiForm.reported":
+    "Le portefeuille a indiqué\u00A0: {text} Si vous n’avez pas annulé vous-même, la fenêtre du portefeuille a peut-être été bloquée ou fermée. Autorisez les fenêtres pop-up pour ce site, puis réessayez.",
+  "suiForm.wallet": "Portefeuille Sui\u00A0: {wallet} {address}",
+  "suiForm.stepFailed": "La dernière étape sur Stellar n’a pas abouti",
+  "suiForm.readyClaim": "Prêt à être réclamé par vous sur Stellar",
+  "suiForm.doneFinishing": "{done}. Finalisation sur Stellar",
+  "suiForm.ledeSelf":
+    "Il est vérifié, puis vous le terminez depuis n’importe quel portefeuille Stellar.",
+  "suiForm.stuck":
+    "Vos USDC ne sont pas perdus. La vérification de Circle est publique\u00A0: la dernière étape peut encore être faite depuis n’importe quel portefeuille Stellar, ici sur cette page.",
+  "suiForm.mintTitle": "L’émission n’a pas abouti",
+  "suiForm.mintBody":
+    "{reason} Vos USDC ne sont pas perdus. L’attestation de Circle est publique\u00A0: l’émission peut encore être terminée et le même transfert peut être retenté.",
+  "suiForm.claimTitle": "Réclamez-le sur Stellar",
+  "suiForm.claimBody":
+    "Circle a attesté la destruction\u00A0: les USDC sont prêts à être émis. Terminez depuis votre propre portefeuille Stellar\u00A0: vous signez une fois et payez les frais de réseau, quelques centièmes de XLM. N’importe quel portefeuille Stellar convient, pas forcément celui du destinataire.",
+  "suiForm.claimBodyTo":
+    "Circle a attesté la destruction\u00A0: les USDC sont prêts à être émis vers {address}. Terminez depuis votre propre portefeuille Stellar\u00A0: vous signez une fois et payez les frais de réseau, quelques centièmes de XLM. N’importe quel portefeuille Stellar convient, pas forcément celui du destinataire.",
+  "suiForm.claim": "Réclamer sur Stellar",
+  "suiForm.connectStellar": "Connecter un portefeuille Stellar",
+  "suiForm.burnTo": "{transaction} vers {address}",
+  "suiForm.safeHere":
+    "Vous pouvez fermer cet onglet sans risque. Revenez sur cette page dans le même navigateur et tout reprend où vous en étiez.",
+  "suiForm.recoveredTitle": "Votre transfert est bien passé",
+  "suiForm.recoveredBody":
+    "Votre portefeuille a signalé une erreur, mais la destruction est bien sur Sui. Ne le renvoyez pas\u00A0: il est en route ci-dessous.",
+  "suiForm.checkingCircle": "Vérification auprès de Circle",
+  "hlForm.badAddress": "Cette adresse ne convient pas à ce réseau.",
+  "aptosForm.walletLoading": "Le portefeuille Stellar est encore en cours de chargement.",
+  "receipt.loadFailed.title": "Nous n’avons pas pu charger ce reçu à l’instant",
+  "receipt.loadFailed.body":
+    "Le registre des transferts n’a pas répondu à temps. Cela ne dit rien du transfert\u00A0: les USDC envoyés sont en sécurité sur la blockchain. Réessayez dans un moment.",
+  "receipt.loadFailed.lookUp": "Le chercher sur la page «\u00A0Réclamer\u00A0»",
 } as const satisfies MessageCatalog;

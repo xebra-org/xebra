@@ -91,7 +91,7 @@ It cannot reach anyone else's money.
 
 ## Hook
 
-Circle delivers these bytes untouched (`depositForBurnWithHook`). `scripts/arrival/hook.mjs` builds
+Circle delivers these bytes untouched (`depositForBurnWithHook`). `packages/sdk/src/arrival` builds
 them (`buildArrivalHook`), and builds the whole burn (`buildArrivalBurn`). Use the latter: it always
 sets `destinationCaller`, and refuses the arrival and USDC contracts as beneficiary, which the
 contract could never pay.
@@ -180,7 +180,10 @@ The arrival contract's USDC and share balances were read back as zero after the 
 
 ## Run it again
 
-Needs `pnpm install`, the `stellar` CLI and these testnet identities (`stellar keys generate <name>
+The easy way is the demo page, [`apps/arrive`](../../apps/arrive), or the same flow without a browser:
+`pnpm --filter @xebra/arrive live`. Neither needs a wallet, a key or a faucet.
+
+The scripts below need `pnpm install`, `pnpm --filter "./packages/*" build`, the `stellar` CLI and these testnet identities (`stellar keys generate <name>
 --network testnet --fund`): `arrival-testnet-deployer`, `arrival-testnet-saver`,
 `arrival-testnet-stranger`. The saver needs a USDC trustline. No faucet is needed.
 
@@ -197,7 +200,7 @@ node scripts/arrival/testnet.mjs arrive <arc tx>               # replay: refused
 ```sh
 cargo test --manifest-path contracts/stellar-arrival/Cargo.toml --workspace
 cargo build --manifest-path contracts/stellar-arrival/Cargo.toml --workspace --release --target wasm32v1-none
-node --test scripts/arrival/hook.test.mjs
+pnpm --filter @xebra/sdk test src/arrival
 ```
 
 Covered: each failure case, hostile adapters (panics, pulls then panics, takes too much or too
@@ -207,7 +210,7 @@ and "an arrival completes in full or uses up nothing".
 
 ## Not proven, and before mainnet
 
-- No mainnet deploy, no audit, no web app, SDK or relayer support. An app needs a way for the
+- No mainnet deploy, no audit, no relayer support. The demo app is testnet only. An app needs a way for the
   beneficiary to sign `arrive_plain`.
 - The DeFindex vault above has no strategy, so it earns nothing. A vault with a live strategy, its
   cost and its failure modes have not been tried. A deposit too expensive to fit in one transaction

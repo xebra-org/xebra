@@ -19,8 +19,10 @@ export interface MyTransfer {
   /** The wallet that sent it. */
   sender: string;
   receiver: string;
-  /** What they get, as USDC text, when the form knew it. */
+  /** What they get, as text in `coin`, when the form knew it. */
   amount: string | null;
+  /** The coin sent. Absent: USDC. */
+  coin?: string;
   /** Epoch ms when it was sent. */
   at: number;
   arrived: boolean;
@@ -85,6 +87,7 @@ export function parseMine(raw: string | null): MyTransfer[] {
       sender,
       receiver,
       amount: text(r.amount),
+      ...(text(r.coin) ? { coin: text(r.coin) as string } : {}),
       at: r.at,
       arrived: r.arrived === true,
       href,
@@ -130,6 +133,22 @@ export function noteArrived(tx: string): void {
   if (list.some((t) => same(t.tx, tx) && !t.arrived)) writeMine(markArrived(list, tx));
 }
 
+/**
+ * Whether a transfer has arrived, asked of Xebra's API. The public record learns of many deliveries
+ * late or never, and this device only sees the ones it stayed open for. False when it cannot be told.
+ */
+export async function askArrived(t: Pick<MyTransfer, "tx" | "from" | "coin">): Promise<boolean> {
+  const coin = t.coin && t.coin !== "USDC" ? `?coin=${encodeURIComponent(t.coin)}` : "";
+  try {
+    const r = await fetch(
+      `/v1/transfers/${encodeURIComponent(t.from)}/${encodeURIComponent(t.tx)}${coin}`,
+    );
+    return r.ok && ((await r.json()) as { state?: unknown }).state === "delivered";
+  } catch {
+    return false;
+  }
+}
+
 /** "Just now", "3 min ago", "3 h ago", "Yesterday", then the date. */
 export function sentAgo(at: number, now: number = Date.now(), locale?: string): string {
   return formatRelativeTime(at, now, locale);
@@ -161,6 +180,7 @@ export function mergeWithRecord(
       sender: r.sender ?? "",
       receiver: seen?.receiver ?? "",
       amount: seen?.amount ?? (r.amount === null ? null : units(r.amount)),
+      coin: r.coin,
       at: Date.parse(r.at),
       arrived: Boolean(r.deliveryTx) || Boolean(seen?.arrived),
       href: `/transfers/${encodeURIComponent(r.sourceTx)}`,

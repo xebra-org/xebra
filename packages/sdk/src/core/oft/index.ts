@@ -1,5 +1,6 @@
 import { XebraError } from "../../errors.js";
 import {
+  OFT_COINS,
   OFT_DEPLOYMENTS,
   OFT_SHARED_DECIMALS,
   type OftChain,
@@ -51,7 +52,7 @@ export function oftRoute(
 ): { source: OftDeployment; destination: OftDeployment } {
   const source = OFT_DEPLOYMENTS[coin]?.[from];
   const destination = OFT_DEPLOYMENTS[coin]?.[to];
-  // PYUSD and USDe on Stellar are peered with Ethereum; EVM to EVM was not checked, so not offered.
+  // All but USDT0 are peered with Ethereum alone; EVM to EVM was not checked, so not offered.
   if (!source || !destination || from === to || (from !== "stellar" && to !== "stellar")) {
     throw new OftError("no_route", `${coin} is not offered from ${from} to ${to}.`);
   }
@@ -60,7 +61,7 @@ export function oftRoute(
 
 /** The coins a route takes, for a picker to show only those. */
 export function oftCoins(from: OftChain, to: OftChain): OftCoin[] {
-  return (Object.keys(OFT_DEPLOYMENTS) as OftCoin[]).filter((coin) => {
+  return OFT_COINS.filter((coin) => {
     try {
       oftRoute(coin, from, to);
       return true;

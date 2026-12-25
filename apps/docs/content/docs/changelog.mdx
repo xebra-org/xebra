@@ -5,27 +5,29 @@ description: What changed in the Xebra API and SDK, newest first.
 
 ## Unreleased
 
-**API** (not on until Xebra switches it on; `GET /v1/routes` lists a coin on a route only when it is):
-
-- `GET /v1/quote` and `POST /v1/transfers` take an optional `coin`: USDT0, PYUSD or USDe between
-  Stellar and an EVM chain, over LayerZero. Xebra's fee is the same as for USDC, in the coin; the
-  build returns an `approve` where needed, the `send`, then the `fee`. LayerZero's delivery fee is in
-  `fees.network`. Each route in `GET /v1/routes` lists its `coins`.
-- `GET /v1/transfers/{chain}/{tx}?coin=USDT0` reads a LayerZero send from LayerZero Scan.
-  ([#605](https://github.com/xebra-org/xebra/pull/605))
-
-**Docs**:
-
-- Added [Send other stablecoins](/docs/guides/send-other-stablecoins): the coins that go over
-  LayerZero, the steps and the fee, tracking, and delivering another stablecoin with NEAR Intents.
-
 **API** (live):
 
+- Other stablecoins, on since 2026-12-24. `GET /v1/quote` and `POST /v1/transfers` take an optional
+  `coin`: USDT0, PYUSD or USDe between Stellar and an EVM chain, over LayerZero. Xebra's fee is the
+  same as for USDC, in the coin; the build returns an `approve` where needed, the `send`, then the `fee`. LayerZero's delivery fee is in
+  `fees.network`. Each route in `GET /v1/routes` lists the `coins` it takes right now.
+- `GET /v1/transfers/{chain}/{tx}?coin=USDT0` reads a LayerZero send from LayerZero Scan.
+  ([#605](https://github.com/xebra-org/xebra/pull/605))
 - Every EVM chain that can send now also reaches Stellar and Sui: 706 routes on 2026-12-15, listed by
   `GET /v1/routes`. ([#330](https://github.com/xebra-org/xebra/pull/330), 2026-12-04)
 - `POST /v1/transfers` and `GET /v1/quote` accept a SuiNS name such as `alice.sui` for a Sui recipient,
   and show the address it resolves to as `resolvedRecipient`.
   ([#326](https://github.com/xebra-org/xebra/pull/326), `b20ee7c`)
+
+**API** (at the next release):
+
+- `coin` also takes sUSDe, between Stellar and Ethereum.
+  ([#641](https://github.com/xebra-org/xebra/pull/641))
+
+**Docs**:
+
+- Added [Send other stablecoins](/docs/guides/send-other-stablecoins): the coins that go over
+  LayerZero, the steps and the fee, tracking, and delivering another stablecoin with NEAR Intents.
 
 **MCP server** (on `main` at the next release):
 

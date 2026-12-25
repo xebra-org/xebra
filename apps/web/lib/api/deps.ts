@@ -129,7 +129,7 @@ export interface Deps {
    */
   hyperliquid?: HyperliquidDeps;
   /**
-   * USDT0, PYUSD and USDe over LayerZero (`lib/api/coin-service.ts`). Absent: no coin routes.
+   * The LayerZero coins (`lib/api/coin-service.ts`). Absent: no coin routes.
    */
   coins?: CoinDeps;
 }

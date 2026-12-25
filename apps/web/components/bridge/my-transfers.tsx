@@ -7,7 +7,9 @@ import {
   MAX_MINE,
   MY_TRANSFERS_EVENT,
   type MyTransfer,
+  askArrived,
   mergeWithRecord,
+  noteArrived,
   readMine,
   sentAgo,
 } from "../../lib/my-transfers";
@@ -16,6 +18,7 @@ import {
   TRANSFERS_RECORD_PATH,
   recordResultFrom,
 } from "../../lib/transfers-record";
+import { usePageVisible } from "../../lib/use-page-visible";
 import { CHAIN_NAMES, type Chain, ChainGlyph } from "./chain-glyph";
 import { useBeneficiaries } from "./use-beneficiaries";
 
@@ -26,6 +29,8 @@ import { useBeneficiaries } from "./use-beneficiaries";
  * is connected it asks for one; with none sent yet it says where they will show. Never examples.
  */
 const SHOWN = 4;
+/** How often a transfer still on the way is asked about while the page is in view. */
+const ASK_MS = 60_000;
 
 /** Next visible row count when revealing more transfers in steps. */
 export function nextVisibleCount(current: number, total: number, step: number = SHOWN): number {
@@ -87,7 +92,34 @@ export function MyTransfers({
     () => (all ? mergeWithRecord(all, record ?? [], senders, MAX_MINE) : []),
     [all, record, senders],
   );
-  const rows = useMemo(() => allRows.slice(0, shown), [allRows, shown]);
+  // Rows the API says have arrived, whatever the record or this device last knew.
+  const [landed, setLanded] = useState<ReadonlySet<string>>(new Set());
+  const rows = useMemo(
+    () => allRows.slice(0, shown).map((t) => (landed.has(t.tx) ? { ...t, arrived: true } : t)),
+    [allRows, shown, landed],
+  );
+  const visible = usePageVisible();
+  const waiting = useRef<MyTransfer[]>([]);
+  waiting.current = rows.filter((t) => !t.arrived);
+  const waitingKey = waiting.current.map((t) => t.tx).join();
+  useEffect(() => {
+    if (!visible || waitingKey === "") return;
+    let live = true;
+    const ask = async () => {
+      for (const t of waiting.current) {
+        if (!live) return;
+        if (!(await askArrived(t))) continue;
+        noteArrived(t.tx);
+        if (live) setLanded((cur) => new Set(cur).add(t.tx));
+      }
+    };
+    void ask();
+    const timer = setInterval(ask, ASK_MS);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [visible, waitingKey]);
   const hasMore = shown < allRows.length;
 
   useEffect(() => {
@@ -175,6 +207,11 @@ export function MyTransfers({
   );
 }
 
+const amountOf = ({ amount, coin = "USDC" }: MyTransfer) => {
+  if (!amount) return coin;
+  return coin === "USDC" ? msg("send.usdcAmount", undefined, { amount }) : `${amount} ${coin}`;
+};
+
 /** One row: the pair of chains, what went to whom, and whether it has arrived. */
 function Row({ t, done, to }: { t: MyTransfer; done: boolean; to: string }) {
   return (
@@ -185,8 +222,7 @@ function Row({ t, done, to }: { t: MyTransfer; done: boolean; to: string }) {
       </span>
       <span className="what">
         <b className="num">
-          <span>{t.amount ? msg("send.usdcAmount", undefined, { amount: t.amount }) : "USDC"}</span>{" "}
-          <span>{msg("recent.to", undefined, { name: to })}</span>
+          <span>{amountOf(t)}</span> <span>{msg("recent.to", undefined, { name: to })}</span>
         </b>
         <small>
           <span>{msg("recent.route", undefined, { from: name(t.from), to: name(t.to) })}</span>{" "}

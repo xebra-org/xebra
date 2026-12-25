@@ -290,6 +290,23 @@ describe("buildTransfer: what gets signed", () => {
     expect(err.code).toBe("transaction_rejected");
   });
 
+  it("does not hand out a Stellar send whose network fee is far above normal", async () => {
+    const s = svc({
+      stellarRpc: () => ({
+        getAccount: async (id) => new Account(id, "100"),
+        getLatestLedger: async () => ({ sequence: 1 }),
+        prepareTransaction: async (tx) =>
+          TransactionBuilder.cloneFrom(tx, {
+            fee: "800400265",
+            networkPassphrase: tx.networkPassphrase,
+          }).build(),
+      }),
+    });
+    const err = await refusal(s.buildTransfer({ ...toStellar, to: "base", recipient: RECIPIENT }));
+    expect(err.code).toBe("upstream_unavailable");
+    expect(err.message).toContain("about 80 XLM in network fees");
+  });
+
   it("builds EVM sends through the fee wrapper when the chain has one, priced by its terms", async () => {
     const ARC_WRAPPER = "0x11b30470DAE40B2Fc27b7AA90dc58e6B4fE9f4c3";
     const evmUsdc = vi.fn(async () => ({ balance: 1_000_000_000n, allowance: 0n }));

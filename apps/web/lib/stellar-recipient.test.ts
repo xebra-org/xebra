@@ -82,5 +82,7 @@ describe("stellarRecipientHint", () => {
   it("is the plain hint otherwise", () => {
     expect(stellarRecipientHint(G)).toBe(stellarRecipientHint(""));
     expect(stellarRecipientHint("")).toMatch(/Starts with G, or M/);
+    expect(stellarRecipientHint("", "USDT0")).toContain("a USDT0 trustline");
+    expect(stellarRecipientHint("", "USDT0")).not.toContain("USDC");
   });
 });

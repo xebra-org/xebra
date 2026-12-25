@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Doc } from "../lib/seo/docs";
+import { CONTENT_UPDATED } from "../lib/site";
 
 const MOCK_DOCS: Doc[] = [
   {
@@ -60,10 +61,10 @@ vi.mock("../lib/seo/live", () => ({
   getDocs: vi.fn(async () => MOCK_DOCS),
 }));
 
-import sitemap, { buildSitemap } from "./sitemap";
+import sitemap from "./sitemap";
 
 describe("sitemap", () => {
-  it("includes every indexed document and screen, excludes unindexed routes, receipts, and /admin", async () => {
+  it("includes every document, route and screen, excludes receipts and /admin", async () => {
     const entries = await sitemap();
     const urls = entries.map((e) => e.url);
 
@@ -74,31 +75,19 @@ describe("sitemap", () => {
     expect(urls).toContain("https://xebra.exchange/terms");
     expect(urls).toContain("https://xebra.exchange/privacy");
 
-    // Non-indexed EVM pair excluded
-    expect(urls).not.toContain("https://xebra.exchange/bridge/monad-to-xdc");
+    // A pair of small EVM chains is offered like any other route
+    expect(urls).toContain("https://xebra.exchange/bridge/monad-to-xdc");
     // No receipt pages and no /admin
     expect(urls.some((u) => /\/transfers\/.+/.test(u))).toBe(false);
     expect(urls.some((u) => u.includes("/admin"))).toBe(false);
   });
 
-  it("emits hreflang alternates with x-default only for pages with published translations", () => {
-    const entries = buildSitemap(MOCK_DOCS, ["es"]);
-    const fees = entries.find((e) => e.url === "https://xebra.exchange/fees");
-    expect(fees?.alternates?.languages).toEqual({
-      en: "https://xebra.exchange/fees",
-      es: "https://xebra.exchange/es/fees",
-      "x-default": "https://xebra.exchange/fees",
-    });
-
-    const route = entries.find((e) => e.url === "https://xebra.exchange/bridge/stellar-to-solana");
-    expect(route?.alternates?.languages).toEqual({
-      en: "https://xebra.exchange/bridge/stellar-to-solana",
-      es: "https://xebra.exchange/es/bridge/stellar-to-solana",
-      "x-default": "https://xebra.exchange/bridge/stellar-to-solana",
-    });
-
-    // Home page is not in LOCALIZED_PAGES, so it gets no untranslated alternates.
-    const home = entries.find((e) => e.url === "https://xebra.exchange/");
-    expect(home?.alternates).toBeUndefined();
+  it("dates the written pages, and not the transfers page, which changes with every transfer", async () => {
+    const entries = await sitemap();
+    const dated = (path: string) =>
+      entries.find((e) => e.url === `https://xebra.exchange${path}`)?.lastModified;
+    expect(dated("/fees")).toBe(CONTENT_UPDATED);
+    expect(dated("/near-intents")).toBe(CONTENT_UPDATED);
+    expect(dated("/transfers")).toBeUndefined();
   });
 });

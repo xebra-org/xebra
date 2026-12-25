@@ -1,39 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { coinDisplay } from "../../lib/coins";
 import { formatUsdcDisplay } from "../../lib/format-locale";
 import { t } from "../../lib/i18n";
 import { type Ends, type RouteMap, chainGroups, choose, pickable } from "../../lib/route-map";
 import { usePageVisible } from "../../lib/use-page-visible";
 import { CHAIN_NAMES, type Chain, ChainGlyph } from "./chain-glyph";
+import { Chevron, PickDialog, PickRow, usePickList } from "./pick-list";
 
 const NAMES = CHAIN_NAMES as Record<string, string>;
 const nameOf = (k: string) => NAMES[k] ?? k;
-
-const Chevron = () => (
-  <svg viewBox="0 0 16 16" className="chev" aria-hidden="true">
-    <path
-      d="M4 6l4 4 4-4"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-const Tick = () => (
-  <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-    <path
-      d="M5 12.5l4.5 4.5L19 7.5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
 
 /**
  * From and To: two tiles that open one searchable list of every network, ordered Your money /
@@ -41,13 +18,14 @@ const Tick = () => (
  * cannot make the route is not listed (never greyed out). Picking the other side's network swaps
  * them when the reverse route exists.
  *
- * Between the tiles, a stream of USDC coins runs From -> To on a zebra crossing.
+ * Between the tiles, a stream of the coin being sent runs From -> To on a zebra crossing.
  */
 export function SendTiles({
   map,
   ends,
   onChange,
   balances,
+  coin = "USDC",
   disabled = false,
 }: {
   map: RouteMap;
@@ -55,15 +33,16 @@ export function SendTiles({
   onChange: (next: Ends) => void;
   /** USDC held per network by the connected wallets, when known. Fills "Your money". */
   balances?: Readonly<Record<string, number>>;
+  /** The coin being sent, drawn between the tiles. */
+  coin?: string;
   /** A transfer is being signed or shown: the route cannot change under it. */
   disabled?: boolean;
 }) {
   const visible = usePageVisible();
-  const dialog = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const [side, setSide] = useState<"from" | "to" | null>(null);
   const [query, setQuery] = useState("");
-  const [pop, setPop] = useState(false);
+  const list = usePickList({ search, onClosed: () => setSide(null) });
 
   // A new From or To starts the stream again from the source.
   const road = useRef<HTMLDivElement>(null);
@@ -77,69 +56,11 @@ export function SendTiles({
     r.classList.add("flow");
   }, [routeKey]);
 
-  const place = useCallback((which: "from" | "to") => {
-    const d = dialog.current;
-    if (!d) return;
-    const wide = matchMedia("(min-width: 720px)").matches;
-    setPop(wide);
-    if (!wide) {
-      d.removeAttribute("style");
-      return;
-    }
-    const tile = document.getElementById(`${which}-tile`);
-    if (!tile) return;
-    let r = tile.getBoundingClientRect();
-    const short = 360 - (innerHeight - r.bottom - 18);
-    if (short > 0) {
-      scrollBy({ top: Math.min(short, r.top - 90), behavior: "instant" });
-      r = tile.getBoundingClientRect();
-    }
-    const left = Math.max(
-      12,
-      Math.min(
-        which === "from" ? r.left : r.right - 320,
-        document.documentElement.clientWidth - 332,
-      ),
-    );
-    Object.assign(d.style, {
-      top: `${r.bottom + 6 + scrollY}px`,
-      left: `${left + scrollX}px`,
-      maxHeight: `${Math.max(240, innerHeight - r.bottom - 18)}px`,
-    });
-  }, []);
-
-  const open = (which: "from" | "to") => {
+  const open = (which: "from" | "to", el: HTMLElement) => {
     setSide(which);
     setQuery("");
-    const d = dialog.current;
-    if (!d) return;
-    if (!d.open) d.showModal();
-    place(which);
-    // No keyboard popping up over the list on a phone until the search field is tapped.
-    if (matchMedia("(min-width: 720px)").matches) search.current?.focus({ preventScroll: true });
-    else d.focus({ preventScroll: true });
+    list.open(el, which === "from" ? "left" : "right");
   };
-  const close = useCallback(() => dialog.current?.close(), []);
-
-  useEffect(() => {
-    const d = dialog.current;
-    if (!d) return;
-    const onClose = () => {
-      setSide((s) => {
-        if (s) document.getElementById(`${s}-tile`)?.focus({ preventScroll: true });
-        return null;
-      });
-    };
-    d.addEventListener("close", onClose);
-    const onResize = () => {
-      if (d.open && side) place(side);
-    };
-    addEventListener("resize", onResize);
-    return () => {
-      d.removeEventListener("close", onClose);
-      removeEventListener("resize", onResize);
-    };
-  }, [place, side]);
 
   const groups = useMemo(
     () =>
@@ -156,39 +77,7 @@ export function SendTiles({
   const pick = (chain: string) => {
     if (!side) return;
     onChange(choose(map, ends, side, chain));
-    close();
-  };
-
-  // Arrows move through the list; Enter in the search takes the first match.
-  const onKey = (e: React.KeyboardEvent<HTMLDialogElement>) => {
-    const rows = [...(dialog.current?.querySelectorAll<HTMLButtonElement>("[data-net]") ?? [])];
-    const i = rows.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === "Enter" && e.target === search.current) {
-      e.preventDefault();
-      if (query.trim()) rows[0]?.click();
-      return;
-    }
-    const to =
-      e.key === "ArrowDown"
-        ? rows[Math.min(i + 1, rows.length - 1)]
-        : e.key === "ArrowUp"
-          ? i > 0
-            ? rows[i - 1]
-            : search.current
-          : null;
-    if (to) {
-      e.preventDefault();
-      to.focus();
-    }
-  };
-
-  // A tap that starts and ends outside the list closes it.
-  const downOutside = useRef(false);
-  const outside = (e: React.PointerEvent | React.MouseEvent) => {
-    const d = dialog.current;
-    if (!d || e.target !== d) return false;
-    const r = d.getBoundingClientRect();
-    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    list.close();
   };
 
   const other = side === "from" ? ends.to : ends.from;
@@ -205,7 +94,7 @@ export function SendTiles({
         aria-expanded={side === which}
         aria-labelledby={`${which}-label ${which}-name`}
         disabled={disabled}
-        onClick={() => open(which)}
+        onClick={(e) => open(which, e.currentTarget)}
       >
         <ChainGlyph
           chain={ends[which] as Chain}
@@ -230,37 +119,26 @@ export function SendTiles({
       >
         {[0, 1, 2, 3, 4].map((i) => (
           <i key={i} style={{ "--i": i } as React.CSSProperties}>
-            <img src="/tokens/usdc.svg" alt="" width={14} height={14} draggable={false} />
+            <img
+              src={coinDisplay(coin)?.logoPath ?? "/tokens/usdc.svg"}
+              alt=""
+              width={14}
+              height={14}
+              draggable={false}
+            />
           </i>
         ))}
       </div>
       {tile("to")}
 
-      <dialog
-        ref={dialog}
-        className={`net-list${pop ? " pop" : ""}`}
-        aria-label={t(side === "from" ? "route.sendFrom" : "route.sendTo")}
-        tabIndex={-1}
-        onKeyDown={onKey}
-        onPointerDown={(e) => {
-          downOutside.current = outside(e);
-        }}
-        onClick={(e) => {
-          if (downOutside.current && outside(e)) close();
+      <PickDialog
+        list={list}
+        title={t(side === "from" ? "route.sendFrom" : "route.sendTo")}
+        // Enter in the search takes the first match.
+        onEnter={(rows) => {
+          if (query.trim()) rows[0]?.click();
         }}
       >
-        <div className="net-head flex items-center justify-between px-2 pb-3">
-          <h2 className="text-lg font-semibold">
-            {t(side === "from" ? "route.sendFrom" : "route.sendTo")}
-          </h2>
-          <button
-            type="button"
-            onClick={close}
-            className="min-h-10 rounded-full border border-line bg-field px-4 text-sm font-medium hover:bg-line"
-          >
-            {t("send.close")}
-          </button>
-        </div>
         <div className="mx-1 flex flex-none items-center gap-2.5 rounded-[1.125rem] border border-line bg-field px-3.5 focus-within:border-accent">
           <svg
             viewBox="0 0 24 24"
@@ -301,33 +179,29 @@ export function SendTiles({
                     const here = side ? ends[side] === k : false;
                     const swaps = !here && k === other;
                     return (
-                      <li key={k}>
-                        <button
-                          type="button"
-                          data-net={k}
-                          aria-current={here ? "true" : undefined}
-                          onClick={() => pick(k)}
-                          className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-2.5 py-1.5 text-left hover:bg-field ${here ? "border-accent bg-field" : "border-transparent"}`}
-                        >
-                          <ChainGlyph chain={k as Chain} className="h-7 w-7" />
-                          <span className="min-w-0 flex-1 font-medium leading-tight">
-                            {nameOf(k)}
-                            {swaps && (
-                              <small className="block text-xs font-medium text-ink2">
-                                {t(side === "from" ? "route.swapsWithTo" : "route.swapsWithFrom")}
-                              </small>
-                            )}
-                          </span>
-                          {g.title === "Your money" && balances?.[k] !== undefined && (
+                      <PickRow
+                        key={k}
+                        id={k}
+                        chosen={here}
+                        logo={<ChainGlyph chain={k as Chain} className="h-7 w-7" />}
+                        name={nameOf(k)}
+                        note={
+                          swaps
+                            ? t(side === "from" ? "route.swapsWithTo" : "route.swapsWithFrom")
+                            : undefined
+                        }
+                        aside={
+                          g.title === "Your money" &&
+                          balances?.[k] !== undefined && (
                             <span className="tabular whitespace-nowrap text-sm text-ink2">
                               {t("send.usdcAmount", undefined, {
                                 amount: formatUsdcDisplay(balances[k]),
                               })}
                             </span>
-                          )}
-                          <span className="w-4 flex-none text-accent">{here && <Tick />}</span>
-                        </button>
-                      </li>
+                          )
+                        }
+                        onPick={() => pick(k)}
+                      />
                     );
                   })}
                 </ul>
@@ -335,7 +209,7 @@ export function SendTiles({
             ))
           )}
         </div>
-      </dialog>
+      </PickDialog>
     </div>
   );
 }

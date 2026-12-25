@@ -15,9 +15,11 @@ import {
   contractCounts,
   evmFeeTransfers,
   solanaFeeTransfers,
+  stellarLayerZeroTransfers,
   stellarRelayedTransfers,
   stellarTransfers,
   suiFeeTransfers,
+  withDelivery,
 } from "./chain-readers.mjs";
 import { mergeRows, totalsOf } from "./record-merge.mjs";
 
@@ -28,6 +30,7 @@ import { mergeRows, totalsOf } from "./record-merge.mjs";
  * EVM also keeps the Arc contract's fee recipient, the site's default before its own variable was set.
  */
 export const LIVE_FEE_ADDRESSES = {
+  stellar: ["GCTKQAVT2YZBOJTZI2BZQG3O7NCZLS5D5UBCV7NHTR4Y2XG5OBC3BDQ5"],
   evm: ["0x56E819D6F22B92abBEECfc3154E1E389330e17dd", "0x32e95718A4D9B60F2e4Fb1d371189ac5DD28211A"],
   solana: ["GERu2Lf3cHzxRx9Ue9pJyNE6WnosLrnyUR2zxQTwQhDg"],
   sui: ["0xad3cc362509703798caa24023957f3c381a73dfc6e9e963349d9114d79988508"],
@@ -46,7 +49,7 @@ export function feeAddressesFor(family, configured, warn = () => {}) {
 }
 
 export const RECORD_ABOUT =
-  "Every Xebra transfer found on chain: Stellar and Arc from Xebra's contract events; transfers into Stellar from the mints Xebra's relayer signed; Solana and Sui from Xebra's fee paid in the burn's own transaction; Aptos and other EVM chains from payments into Xebra's fee address (tagged with Xebra's ERC-8021 code on EVM, and joined to the burn they paid for); and early transfers from before those existed, checked against Circle's record. Each row links to its transaction. Kept by Xebra's scheduled job (apps/web/scripts/lib/record-run.mjs).";
+  "Every Xebra transfer found on chain: Stellar and Arc from Xebra's contract events; transfers into Stellar from the mints Xebra's relayer signed; Solana and Sui from Xebra's fee paid in the burn's own transaction; Aptos and other EVM chains from payments into Xebra's fee address (tagged with Xebra's ERC-8021 code on EVM, and joined to the burn they paid for); and early transfers from before those existed, checked against Circle's record. Coins sent from Stellar over LayerZero are found by Xebra's fee, paid in the coin beside the send. Each row links to its transaction and, once it has arrived, to its delivery. Kept by Xebra's scheduled job (apps/web/scripts/lib/record-run.mjs).";
 
 /**
  * @param {object} opts
@@ -139,6 +142,9 @@ export async function runRecord({
     (c) => stellarRelayedTransfers(c ? JSON.parse(c) : {}, { warn }),
     10 * 60_000,
   );
+  for (const fee of LIVE_FEE_ADDRESSES.stellar) {
+    await source(`stellar-layerzero:${fee}`, (c) => stellarLayerZeroTransfers(fee, c));
+  }
   for (const fee of FEE.solana) {
     await source(`solana:${fee}`, (c) => solanaFeeTransfers(fee, c ?? cursors.solana));
   }
@@ -166,6 +172,22 @@ export async function runRecord({
 
   // Live rows first: a backfill row never replaces one already read live with the same proof.
   const transfers = mergeRows([...known.values(), ...backfill], DOMAINS);
+
+  // Whether each one arrived: asked for every row still without its delivery, and once found it stays.
+  let unread = 0;
+  for (const [i, t] of transfers.entries()) {
+    if (t.deliveryTx) continue;
+    if (Date.now() - startedAt > deadlineMs) break;
+    try {
+      transfers[i] = await withDelivery(t);
+    } catch (e) {
+      unread += 1;
+      warn(`${t.source} ${t.sourceTx}: its delivery could not be read (${e.message ?? e})`);
+    }
+  }
+  const open = transfers.filter((t) => !t.deliveryTx).length;
+  log(`deliveries: ${open} transfer(s) without one, ${unread} of them not read`);
+
   const totals = totalsOf(transfers);
 
   /**

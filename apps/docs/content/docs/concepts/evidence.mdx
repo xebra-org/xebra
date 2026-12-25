@@ -131,4 +131,19 @@ With Xebra that is `GET /v1/quote` and `POST /v1/transfers`, or
 
 A second contract is being built: USDC burned on another chain arrives on Stellar and is deposited into a vault in the same transaction, or the transfer is cancelled. See [Arrive and act](/docs/concepts/arrive-and-act).
 
-It is **on Stellar testnet only**. It is not deployed on mainnet and not audited, so there is no mainnet contract ID or transaction to list here yet. The testnet contract is `CDYMC2SRSPGUFITWC2GSQUG7YXYJDKX2NPCXRZPWUV7VJHTLUATKJMPS`, and every test transaction is in the [contract's README](https://github.com/xebra-org/xebra/tree/main/contracts/stellar-arrival#proof-on-testnet-21-december-2026) with the Arc burn it completes. Mainnet contracts that exist today are in [Mainnet transfers](/docs/concepts/mainnet-transfers).
+It is **on Stellar testnet only**. It is not deployed on mainnet and not audited, so there is no mainnet contract ID or mainnet transaction to list here yet.
+
+| Contract (Stellar testnet only) | Contract ID |
+|---|---|
+| `xebra-arrival` (primary testnet instance) | [`CDYMC2SRSPGUFITWC2GSQUG7YXYJDKX2NPCXRZPWUV7VJHTLUATKJMPS`](https://stellar.expert/explorer/testnet/contract/CDYMC2SRSPGUFITWC2GSQUG7YXYJDKX2NPCXRZPWUV7VJHTLUATKJMPS) |
+| `xebra-arrival` (second testnet instance, fee-drop test) | [`CBGUYATAFXLHZPCBPRMNFTZRPM3C6MPDZHX676YWEUW2UWQFMYETKND6`](https://stellar.expert/explorer/testnet/contract/CBGUYATAFXLHZPCBPRMNFTZRPM3C6MPDZHX676YWEUW2UWQFMYETKND6) |
+
+Selected owner-verified **testnet** runs (21 December 2026; full table in the [contract's README](https://github.com/xebra-org/xebra/tree/main/contracts/stellar-arrival#proof-on-testnet-21-december-2026)):
+
+| Testnet scenario | Stellar testnet transaction |
+|---|---|
+| Plain USDC delivery (no deposit requested) | [`b3fbdedd…20154b`](https://stellar.expert/explorer/testnet/tx/b3fbdedd1006b319c639260b837e13c3fbe34633db68664c46f852bc8220154b) |
+| Vault deposit completed honestly | [`c0dc411e…116fa`](https://stellar.expert/explorer/testnet/tx/c0dc411e7c70e24d650db864246560d3a541289cf02216e912ee6876dcc116fa) |
+| Depth attack (100 forwarding contracts): the whole transaction fails | [`c027fe63…ca1cf5`](https://stellar.expert/explorer/testnet/tx/c027fe6354e0016943a3f2ae53a7dc5171e97311f754a5a2923513f4dbca1cf5) |
+
+Mainnet contracts that exist today (from [`deployments/mainnet.json`](https://github.com/xebra-org/xebra/blob/main/deployments/mainnet.json)) are listed in [Mainnet transfers](/docs/concepts/mainnet-transfers).

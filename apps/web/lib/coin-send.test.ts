@@ -1,5 +1,14 @@
-import { describe, expect, it } from "vitest";
-import { coinsFor, isCoinPair, isOftCoin, movingStep, scanUrl, weiToHex } from "./coin-send";
+import { describe, expect, it, vi } from "vitest";
+import {
+  coinsFor,
+  isCoinPair,
+  isOftCoin,
+  movingStep,
+  scanUrl,
+  submitFeeAfter,
+  weiToHex,
+  withCoinRoutes,
+} from "./coin-send";
 
 const routes = [
   { from: "stellar", to: "arbitrum", coins: ["USDC", "USDT0"] },
@@ -15,6 +24,34 @@ describe("coinsFor", () => {
   it("offers only USDC where the API lists no other coin, or no route", () => {
     expect(coinsFor(routes, "stellar", "base")).toEqual(["USDC"]);
     expect(coinsFor(routes, "stellar", "nowhere")).toEqual(["USDC"]);
+  });
+  it("leaves USDC out where it cannot go and another coin can", () => {
+    const out = [{ from: "stellar", to: "ethereum", coins: ["USDT0", "sUSDe"] }];
+    expect(coinsFor(out, "stellar", "ethereum", false)).toEqual(["USDT0", "sUSDe"]);
+    // Nothing else listed: the USDC form explains the route itself.
+    expect(coinsFor([], "stellar", "ethereum", false)).toEqual(["USDC"]);
+  });
+});
+
+describe("withCoinRoutes", () => {
+  const map = { stellar: ["base", "monad"], ink: ["stellar"] };
+  it("adds the chains only a LayerZero coin reaches, after the USDC ones", () => {
+    expect(
+      withCoinRoutes(map, [
+        { from: "stellar", to: "monad", coins: ["USDC", "USDT0"] },
+        { from: "stellar", to: "ethereum", coins: ["USDT0", "PYUSD"] },
+        { from: "stellar", to: "ink", coins: ["USDT0"] },
+      ]),
+    ).toEqual({ stellar: ["base", "monad", "ethereum", "ink"], ink: ["stellar"] });
+  });
+  it("adds nothing for USDC alone, for a pair LayerZero does not run on, or for an unknown source", () => {
+    expect(
+      withCoinRoutes(map, [
+        { from: "stellar", to: "ethereum", coins: ["USDC"] },
+        { from: "stellar", to: "solana", coins: ["USDT0"] },
+        { from: "sei", to: "stellar", coins: ["USDT0"] },
+      ]),
+    ).toEqual(map);
   });
 });
 
@@ -32,7 +69,7 @@ describe("isCoinPair", () => {
 
 describe("helpers", () => {
   it("knows the LayerZero coins", () => {
-    expect(["USDT0", "PYUSD", "USDe"].every(isOftCoin)).toBe(true);
+    expect(["USDT0", "PYUSD", "USDe", "sUSDe"].every(isOftCoin)).toBe(true);
     expect(isOftCoin("USDC")).toBe(false);
   });
   it("writes wei as the hex a wallet takes", () => {
@@ -48,5 +85,50 @@ describe("helpers", () => {
   });
   it("links the send on LayerZero Scan", () => {
     expect(scanUrl("abc")).toBe("https://layerzeroscan.com/tx/abc");
+  });
+});
+
+describe("submitFeeAfter", () => {
+  it("does not submit the fee until the send is in a ledger", async () => {
+    const order: string[] = [];
+    let land = () => {};
+    const landed = new Promise<void>((r) => {
+      land = () => {
+        order.push("landed");
+        r();
+      };
+    });
+    const paid = submitFeeAfter(
+      () => landed,
+      async () => order.push("fee"),
+    );
+    await Promise.resolve();
+    expect(order).toEqual([]);
+    land();
+    await paid;
+    expect(order).toEqual(["landed", "fee"]);
+  });
+
+  it("tries again when the network turns the fee away, then gives up", async () => {
+    const submit = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("TRY_AGAIN_LATER"))
+      .mockResolvedValue({});
+    await submitFeeAfter(async () => {}, submit, { waitMs: 0 });
+    expect(submit).toHaveBeenCalledTimes(2);
+    const never = vi.fn().mockRejectedValue(new Error("no"));
+    await expect(submitFeeAfter(async () => {}, never, { tries: 3, waitMs: 0 })).rejects.toThrow(
+      "no",
+    );
+    expect(never).toHaveBeenCalledTimes(3);
+  });
+
+  it("takes no fee when the send never landed", async () => {
+    const submit = vi.fn();
+    const failed = async () => {
+      throw new Error("failed");
+    };
+    await expect(submitFeeAfter(failed, submit)).rejects.toThrow("failed");
+    expect(submit).not.toHaveBeenCalled();
   });
 });

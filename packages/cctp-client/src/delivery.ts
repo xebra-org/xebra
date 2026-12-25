@@ -11,14 +11,15 @@
  *   - `forwarding` Attested; Circle has not reported the destination mint yet. Nothing to do — but
  *                  `forwardState` lags the real mint, so a long stay here is worth a nudge to
  *                  check the destination, not an error.
- *   - `delivered`  Circle reports the forward complete.
+ *   - `delivered`  Circle reports the forward complete, or names the mint: someone else (Xebra's
+ *                  relayer, the receiver) submitted it, whatever became of the forward.
  *   - `failed`     Circle reports the forward failed (e.g. `INSUFFICIENT_FEE`). The attestation
  *                  exists, so the owner can mint it themselves at `/claim`.
  *   - `claimable`  Attested, and the burn asked for no forwarding (a transfer made before the
  *                  forwarding wrapper). Same remedy as `failed`.
  *
- * Circle documents `forwardState` and `forwardTxHash`; the error fields are not in its published
- * schema, so they are read defensively and only ever used as display text.
+ * Circle documents `forwardState` and `forwardTxHash`; `destinationMintTxHash` and the error fields are not in its published
+ * schema, so they are read defensively, and the error fields are only ever used as display text.
  */
 
 export type DeliveryState = "waiting" | "forwarding" | "delivered" | "failed" | "claimable";
@@ -47,6 +48,9 @@ export function readDelivery(body: unknown): Delivery {
   const attested = m.status === "complete" && text(m.attestation) !== null;
   const fwd = text(m.forwardState)?.toUpperCase() ?? null;
   const forwardTxHash = text(m.forwardTxHash);
+
+  const minted = text(m.destinationMintTxHash);
+  if (minted) return { state: "delivered", forwardTxHash: minted, reason: null };
 
   // A failure is visible before the attestation is final, and it is the thing to act on.
   if (fwd === "FAILED") {

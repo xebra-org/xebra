@@ -47,7 +47,7 @@ export function organizationLd() {
   };
 }
 
-export function websiteLd(locale = "en") {
+export function websiteLd() {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -57,7 +57,7 @@ export function websiteLd(locale = "en") {
     url: SITE_URL,
     description: SITE_DESCRIPTION,
     publisher: { "@id": ORG_ID },
-    inLanguage: locale,
+    inLanguage: "en",
   };
 }
 
@@ -111,6 +111,7 @@ export function articleLd(
   };
 }
 
+/** `locale` is the language the questions and answers are written in. */
 export function faqLd(faq: Faq[], locale = "en") {
   return {
     "@context": "https://schema.org",
