@@ -17,6 +17,7 @@ The web app starts on `http://localhost:3000`.
 ## Where things live
 
 - `apps/web` (`@xebra/web`) — Next.js App Router frontend, `/api/*` server routes, and `convex/` Iris rate counter. See `apps/web/AGENTS.md`.
+- `apps/arrive` (`@xebra/arrive`) — Testnet demo of `contracts/stellar-arrival` and `contracts/stellar-batch-router`, with a deposit API and MCP server (port `3300`, no env file).
 - `apps/docs` (`docs`) — Fumadocs documentation site (port `3200`). See `apps/docs/AGENTS.md`.
 - `packages/sdk` (`@xebra/sdk`) — Public TypeScript SDK (`core`, `build`, `intents`, OpenAPI).
 - `packages/network-config`, `packages/cctp-client`, `packages/cctp-evm`, `packages/cctp-solana` — Pinned mainnet chain constants and CCTP helpers used by `@xebra/web` and `@xebra/sdk`.
