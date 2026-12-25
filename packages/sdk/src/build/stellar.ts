@@ -33,8 +33,25 @@ import type { TransferStep } from "./types.js";
  */
 export const INCLUSION_FEE = "1000000";
 
-/** Ledgers the allowance stays live for. It only needs to survive the following burn. */
+/**
+ * The most a wrapper send may cost in Stellar network fees, in stroops (1 XLM). A normal one bids
+ * about 0.11 XLM at most and is charged about 0.003.
+ *
+ * The wrapper renews its own storage from 30 days left up to 180, inside whichever `bridge()` comes
+ * next, and that sender pays: about 80 XLM on 2026-12-25. A build above this limit is refused, so
+ * no wallet is asked to sign one.
+ */
+export const MAX_STELLAR_NETWORK_FEE = 10_000_000n;
+
+/** The furthest ahead the wrapper lets the allowance expire, in ledgers. */
 export const APPROVAL_TTL_LEDGERS = 60;
+
+/**
+ * Ledgers held back from that limit. The RPC's servers can be a ledger or more apart, so the one
+ * that simulates may be behind the one that gave the latest ledger. With nothing held back it saw
+ * an expiry past the limit and refused: 3 of 21 builds on mainnet on 2026-12-25.
+ */
+const APPROVAL_MARGIN_LEDGERS = 5;
 
 /**
  * Encodes `BridgeRequest` for the contract.
@@ -231,7 +248,8 @@ const TX_TIMEOUT_SECS = 120;
  *
  * Simulation attaches the auth entries and resource footprint. If the contract would reject the
  * request it fails here, before anyone is asked to sign, as `StellarSimulationError`; any other
- * failure (the RPC unreachable) is passed through as it came.
+ * failure (the RPC unreachable) is passed through as it came. A network fee above
+ * `MAX_STELLAR_NETWORK_FEE` is a `StellarBuildError` with code `network_fee_too_high`.
  */
 export async function buildStellarBridge(
   server: StellarBuildRpc,
@@ -293,7 +311,7 @@ export async function buildStellarBridge(
   // `env.ledger().sequence()` the two values could never agree, and every transfer failed with
   // an authorization error rather than anything that named the real cause.
   //
-  // `+ APPROVAL_TTL_LEDGERS` rather than something smaller because it maximises the window: the
+  // Close to `APPROVAL_TTL_LEDGERS` rather than something smaller because it maximises the window: the
   // contract requires the expiry to be at or beyond the executing ledger, so this is what decides
   // how long the signed transaction stays submittable — about five minutes at 5s ledgers.
   const { sequence: latestLedger } = await server.getLatestLedger();
@@ -307,7 +325,7 @@ export async function buildStellarBridge(
     minFinalityThreshold: p.minFinalityThreshold,
     recipientNeedsAccount: p.recipientNeedsAccount,
     recipientOwner: p.recipientOwner ?? new Uint8Array(32),
-    approvalExpirationLedger: latestLedger + APPROVAL_TTL_LEDGERS,
+    approvalExpirationLedger: latestLedger + APPROVAL_TTL_LEDGERS - APPROVAL_MARGIN_LEDGERS,
     maxWrapperFee: p.maxWrapperFee,
     deadline,
   });
@@ -334,6 +352,13 @@ export async function buildStellarBridge(
       throw new StellarSimulationError(message, { cause: err, contractCode, contractError });
     }
     throw err;
+  }
+  const networkFee = BigInt(prepared.fee);
+  if (networkFee > MAX_STELLAR_NETWORK_FEE) {
+    throw new StellarBuildError(
+      "network_fee_too_high",
+      `Stellar is asking for about ${Math.round(Number(networkFee) / 1e7)} XLM in network fees for this transfer, far more than usual, so it was stopped. Nothing was sent. Try again later.`,
+    );
   }
   const maxTime = Number(prepared.timeBounds?.maxTime ?? 0);
   return {

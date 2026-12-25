@@ -1,10 +1,12 @@
 import type { Locale } from "../i18n";
 import { PUBLISHED_CONTENT_LOCALES } from "../i18n/switch";
 import type { Faq } from "./faq";
-import { SEO_LOCALES, type SeoLocale } from "./i18n";
+import { HUBS } from "./hub-list";
+import { SEO_LOCALES, type SeoLocale, renderLocalizedHub } from "./i18n";
 import { esFaq, esPages } from "./locales/es";
 import { frFaq, frPages } from "./locales/fr";
 import { ptBrFaq, ptBrPages } from "./locales/pt-BR";
+import { type RouteInfo, isIndexedRoute } from "./routes";
 
 /** The written pages that have a translation, by their English path segment. */
 export const LOCALIZED_PAGES = ["faq", "fees", "how-it-works", "security"] as const;
@@ -52,9 +54,39 @@ export function localizedParams(published: readonly Locale[] = PUBLISHED_CONTENT
     .flatMap((locale) => LOCALIZED_PAGES.map((page) => ({ locale, page })));
 }
 
+/** A chain's hub page in another language, when one of these routes puts it on offer. */
+export function localizedHub(
+  locale: string,
+  page: string,
+  routes: readonly RouteInfo[],
+  published: readonly Locale[] = PUBLISHED_CONTENT_LOCALES,
+): LocalizedDoc | undefined {
+  const hub = HUBS.find((h) => h.path === `/${page}`);
+  if (!hub || !routeLocales(published).includes(locale as SeoLocale)) return undefined;
+  if (!routes.some((r) => r[hub.end] === hub.chain)) return undefined;
+  // `path` stays the English one, like every other translated page.
+  return { ...renderLocalizedHub(hub, routes, locale as SeoLocale), path: hub.path };
+}
+
 /** The languages the route pages can be built in, out of the published ones. */
 export function routeLocales(
   published: readonly Locale[] = PUBLISHED_CONTENT_LOCALES,
 ): SeoLocale[] {
   return SEO_LOCALES.filter((locale) => locale !== "en" && published.includes(locale));
+}
+
+/**
+ * The languages the page at this English path is served in, English first: what its `hreflang`
+ * alternates name. Empty when it has no published translation, so none points at a missing page.
+ */
+export function pageLocales(
+  path: string,
+  route?: Pick<RouteInfo, "from" | "to">,
+  published: readonly Locale[] = PUBLISHED_CONTENT_LOCALES,
+): Locale[] {
+  let translated: Locale[];
+  if (route) translated = isIndexedRoute(route) ? routeLocales(published) : [];
+  else if (HUBS.some((hub) => hub.path === path)) translated = routeLocales(published);
+  else translated = published.filter((locale) => localizedDoc(locale, path.slice(1)));
+  return translated.length > 0 ? ["en", ...translated] : [];
 }

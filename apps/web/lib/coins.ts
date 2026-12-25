@@ -61,6 +61,15 @@ export const COINS: readonly CoinDisplay[] = [
     summary: "Crypto-native synthetic dollar protocol token issued by Ethena.",
   },
   {
+    // Source: https://ethena.fi. Logo: https://ethena.fi/shared/sUSDe.svg
+    symbol: "sUSDe",
+    name: "Ethena Staked USDe",
+    issuer: "Ethena Labs",
+    issuerSite: "https://ethena.fi",
+    logoPath: "/tokens/susde.svg",
+    summary: "USDe staked with Ethena. Worth more than one dollar, and its price moves.",
+  },
+  {
     // Source: https://globaldollar.com
     symbol: "USDG",
     name: "Global Dollar",

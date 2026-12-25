@@ -32,7 +32,7 @@ export interface RecordedTransfer {
   /** Circle signed it over an hour ago and no mint was found: someone has to finish it. */
   claimable?: true;
   at: string;
-  /** The coin sent: USDC, or an issuer-run coin sent over LayerZero (USDT0, PYUSD, USDe). */
+  /** The coin sent: USDC, or an issuer-run coin sent over LayerZero (USDT0, PYUSD, USDe, sUSDe). */
   coin: string;
   /** `coin` sent, when the chain says it (EVM fee payments do not). */
   amount: number | null;

@@ -200,7 +200,7 @@ proptest! {
     }
 }
 
-/// The bytes `scripts/arrival/hook.mjs` builds, as asserted by `hook.test.mjs`.
+/// The bytes `packages/sdk/src/arrival` builds, as asserted by its test.
 #[test]
 fn the_builder_vector_parses() {
     let env = Env::default();

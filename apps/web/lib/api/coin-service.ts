@@ -12,6 +12,7 @@ import {
   type EvmChainId,
   FEE_TABLE,
   type FeeRule,
+  OFT_COINS,
   type OftChain,
   type OftCoin,
   OftError,
@@ -31,7 +32,7 @@ import { ApiError } from "./errors";
 import type { Pricing, Quote, TransferStatus } from "./service";
 
 /**
- * Sending USDT0, PYUSD and USDe, between Stellar and an EVM chain, over LayerZero.
+ * Sending the coins in the SDK's OFT registry, between Stellar and an EVM chain, over LayerZero.
  *
  * Kept apart from `service.ts` so the USDC paths are untouched. The wallet calls the issuer's own
  * contract; Xebra holds nothing. Xebra's fee is the same as for USDC (`FEE_TABLE`), taken out of
@@ -63,17 +64,16 @@ export interface CoinRoute {
 }
 
 const QUOTE_TTL_MS = 60_000;
-const ALL_COINS: CoinSymbol[] = ["USDT0", "PYUSD", "USDe"];
 
 export function isCoinSymbol(v: string): v is CoinSymbol {
-  return (ALL_COINS as string[]).includes(v);
+  return (OFT_COINS as readonly string[]).includes(v);
 }
 
 /** The chains the public API names that a coin reaches (the registry may hold more). */
 function apiChains(): Array<"stellar" | EvmChainId> {
   const out: Array<"stellar" | EvmChainId> = ["stellar"];
   const seen = new Set<string>();
-  for (const coin of ALL_COINS) {
+  for (const coin of OFT_COINS) {
     for (const chain of EVM_CHAIN_LIST) {
       if (!seen.has(chain) && oftCoins("stellar", chain as OftChain).includes(coin)) {
         seen.add(chain);

@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { env } from "../../lib/env";
-import { JsonLd, faqLd } from "../../lib/seo/json-ld";
-import type { LocalizedDoc } from "../../lib/seo/localized";
+import { JsonLd, articleLd, faqLd } from "../../lib/seo/json-ld";
+import { type LocalizedDoc, pageLocales } from "../../lib/seo/localized";
 import { renderMarkdown } from "../../lib/seo/markdown";
-import { pageMetadata } from "../../lib/site";
+import type { RouteInfo } from "../../lib/seo/routes";
+import { CONTENT_UPDATED, pageMetadata } from "../../lib/site";
 import { SiteFooter } from "../site/site-footer";
 import { ContentHeader } from "../site/site-nav";
 
-export function localizedMetadata(doc: LocalizedDoc, locale: string): Metadata {
+export function localizedMetadata(doc: LocalizedDoc, locale: string, route?: RouteInfo): Metadata {
   const { title, description, path } = doc;
-  return pageMetadata({ title, description, path, locale });
+  const translatedLocales = pageLocales(path, route);
+  return pageMetadata({ title, description, path, locale, translatedLocales });
 }
 
 /** A translated written page, in the same frame as the English one. */
@@ -30,7 +32,9 @@ export function LocalizedDocPage({ doc, locale }: { doc: LocalizedDoc; locale: s
         contractLabel="Stellar contract"
         wide
       />
-      {doc.faq ? <JsonLd data={[faqLd(doc.faq)]} /> : null}
+      <JsonLd
+        data={[articleLd(doc, CONTENT_UPDATED, locale), ...(doc.faq ? [faqLd(doc.faq)] : [])]}
+      />
     </div>
   );
 }

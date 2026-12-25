@@ -6,6 +6,7 @@ import { env } from "../../lib/env";
 import type { Doc } from "../../lib/seo/docs";
 import { JsonLd, articleLd, breadcrumbLd, faqLd, ogImagePath } from "../../lib/seo/json-ld";
 import { getDoc } from "../../lib/seo/live";
+import { pageLocales } from "../../lib/seo/localized";
 import { renderMarkdown } from "../../lib/seo/markdown";
 import { isIndexedRoute } from "../../lib/seo/routes";
 import { CONTENT_UPDATED, pageMetadata } from "../../lib/site";
@@ -22,6 +23,7 @@ export async function docMetadata(path: string): Promise<Metadata> {
     path: doc.path,
     image: ogImagePath(doc.path),
     markdownPath: doc.markdownPath,
+    translatedLocales: pageLocales(doc.path, doc.route),
   });
   if (!doc.route || isIndexedRoute(doc.route)) return metadata;
   // Still followed, so the links on it are crawled.

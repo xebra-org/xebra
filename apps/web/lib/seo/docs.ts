@@ -372,7 +372,7 @@ Both are open source: [github.com/xebra-org/xebra](https://github.com/xebra-org/
 
 ## What the coin issuers can do
 
-Xebra does not issue any token and holds none: each coin keeps the controls its own issuer holds. This is what we read from the chains on 22 December 2026, so you can judge each coin for yourself. The tables say what the contract or account allows. They do not say what an issuer has done or will do.
+Xebra does not issue any token and holds none: each coin keeps the controls its own issuer holds. This is what we read from the chains on 22 to 24 December 2026, so you can judge each coin for yourself. The tables say what the contract or account allows. They do not say what an issuer has done or will do.
 
 On Stellar, where the coin is a classic asset:
 
@@ -381,7 +381,7 @@ On Stellar, where the coin is a classic asset:
 | USDC (Circle) | [\`GA5ZSE…4KZVN\`](https://stellar.expert/explorer/public/account/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN) | Yes | No | Yes | Not read |
 | USDT0 | [\`GATISX…HN6Q\`](https://stellar.expert/explorer/public/account/GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q) | Yes | Yes | Yes | None can sign: the one key has no weight |
 | PYUSD | [\`GDQE7I…U2V5\`](https://stellar.expert/explorer/public/account/GDQE7IXJ4HUHV6RQHIUPRJSEZE4DRS5WY577O2FY6YQ5LVWZ7JZTU2V5) | Yes | Yes | Yes | One key |
-| USDe | [\`GDJ5BN…ICH47\`](https://stellar.expert/explorer/public/account/GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47) | Yes | Yes | Yes | Seven keys, four needed |
+| USDe and sUSDe (Ethena) | [\`GDJ5BN…ICH47\`](https://stellar.expert/explorer/public/account/GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47) | Yes | Yes | Yes | Seven keys, four needed |
 
 These are the flags and keys on each account, read from [Horizon](https://horizon.stellar.org). Xebra also reads whether the issuer has paused a coin\'s contract, and refuses to build a transfer while it is.
 
@@ -392,8 +392,9 @@ On Ethereum, where the coin is a contract:
 | USDT0 (Tether's USDT) | [\`0xdAC1…1ec7\`](https://etherscan.io/address/0xdAC17F958D2ee523a2206206994597C13D831ec7) | Has a pause switch and a blocklist: a blocked address cannot move its coins. Not an upgradeable proxy. |
 | PYUSD (Paxos) | [\`0x6c3e…23A0e8\`](https://etherscan.io/address/0x6c3ea9036406852006290770BEdFcAbA0e23A0e8) | An upgradeable proxy (its code can be replaced by its admin). Has a pause switch and can freeze an address. |
 | USDe (Ethena) | [\`0x4c9E…E68B3\`](https://etherscan.io/address/0x4c9EDD5852cd905f086C759E8383e09bff1E68B3) | Has an owner and a minter set by the owner. We found no pause switch or blocklist in the standard places. Not an upgradeable proxy. |
+| sUSDe (Ethena) | [\`0x9D39…A3497\`](https://etherscan.io/address/0x9D39A5DE30e57443BfF2A8307A4256c8797A3497) | Has a blocklist, and a function that moves the balance of a blocked address. Not an upgradeable proxy. |
 
-The contract that sends the coin across LayerZero is a separate contract with its own controls. On Ethereum the USDT0 one is an upgradeable proxy; the PYUSD and USDe ones are not. A coin that is paused, frozen or blocked can not be sent or received until its issuer lifts it, and Xebra can not lift it.
+The contract that sends the coin across LayerZero is a separate contract with its own controls. On Ethereum the USDT0 one is an upgradeable proxy; the others are not. A coin that is paused, frozen or blocked can not be sent or received until its issuer lifts it, and Xebra can not lift it.
 
 ## Audits
 

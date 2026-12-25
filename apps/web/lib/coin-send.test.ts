@@ -40,7 +40,7 @@ describe("isCoinPair", () => {
 
 describe("helpers", () => {
   it("knows the LayerZero coins", () => {
-    expect(["USDT0", "PYUSD", "USDe"].every(isOftCoin)).toBe(true);
+    expect(["USDT0", "PYUSD", "USDe", "sUSDe"].every(isOftCoin)).toBe(true);
     expect(isOftCoin("USDC")).toBe(false);
   });
   it("writes wei as the hex a wallet takes", () => {

@@ -29,12 +29,12 @@ async function load({ params }: Props) {
   if (!found?.route) return null;
   const doc = renderLocalizedRoute(found.route, locale as SeoLocale);
   // `localizedMetadata` adds the locale prefix itself.
-  return { locale, doc: { ...doc, path: found.path } };
+  return { locale, route: found.route, doc: { ...doc, path: found.path } };
 }
 
 export async function generateMetadata(props: Props) {
   const page = await load(props);
-  return page ? localizedMetadata(page.doc, page.locale) : {};
+  return page ? localizedMetadata(page.doc, page.locale, page.route) : {};
 }
 
 export default async function Page(props: Props) {

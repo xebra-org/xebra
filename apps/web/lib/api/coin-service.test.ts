@@ -68,6 +68,7 @@ describe("which coin routes are offered", () => {
       "USDT0",
       "PYUSD",
       "USDe",
+      "sUSDe",
     ]);
     expect(r.find((x) => x.from === "stellar" && x.to === "ink")?.coins).toEqual(["USDT0"]);
   });
@@ -96,6 +97,7 @@ describe("which coin routes are offered", () => {
       "USDT0",
       "PYUSD",
       "USDe",
+      "sUSDe",
     ]);
     // A pair only LayerZero reaches is its own route.
     expect(wire.routes.find((r) => r.from === "stellar" && r.to === "ink")?.coins).toEqual([

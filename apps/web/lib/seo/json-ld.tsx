@@ -88,17 +88,23 @@ export function breadcrumbLd(doc: Doc) {
   };
 }
 
-export function articleLd(doc: Doc, dateModified: string) {
+/** `locale` is the page's language; a translated copy is served under `/<locale>`. */
+export function articleLd(
+  doc: Pick<Doc, "path" | "title" | "description">,
+  dateModified: string,
+  locale = "en",
+) {
+  const url = absoluteUrl(locale === "en" ? doc.path : `/${locale}${doc.path}`);
   return {
     "@context": "https://schema.org",
     "@type": "TechArticle",
     headline: doc.title,
     description: doc.description,
-    url: absoluteUrl(doc.path),
-    mainEntityOfPage: absoluteUrl(doc.path),
+    url,
+    mainEntityOfPage: url,
     image: absoluteUrl(ogImagePath(doc.path)),
     dateModified,
-    inLanguage: "en",
+    inLanguage: locale,
     author: { "@id": ORG_ID },
     publisher: { "@id": ORG_ID },
     isPartOf: { "@id": SITE_ID },

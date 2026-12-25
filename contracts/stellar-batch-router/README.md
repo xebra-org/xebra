@@ -34,6 +34,13 @@ and a real 6-transfer batch then failed on chain with `resource_limit_exceeded`.
 the bytes themselves, or cap batches at 5. `MAX_BATCH` (16) is only a loop guard: the event limit is
 a network setting that validators can raise, and this contract cannot change.
 
+## Try it
+
+[`apps/arrive`](../../apps/arrive) has a page for it (`/batch`): five people on five chains, one
+signature, test money included. It uses router `CC7ZLBD534WFN7RZRWAAIA6SR5JYX26IANGWQIEPITCTRJPB3P3FYIS5`,
+deployed 2026-12-24 with mainnet's prices. One of its batches, all five delivered:
+[`c31599c7…`](https://stellar.expert/explorer/testnet/tx/c31599c70bb728d0c969ff65c2401339716eda9d42777680943adca503e70fe1).
+
 ## Testnet record (2026-11-18)
 
 Wrapper `CBCS76J4AEOSZXQCC22NJDJKXLS3ZPH3BHWRXNLKJH3BEQS7ZWX2OM7A` (mainnet WASM b5227c30…, Circle

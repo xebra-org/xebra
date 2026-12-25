@@ -1,9 +1,11 @@
+import { OFT_COINS } from "@xebra/sdk/core";
+
 /**
  * How assistant-facing text names what Xebra moves. It reads the same switch that offers the coin
  * routes in /v1 (`lib/api/wiring.ts`), so the wording changes only when those routes are really on.
  */
 export function liveCoins(flag = process.env.XEBRA_LAYERZERO_COINS): readonly string[] {
-  return flag === "1" ? ["USDC", "USDT0", "PYUSD", "USDe"] : ["USDC"];
+  return flag === "1" ? ["USDC", ...OFT_COINS] : ["USDC"];
 }
 
 export function assetWording(live: readonly string[] = liveCoins()): string {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { HUB_TEMPLATES, SEO_LOCALES, renderLocalizedRoute, sitemapAlternates } from "./i18n";
+import { HUBS, type Hub } from "./hub-list";
+import { HUB_TEMPLATES, SEO_LOCALES, renderLocalizedHub, renderLocalizedRoute } from "./i18n";
 import type { RouteInfo } from "./routes";
 
 const SAMPLE_ROUTE: RouteInfo = {
@@ -18,13 +19,39 @@ describe("localized route and hub templates", () => {
       expect(doc.title).toContain("Stellar");
       expect(doc.title).toContain("Solana");
       expect(doc.markdown).toContain(`# ${doc.title}`);
-      expect(HUB_TEMPLATES[locale].title("Stellar")).toContain("Stellar");
+      expect(HUB_TEMPLATES[locale].to.title("Stellar")).toContain("Stellar");
     }
     expect(renderLocalizedRoute(SAMPLE_ROUTE, "en").path).toBe("/bridge/stellar-to-solana");
     expect(renderLocalizedRoute(SAMPLE_ROUTE, "es").path).toBe("/es/bridge/stellar-to-solana");
     expect(renderLocalizedRoute(SAMPLE_ROUTE, "pt-BR").path).toBe(
       "/pt-BR/bridge/stellar-to-solana",
     );
+    expect(renderLocalizedRoute(SAMPLE_ROUTE, "fr").path).toBe("/fr/bridge/stellar-to-solana");
+  });
+
+  it("renders a hub page with localized route links in each supported locale", () => {
+    const fromStellar = HUBS.find((h) => h.path === "/usdc-from-stellar") as Hub;
+    for (const locale of SEO_LOCALES) {
+      const hub = renderLocalizedHub(fromStellar, [SAMPLE_ROUTE], locale);
+      expect(hub.title).toContain("Stellar");
+      expect(hub.markdown).toContain("Stellar → Solana");
+      expect(hub.markdown).toContain(
+        locale === "en" ? "(/bridge/stellar-to-solana)" : `(/${locale}/bridge/stellar-to-solana)`,
+      );
+    }
+  });
+
+  it("gives the two hubs of one chain different titles", () => {
+    for (const locale of SEO_LOCALES) {
+      const { to, from } = HUB_TEMPLATES[locale];
+      expect(to.title("Stellar")).not.toBe(from.title("Stellar"));
+    }
+  });
+
+  it("writes French d’ before a chain that starts with a vowel", () => {
+    const { title, markdown } = renderLocalizedRoute({ ...SAMPLE_ROUTE, from: "aptos" }, "fr");
+    expect(title).toBe("Transférer de l'USDC d’Aptos vers Solana");
+    expect(markdown).not.toContain("de Aptos");
   });
 
   it("leaves no section empty, and says a claim-only route does not arrive by itself", () => {
@@ -36,18 +63,5 @@ describe("localized route and hub templates", () => {
     }
     const claimed = renderLocalizedRoute({ ...SAMPLE_ROUTE, via: "claimed" }, "en");
     expect(claimed.markdown).toContain("does not arrive by itself");
-  });
-
-  it("emits sitemap alternates only for translated locales and indexed routes", () => {
-    const alts = sitemapAlternates("/bridge/stellar-to-solana", ["en", "es"], SAMPLE_ROUTE);
-    expect(Object.keys(alts)).toEqual(["en", "es"]);
-    expect(alts["pt-BR"]).toBeUndefined();
-
-    // Non-indexed EVM pair gets no alternates.
-    const unindexed = sitemapAlternates("/bridge/monad-to-xdc", ["en", "es"], {
-      from: "monad",
-      to: "xdc",
-    });
-    expect(unindexed).toEqual({});
   });
 });

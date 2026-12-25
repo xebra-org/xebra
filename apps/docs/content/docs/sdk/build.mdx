@@ -179,6 +179,9 @@ The builders do not share a base error class. These named errors are exported fr
 - `StellarSimulationError` is thrown when Stellar simulation reports that the contract refused the
   call. Its `message` contains the RPC's message. Other failures, such as an unreachable RPC, are
   passed through unchanged.
+- `StellarBuildError` with `code: "network_fee_too_high"` is thrown when a send from Stellar would
+  cost more than `MAX_STELLAR_NETWORK_FEE` (1 XLM) in network fees. A normal one costs a few
+  thousandths of an XLM.
 - `InsufficientUsdcError` is thrown by the Sui burn builders when the sender's USDC balance is
   below the requested amount. It has `code: "insufficient_balance"`, and `have` and `need` as
   `bigint`s in 6-decimal base units; `message` describes the shortfall.
