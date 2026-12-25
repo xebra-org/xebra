@@ -2,13 +2,12 @@
 
 ## What and why
 
-<!-- What changed, and why — not just a restatement of the diff. -->
+<!-- What changed, and why it was needed. The diff already shows how. -->
 
 ## Which side of the repo
 
-<!-- Deployed path (wrapper contract / apps/web / apps/web/convex) or the container stack
-     (everything else)? See the README's "Repo layout" section. Deployed-path changes get read
-     more carefully, on purpose — see SECURITY.md. -->
+<!-- Something deployed (apps/web, apps/docs, packages/sdk, a live contract, convex), or the rest?
+     The README's "Repo layout" lists both. Changes to what is deployed are read more carefully. -->
 
 ## Testing
 

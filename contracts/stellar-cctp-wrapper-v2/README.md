@@ -15,9 +15,9 @@ results.
 
 For a destination the admin marks `forward`, `bridge` calls Circle's
 `deposit_for_burn_with_hook` with the fixed `FORWARD_HOOK`; Circle's infrastructure then mints on
-the destination and takes its fee out of the minted amount. Everything else — the user as
-`caller`, `destination_caller` zero, no custody of principal, the immutable `usdc` and
-`token_messenger`, the 48h timelock — is v1 unchanged.
+the destination and takes its fee out of the minted amount. Everything else is the same as v1: the user is
+the `caller`, `destination_caller` is zero, the contract never holds the principal, `usdc` and
+`token_messenger` cannot change, and loosening changes wait 48 hours.
 
 - `DomainCfg` gains `forward` and `max_forward_fee` (a per-chain cap on the signed `max_fee`).
 - The fee the user sees is unchanged: the recipient gets `amount − fee`. Circle's forward fee is
@@ -33,6 +33,13 @@ the destination and takes its fee out of the minted amount. Everything else — 
   loosen. Loosening is `propose_domain` under the timelock, and `cancel_pending` vetoes it.
 - `quote` now takes the destination and `max_fee`, since on the forward path the price depends on
   both.
+
+## Storage
+
+`bridge` renews the contract's own storage once fewer than 30 days are left, up to 180 days, and that
+caller pays for all of it: about 80 XLM on 2026-12-25. The 30 and 180 are fixed in the code and there is no
+upgrade, so someone has to renew it from outside before then
+([how to renew it](../../docs/deploying.md#renewing-the-wrappers-storage)).
 
 ## Build and test
 

@@ -2,7 +2,7 @@
 /**
  * Moves every token and all SOL out of the two leftover Solana wallets into one destination.
  *
- * Ran on 2026-09-21, when the relay was removed (docs/relay-removal.md), and emptied both wallets.
+ * Ran on 2026-09-21, when the relay was removed (docs/archive/relay-removal.md), and emptied both wallets.
  * Kept for the record, and for anything that lands in them later.
  *
  * Default is a DRY RUN: it reads chain state, builds the transactions, SIMULATES them, and prints
