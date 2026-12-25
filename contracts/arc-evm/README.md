@@ -2,9 +2,8 @@
 
 Two contracts:
 
-- `XebraCctpWrapper.sol` — the fee wrapper for CCTP transfers out of Arc (below).
-- `XebraEscrow.sol` — the Arc-side escrow for the Arc→Stellar corridor, which is not on the
-  deployment path (further down).
+- `XebraCctpWrapper.sol` takes Xebra's fee on transfers out of Arc. **It is live on Arc mainnet.**
+- `XebraEscrow.sol` is the Arc side of an escrow design for Arc to Stellar. It is not deployed.
 
 ## Setup
 
@@ -12,9 +11,8 @@ Two contracts:
 forge install foundry-rs/forge-std OpenZeppelin/openzeppelin-contracts --no-git
 ```
 
-(`lib/` is gitignored — vendored via `forge install`, not committed. `--no-git` is required in
-this repo because `contracts/arc-evm` sits inside the monorepo's own git working tree rather than
-being its own repo, which is what `forge install`'s default submodule flow expects.)
+`lib/` is not committed, so run this once per checkout. `--no-git` is needed because this folder is not a git
+repository of its own.
 
 ## XebraCctpWrapper
 
@@ -22,10 +20,12 @@ The Solidity counterpart of `contracts/stellar-cctp-wrapper-v2`: the sender appr
 `bridge`; it takes a fee that is the largest of its percentage, its floor and Circle's own fee, which
 is paid out of it (0.01% and 0.01 USDC on mainnet as of 2026-12-05), and burns the rest through
 Circle's `TokenMessengerV2` with the forwarding hook it builds itself. Same compile-time ceilings,
-per-destination caps, sender's fee ceiling and deadline, and governance as the Soroban wrapper ([`docs/GOVERNANCE.md`](../../docs/GOVERNANCE.md)). The
-difference that matters: Circle's EVM messenger burns from `msg.sender`, so the principal passes
-through this contract inside the transaction, and the transaction reverts unless the allowance to
-Circle is back to zero and the contract holds at least its accrued fees.
+per-destination caps, sender's fee ceiling and deadline, and governance as the Soroban wrapper
+([`docs/GOVERNANCE.md`](../../docs/GOVERNANCE.md)).
+
+**One difference matters.** Circle's EVM contract burns from `msg.sender`, so the user's USDC passes through
+this contract inside the transaction. The transaction reverts unless Circle's allowance is back to zero and
+the contract holds at least its accrued fees.
 
 ```bash
 forge test --match-contract XebraCctpWrapper            # unit and fuzz
@@ -52,9 +52,9 @@ the fee it was deployed with (0.10%, 0.30 USDC floor).
 
 ## XebraEscrow
 
-`XebraEscrow.sol` — Arc-side escrow for the Arc→Stellar corridor (v1 spec, frozen). Full state
-machine (`Open→Claimed→Finalized`, `Open→Refunded`, `Claimed→Challenged→(Finalized|Refunded)`),
-EIP-712 intent signing, bonded permissionless claim/challenge, single v1 admin arbiter.
+The Arc side of the Arc to Stellar escrow, frozen at its first spec. An intent is signed with EIP-712, anyone
+can claim or challenge it with a bond, and one arbiter settles disputes. Its states are
+`Open→Claimed→Finalized`, `Open→Refunded` and `Claimed→Challenged→(Finalized|Refunded)`.
 
 ### Test
 

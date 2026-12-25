@@ -1,25 +1,23 @@
 # Deploying
 
-Two services, both with free tiers: **Vercel** serves the UI and its server routes, **Convex** holds
-what the server instances share. There is no AWS, no Docker, no Redis, no Kafka and no Postgres in this
-deployment.
+Xebra runs on two services, both with free tiers. **Vercel** serves the pages and the server routes.
+**Convex** holds what the server instances share.
 
 ## What runs where
 
-Where Circle delivers, nothing of ours mints. Circle's Forwarding Service mints on the destination and
-pays the gas ([`forwarding-wrapper.md`](./forwarding-wrapper.md)), and a transfer whose forward fails is
-claimed by its owner at `/claim`. The relay that used to mint from a Convex cron and a Solana hot wallet
-was removed ([`relay-removal.md`](./relay-removal.md)).
-
-Circle does not deliver into Stellar or Sui. Two accounts of ours finish those transfers from Vercel's
-server routes, and **both need a small gas float**: a Stellar account holding XLM
-(`SUI_STELLAR_RELAYER_SECRET`) and a Sui address holding SUI (`SUI_RELAYER_SECRET`). They only pay the
-network fee: the burn already names who receives the USDC. Costs and setup are in [`sui.md`](./sui.md).
-
 | | |
 |---|---|
-| Vercel | The pages, and the server routes the browser cannot do itself: `/api/circle-health` (pre-flight), `/api/delivery` (Circle's forward state for a burn), `/api/attestation`, `/api/reattest`, `/api/recipient`, `/api/solana-rpc` |
-| Convex | `irisBudget`: one counter that keeps every instance's calls to Circle's Iris API under its rate limit. Also the hashes of issued API keys, the request counts for their rate limits, and a cron that deletes old counts. No relayer keys, no funds |
+| Vercel | The app, the public `/v1` API, the MCP server, and the server routes the pages need |
+| Convex | A counter that keeps calls to Circle's Iris API under its rate limit, the hashes of API keys, the request counts for their limits, and a cron that deletes old counts. It holds no funds and no signing key |
+
+**Where Circle delivers, Xebra mints nothing.** Circle's Forwarding Service mints on the destination and
+pays the gas ([`forwarding-wrapper.md`](./forwarding-wrapper.md)). If a delivery fails, the owner
+finishes it at `/claim`.
+
+**Circle does not deliver into Stellar or Sui.** Two accounts of ours finish those transfers from
+Vercel's server routes, and **both need a small balance for network fees**: a Stellar account holding XLM
+(`SUI_STELLAR_RELAYER_SECRET`) and a Sui address holding SUI (`SUI_RELAYER_SECRET`). The burn already
+names who receives the USDC, so they only pay the fee. Costs and setup are in [`sui.md`](./sui.md).
 
 ### Why the counter is shared
 
@@ -44,10 +42,11 @@ tsconfig excludes `convex/`, and the route handlers reach Convex by name through
 `makeFunctionReference` (`lib/server/iris.ts`), so the Next.js build does not depend on having run
 this.
 
-Then set the one secret, the same value on the Convex deployment and in Vercel:
+Then set two secrets, each with the same value on the Convex deployment and in Vercel:
 
 ```bash
-npx convex env set IRIS_BUDGET_SECRET "<long random string>"
+npx convex env set IRIS_BUDGET_SECRET "<long random string>"   # the Iris rate counter
+npx convex env set XEBRA_API_SECRET "<another long random string>"   # API keys and their limits
 ```
 
 `npx convex deploy` pushes to production. See [`apps/web/convex/README.md`](../apps/web/convex/README.md).
@@ -57,14 +56,12 @@ npx convex env set IRIS_BUDGET_SECRET "<long random string>"
 Import the repo and set **Root Directory to `apps/web`**, with "include files outside the root
 directory" enabled so the workspace packages resolve.
 
-`vercel.json` deliberately sets no `outputDirectory`. Every path in it resolves *relative to the
-root directory*, so naming `apps/web/.next` there produces `apps/web/apps/web/.next` and the
-deploy fails after a completely successful build — the build log shows every route compiled and
-then an error about a missing output directory. Vercel's Next.js preset already knows the default
-is `.next` under the root.
+Leave `outputDirectory` out of `vercel.json`. Paths in it are relative to the root directory, so
+`apps/web/.next` becomes `apps/web/apps/web/.next`. The build then succeeds and the deploy fails, with an
+error about a missing output directory. Vercel's Next.js preset already looks in `.next`.
 
-Public variables, inlined into the browser bundle at build time — so they must be set **before**
-the first build, not after. Copy them from `.env.production`:
+These public variables are written into the browser bundle at build time, so set them **before** the first
+build. Copy them from `.env.production`:
 
 ```
 NEXT_PUBLIC_NETWORK
@@ -92,6 +89,7 @@ Server-side only:
 |---|---|
 | `CONVEX_URL` | The deployment URL from `npx convex deploy` |
 | `IRIS_BUDGET_SECRET` | The same value as on Convex; a mismatch makes each instance count alone |
+| `XEBRA_API_SECRET` | The same value as on Convex. Unset: no API key is recognised, and limits count per instance |
 | `ADMIN_PASSWORD` | Gates `/admin`; unset or under 16 characters, `/admin` is a 404 ([`admin-panel.md`](./admin-panel.md)) |
 | `ADMIN_ALLOWED_IPS` | Optional IP allowlist for `/admin` |
 | `SUI_STELLAR_RELAYER_SECRET` | The Stellar account that finishes transfers into Stellar. Unset: Xebra does not finish them ([`sui.md`](./sui.md)) |
@@ -114,22 +112,19 @@ Convex is called once per Iris call our servers make, and the pre-flight and del
 Circle's answers for seconds at a time. API requests are counted there too, and one cron deletes old
 counts every minute.
 
-**Vercel Pro, $20/month — for the terms, not the features.** Vercel's fair-use guidelines restrict
-Hobby to non-commercial, personal use, and charging a bridge fee is commercial. Hobby is fine while
-you are moving your own money to test; nothing here needs Vercel Cron, so a Hobby deployment is
-functionally complete rather than crippled.
+**Vercel Pro, $20/month.** The reason is the terms, not the features. Vercel's fair-use guidelines restrict
+Hobby to non-commercial, personal use, and charging a bridge fee is commercial. Hobby is fine while you
+test with your own money: nothing here needs Vercel Cron, so everything works on it.
 
 ## Two build details
 
-**`build:vercel` exists because of the dist directory.** Locally, `pnpm build` writes to
-`.next-build`, so a production build cannot wipe the directory a running `next dev` is serving
-from — when it does, every request fails with `ENOENT: routes-manifest.json`, the build looks
-fine, the dev server looks broken, and nothing in either message points at the other process. On
-Vercel there is no dev server to protect and Vercel expects `.next`.
+**`pnpm build` and `build:vercel` write to different folders.** Locally, `pnpm build` writes to
+`.next-build`. If it wrote to `.next`, it would wipe the folder a running `next dev` serves from, and
+every request would fail with `ENOENT: routes-manifest.json`. Vercel has no dev server to protect and
+expects `.next`, so it runs `build:vercel`.
 
-**`.env.production` is not in the repo**, deliberately — a `.env` in git reads as a mistake
-whatever it contains. `scripts/with-env.mjs` treats a missing file as "use the environment" when
-`NETWORK` or `NEXT_PUBLIC_NETWORK` is already set, and still fails loudly on a local checkout where
+**`.env.production` is not in the repo**, although it holds no secret. When the file is missing,
+`scripts/with-env.mjs` uses the environment if `NETWORK` or `NEXT_PUBLIC_NETWORK` is set, and fails if
 neither is.
 
 ## If a forward fails
@@ -139,11 +134,10 @@ the `receiveMessage` call for the destination named in the message, and has the 
 and pay (Phantom on Solana, the browser's EVM wallet on Arc and the EVM chains). The receipt links to
 it with the burn hash already filled in.
 
-The payer does not have to be the recipient: `receiveMessage` mints to the address the burn named
-whoever submits it, so a third party can rescue someone else's stuck transfer. When the recipient
-has no USDC account yet, the page asks for the destination wallet — a token account address cannot
-be reversed into its owner, so there is no way to create one without being told — and checks the
-derived address against the burn before anything is signed.
+The payer does not have to be the recipient: `receiveMessage` mints to the address the burn named,
+whoever submits it, so anyone can rescue someone else's stuck transfer. When a Solana recipient has no
+USDC account yet, the page asks for their wallet address, because it cannot be worked out from the token
+account the burn names. It checks the two match before anything is signed.
 
 Three server routes exist for it, all because the browser cannot do the work directly:
 `/api/attestation` keeps the Iris URL out of the bundle, `/api/reattest` asks Circle to re-sign a Fast
@@ -174,7 +168,12 @@ fee or limit changes on the contracts, update `apps/web/lib/seo/facts.ts` (its t
 
 ## Watching it
 
-Watch the two relayer accounts, Circle and the deployment itself:
+Watch the Stellar wrapper's storage, the relayer and fee accounts, Circle, and the deployment itself:
+
+- **The Stellar wrapper's storage.** Keep it above 30 days, or USDC sends from Stellar stop. See
+  [Renewing the wrapper's storage](#renewing-the-wrappers-storage).
+- **The Stellar fee account.** It needs a trustline for every coin Xebra sends from Stellar. Without one, a
+  send of that coin is refused before anything is signed.
 
 - **Relayer balances.** Nothing in this repo alerts when the XLM or SUI float runs low. Check both
   accounts and top them up: with an empty one, transfers into that chain wait until someone claims them.
@@ -183,7 +182,32 @@ Watch the two relayer accounts, Circle and the deployment itself:
 - `GET /api/circle-health?dest=solana` is the endpoint for an uptime monitor. It answers 200 with
   `status` of `ok`, `degraded` or `down` in the body, so the monitor has to match on the body.
 
-## What is still missing
+### Renewing the wrapper's storage
+
+Stellar charges rent for a contract's storage. The wrapper renews its own when fewer than 30 days are
+left, up to 180 days, and **the next person to send pays for all of it**: about 80 XLM on 2026-12-25,
+when a normal send cost about 0.003. The app and API now refuse a send whose network fee is above 1 XLM,
+so a missed renewal stops USDC sends from Stellar until someone renews it.
+
+It was last renewed on 2026-12-25, to 60 days. **Renew it again before 2027-01-22.** `/admin` shows the
+days left.
+
+Anyone can renew it, and no admin key is needed. It costs about 0.5 XLM for each day added: from 28 days
+to 60 cost 16.8 XLM. The contract and its code are renewed separately, so run this twice, once with each
+of the last two options. `1036800` ledgers is 60 days.
+
+```bash
+stellar contract extend --ledgers-to-extend 1036800 --source-account <your identity> \
+  --rpc-url https://mainnet.sorobanrpc.com \
+  --network-passphrase "Public Global Stellar Network ; September 2015" \
+  --id CCPVTWII2TW6VVSVA4JQ2KFHICGBG4QVAHPIGUPSIW3E4VNPUI4Y2WQR
+  # then again with, in place of --id:
+  # --wasm-hash b5227c305b916c80a81d675dd8fbd8103e7d62e91c501e044ec93e365e686cd8
+```
+
+These commands sign and spend XLM. Add `--build-only` to see the transaction without sending it.
+
+## Route notes
 
 Arc → Base went through on mainnet on 2026-10-15: 0.78 USDC delivered as 0.72577 in 237 seconds,
 Circle's `feeExecuted` equal to `maxFee` (forward tx `0xcfd8f187…7563`). The other routes between Arc

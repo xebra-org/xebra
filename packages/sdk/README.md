@@ -1,7 +1,7 @@
 # @xebra/sdk
 
-Move native USDC between chains over Circle CCTP. Xebra prices the transfer and builds the
-transactions; your user's wallet signs them. Xebra never holds keys or funds.
+Move USDC between chains over Circle's CCTP. Xebra prices the transfer and builds the transactions, and your
+user's wallet signs them. Xebra never holds a user's keys.
 
 The bridge itself is at [xebra.exchange](https://xebra.exchange).
 
@@ -117,6 +117,7 @@ swap. Only routes Xebra runs are offered (`GET /v1/routes`).
 | `@xebra/sdk/core` | Pure helpers: chains, amounts, fee arithmetic, address checks |
 | `@xebra/sdk/build` | Building the unsigned transactions yourself, against your own RPC |
 | `@xebra/sdk/intents` | NEAR Intents: route checks, deposits into 1Click, market-maker rebalancing |
+| `@xebra/sdk/arrival` | Testnet only, and not in 0.5.1: the burn for a transfer that arrives in a Stellar vault |
 | `@xebra/sdk/openapi` | The OpenAPI 3.1 document; also shipped as `@xebra/sdk/openapi.json` |
 
 Amounts are decimal strings of USDC with at most six places (`"12.5"`), never numbers.

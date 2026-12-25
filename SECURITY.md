@@ -1,72 +1,73 @@
 # Security
 
-Xebra moves real money on Stellar, Solana, Arc and the EVM chains Arc sends to, all on mainnet.
-Every issue here starts from that.
-
-## Scope
-
-| Component | Address / location | Notes |
-|---|---|---|
-| `XebraCctpWrapper` v2 (Soroban) | `CCPVTWII2TW6VVSVA4JQ2KFHICGBG4QVAHPIGUPSIW3E4VNPUI4Y2WQR` (see [`deployments/mainnet.json`](./deployments/mainnet.json)) | live on Stellar mainnet, takes a fee and hands the burn to Circle's CCTP, with Circle's forwarding hook, in one transaction |
-| `XebraCctpWrapper` v1 (Soroban) | `CCNWLGFMILJU476RZHDA2PSUH2WH3LIPERHS6BYPCRVDDYYNNUIKZMTJ` | retired: the app no longer sends to it, still deployed, paused since 2026-11-25 |
-| Iris rate counter (`apps/web/convex/`) | production Convex deployment | one shared counter; holds no keys and no funds |
-| `XebraCctpWrapper` (EVM, `contracts/arc-evm`) | Arc mainnet `0x11b30470DAE40B2Fc27b7AA90dc58e6B4fE9f4c3` (see [`deployments/mainnet.json`](./deployments/mainnet.json)); deployed 2026-10-15, used by the page and `/v1` for transfers out of Arc | takes Xebra's fee on a transfer out of Arc and burns the rest through Circle with the forwarding hook; unlike the Soroban wrapper, the principal passes through it inside the transaction |
-| Frontend (`apps/web`) | [xebra.exchange](https://xebra.exchange/) | builds the signed request the wallet submits; out of Arc it calls the EVM wrapper above, and out of the other EVM chains (and from Arc to Stellar, Sui, Injective, Morph and Pharos) Circle's `TokenMessengerV2` directly |
-
-`contracts/arc-evm/src/XebraEscrow.sol` and `contracts/stellar-soroban` are part of the Arc↔Stellar
-corridor, which is not on the deployment path (see the README's "Repo layout" section) — real bugs
-there are still worth reporting, but nothing user-facing depends on them today.
-
-## What's most worth finding
-
-- Anything that lets the wrapper move a user's **principal**, not just the fee. By design
-  (`contracts/stellar-cctp-wrapper-v2/src/lib.rs`), the user is `caller` on the burn and the
-  wrapper only ever pulls its own take (`q.wrapper_take`) — a bug that breaks that boundary is the
-  highest-severity class of report this project has.
-- On the EVM wrapper (`contracts/arc-evm/src/XebraCctpWrapper.sol`) the principal *does* pass
-  through the contract, for one transaction, because Circle's EVM messenger burns from
-  `msg.sender`. Anything that leaves USDC in it beyond `accruedFees`, leaves an allowance to Circle
-  behind, burns more or less than `netBurned`, lets one sender's transfer spend anyone else's
-  funds, or lets `withdrawFees` move more than is accrued, is the same severity as the boundary
-  above.
-- Anything that lets a mint be double-paid, redirected, or paid to the wrong domain/recipient shape.
-- Anything that lets `withdraw_fees`, the timelocked admin functions, or `pause`/`unpause` be
-  reached without the intended `require_auth`.
-- Anything that makes a user sign a larger `max_fee` than the page shows, or a burn to a domain,
-  token or recipient they did not choose. On the routes between Arc and the EVM chains that call
-  Circle directly, the page's own checks (`packages/sdk/src/core/fees/evm.ts`,
-  `apps/web/lib/evm-bridge.ts`) and the pinned table in `packages/network-config/src/evm-chains.ts`
-  are the only guard; through the EVM wrapper the contract applies them again.
-
-The contract has had **no external audit**. `MAX_TRANSFER` caps each transfer (10,000,000 USDC
-on Stellar) — see [`docs/go-live.md`](./docs/go-live.md) §1. A formal bug bounty is planned
-(`docs/go-live.md` §5, step 7) but not yet published; until it is, this document is the reporting
-process.
+Xebra moves real money on mainnet, between Stellar, Sui, Solana, Aptos, Arc and other EVM chains. **No
+contract here has had an external audit.**
 
 ## Reporting
 
-**Do not open a public GitHub issue for anything that could let someone take user funds or bypass
-the admin/pauser timelock.** Use GitHub's private vulnerability
-reporting (Security tab → "Report a vulnerability") if enabled on this repo, or email
-egwomevan323@gmail.com with:
+**Do not open a public GitHub issue for anything that could let someone take user funds or get past the
+admin and pauser controls.** Report it privately, in either of these ways:
 
-- which component (contract, frontend, Convex counter) and, for the contract, which function
-- the precondition and the concrete sequence of calls or transactions that trigger it
-- what an attacker or a buggy client gains
+- GitHub: the repository's Security tab, then "Report a vulnerability".
+- Email: egwomevan323@gmail.com.
 
-Non-security bugs (a UI glitch, a misleading error, a typo) belong in a regular GitHub issue —
-see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+Please include:
 
-## Response
+- which component it is in, and for a contract, which function;
+- what has to be true first, and the exact calls or transactions that trigger it;
+- what an attacker, or a faulty client, gains.
 
-This is a solo-maintained project. There's no formal SLA yet, but a fund-affecting report gets
-looked at first — if it's real, `pause()` (immediate, no timelock — see
-[`docs/GOVERNANCE.md`](./docs/GOVERNANCE.md)) is the first response, before anything else.
+One person maintains this project, so there is no formal response time. A report that affects funds is
+looked at first. If it is real, the first step is to pause the wrapper, which takes effect at once
+([`docs/GOVERNANCE.md`](./docs/GOVERNANCE.md)). A bug bounty is planned and not yet published.
+
+Other bugs, such as a display problem or a misleading error, belong in a
+[GitHub issue](https://github.com/xebra-org/xebra/issues). See [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+
+## Scope
+
+| Component | Where | What it does |
+|---|---|---|
+| Stellar wrapper, v2 (`contracts/stellar-cctp-wrapper-v2`) | Stellar mainnet, `CCPVTWII2TW6VVSVA4JQ2KFHICGBG4QVAHPIGUPSIW3E4VNPUI4Y2WQR` | Takes Xebra's fee and hands the burn to Circle, in one transaction |
+| Arc wrapper (`contracts/arc-evm`) | Arc mainnet, `0x11b30470DAE40B2Fc27b7AA90dc58e6B4fE9f4c3` | The same for transfers out of Arc. Here the user's USDC passes through the contract, within the transaction |
+| App, `/v1` API and MCP server (`apps/web`) | [xebra.exchange](https://xebra.exchange/), [api.xebra.exchange](https://api.xebra.exchange/v1/openapi.json) | Build the transactions a wallet signs. Where Xebra has no contract, they call Circle's contracts, or the coin issuer's LayerZero contracts, directly |
+| Relayers (server routes in `apps/web`) | Vercel | Submit the mint for transfers into Stellar and Sui, and pay the network fee |
+| SDK (`packages/sdk`) | [`@xebra/sdk`](https://www.npmjs.com/package/@xebra/sdk) | Builds the same transactions for other apps |
+| Convex backend (`apps/web/convex/`) | Convex | A rate counter, and API key hashes and limits. It holds no funds and no signing key |
+| Stellar wrapper, v1 | `CCNWLGFMILJU476RZHDA2PSUH2WH3LIPERHS6BYPCRVDDYYNNUIKZMTJ` | Retired. The app no longer uses it, and it has been paused since 2026-11-25 |
+
+Addresses are recorded in [`deployments/mainnet.json`](./deployments/mainnet.json).
+
+The testnet contracts (`stellar-arrival`, `stellar-batch-router`) and the escrow contracts
+(`XebraEscrow.sol`, `contracts/stellar-soroban`) hold no real money today. Bugs in them are still worth
+reporting.
+
+## What is most worth finding
+
+- **On Stellar, anything that moves more than the fee.** The user is the `caller` on the burn, and the
+  wrapper is meant to pull only its own share (`q.wrapper_take`). A bug that breaks this is the most
+  serious kind there is.
+- **On Arc, anything that lets USDC stay behind or be spent by someone else.** That includes leaving USDC
+  in the wrapper beyond `accruedFees`, leaving Circle an allowance, burning more or less than
+  `netBurned`, spending another sender's funds, or withdrawing more than the accrued fees.
+- **A mint that is paid twice, redirected, or sent to the wrong chain or kind of address.**
+- **Reaching `withdraw_fees`, a delayed admin change, or `pause` and `unpause` without the right
+  signature.**
+- **Making a user sign something other than what the page shows:** a larger `max_fee`, or a chain, token
+  or recipient they did not choose. Where a route calls Circle or a coin issuer directly, the checks in
+  `packages/sdk/src/core` and `packages/network-config` are the only guard.
+- **Getting a relayer to pay for something it should not,** or to run out of funds cheaply.
+
+The Stellar wrapper refuses a transfer above `max_transfer`, 10,000,000 USDC today.
 
 ## Keys
 
-`ADMIN` and `PAUSER` are held by different keys, specifically so a compromised admin can still be
-stopped (`docs/go-live.md` §2). There is no relay and no hot wallet: Circle's Forwarding Service pays
-destination gas. The deployment's two secrets, `IRIS_BUDGET_SECRET` and `ADMIN_PASSWORD`, live in
-Convex's and Vercel's encrypted environments, never a committed file — `.secrets/` is git-ignored
-for exactly this reason and should stay that way in any fork.
+| Secret | What it can do |
+|---|---|
+| `ADMIN` and `PAUSER` contract keys | Change or pause the wrappers, within the limits in [`docs/GOVERNANCE.md`](./docs/GOVERNANCE.md). They are separate keys, so a stolen admin key can still be stopped |
+| `SUI_STELLAR_RELAYER_SECRET`, `SUI_RELAYER_SECRET` | **Spend their own small balances of XLM and SUI**, which pay network fees. They cannot choose who receives a transfer: the burn already names them |
+| `ADMIN_PASSWORD` | Opens the `/admin` page. Changes made there still need the admin or pauser wallet |
+| `IRIS_BUDGET_SECRET`, `XEBRA_API_SECRET` | Guard the rate counter and the API keys. Neither can move money |
+
+These live in Vercel's and Convex's encrypted settings, never in a committed file. The app never
+reads a contract key: those changes are signed in a wallet.
