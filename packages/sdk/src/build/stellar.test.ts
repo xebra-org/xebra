@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { XebraError } from "../errors.js";
 import {
   APPROVAL_TTL_LEDGERS,
+  MAX_STELLAR_NETWORK_FEE,
   type StellarBuildRpc,
   StellarSimulationError,
   buildStellarBridge,
@@ -131,6 +132,33 @@ describe("buildStellarBridge", () => {
     expect(err.contractCode).toBeUndefined();
     expect(err.contractError).toBeUndefined();
     expect(err.cause).toBe(original);
+  });
+
+  const withFee = (fee: string) =>
+    fakeRpc({
+      prepareTransaction: async (tx) =>
+        TransactionBuilder.cloneFrom(tx, { fee, networkPassphrase: Networks.PUBLIC }).build(),
+    });
+
+  it("refuses a send whose network fee is far above normal, and says how much", async () => {
+    // What mainnet asked for on 2026-12-25, when the wrapper's storage was due for renewal.
+    const err = await buildStellarBridge(
+      withFee("800400265"),
+      { wrapperContractId: WRAPPER, networkPassphrase: Networks.PUBLIC },
+      INPUT,
+    ).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(XebraError);
+    expect(err).toMatchObject({ code: "network_fee_too_high" });
+    expect((err as Error).message).toContain("about 80 XLM");
+  });
+
+  it("allows a network fee at the limit", async () => {
+    const step = await buildStellarBridge(
+      withFee(String(MAX_STELLAR_NETWORK_FEE)),
+      { wrapperContractId: WRAPPER, networkPassphrase: Networks.PUBLIC },
+      INPUT,
+    );
+    expect(step.id).toBe("burn");
   });
 
   it("does not call an unreachable RPC a rejection", async () => {

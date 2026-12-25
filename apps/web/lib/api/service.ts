@@ -4,6 +4,7 @@ import { type BurnRecipient, FINALITY, encodeReceiveMessage } from "@xebra/cctp-
 import type { Coin } from "@xebra/sdk";
 import {
   InsufficientUsdcError,
+  StellarBuildError,
   StellarSimulationError,
   type TransferStep,
   buildAptosFeeStep,
@@ -1849,6 +1850,11 @@ export function createService(deps: Deps, now: () => number = Date.now) {
             "transaction_rejected",
             `Stellar would reject this transfer: ${humanizeContractError(formatError(err), b.stellarWrapper.wrapperContractId)}`,
           );
+        }
+        if (err instanceof StellarBuildError && err.code === "network_fee_too_high") {
+          // Every send from Stellar is refused until the wrapper's storage is renewed: worth a log.
+          console.error("stellar network fee too high", err.message);
+          throw new ApiError("upstream_unavailable", err.message);
         }
         console.error("stellar build failed", err);
         throw new ApiError(
