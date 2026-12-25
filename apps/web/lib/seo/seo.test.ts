@@ -388,7 +388,13 @@ describe("routes from chains other than Stellar and the EVM ones", () => {
 });
 
 describe("which route pages search engines are offered", () => {
-  it("offers every route touching a chain that is not EVM, or Arc", () => {
+  it("offers every route, between two small EVM chains too", () => {
+    expect(isIndexedRoute({ from: "monad", to: "xdc" })).toBe(true);
+    expect(isIndexedRoute({ from: "base", to: "arbitrum" })).toBe(true);
+    expect(isIndexedRoute({ from: "monad", to: "stellar" })).toBe(true);
+  });
+
+  it("with the switch off, still offers every route touching a chain that is not EVM, or Arc", () => {
     for (const [from, to] of [
       ["monad", "stellar"],
       ["stellar", "sui"],
@@ -397,15 +403,15 @@ describe("which route pages search engines are offered", () => {
       ["monad", "arc"],
       ["aptos", "base"],
     ] as const) {
-      expect(isIndexedRoute({ from, to }), `${from} to ${to}`).toBe(true);
+      expect(isIndexedRoute({ from, to }, false), `${from} to ${to}`).toBe(true);
     }
   });
 
-  it("offers only the busiest pairs between EVM chains", () => {
-    expect(isIndexedRoute({ from: "base", to: "arbitrum" })).toBe(true);
-    expect(isIndexedRoute({ from: "ethereum", to: "avalanche" })).toBe(true);
-    expect(isIndexedRoute({ from: "base", to: "monad" })).toBe(false);
-    expect(isIndexedRoute({ from: "monad", to: "xdc" })).toBe(false);
+  it("with the switch off, offers only the busiest pairs between EVM chains", () => {
+    expect(isIndexedRoute({ from: "base", to: "arbitrum" }, false)).toBe(true);
+    expect(isIndexedRoute({ from: "ethereum", to: "avalanche" }, false)).toBe(true);
+    expect(isIndexedRoute({ from: "base", to: "monad" }, false)).toBe(false);
+    expect(isIndexedRoute({ from: "monad", to: "xdc" }, false)).toBe(false);
   });
 });
 
