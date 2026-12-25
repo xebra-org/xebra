@@ -3,7 +3,7 @@ import { HUBS } from "../lib/seo/hub-list";
 import { localePath } from "../lib/seo/i18n";
 import { getDocs } from "../lib/seo/live";
 import { localizedParams, pageLocales, routeLocales } from "../lib/seo/localized";
-import { type RouteInfo, isIndexedRoute } from "../lib/seo/routes";
+import { type RouteInfo, isIndexedRoute, isTranslatedRoute } from "../lib/seo/routes";
 import { CONTENT_UPDATED, absoluteUrl, languageAlternates } from "../lib/site";
 
 /** A page's entry in each of its languages names all of them. Nothing for an untranslated page. */
@@ -25,7 +25,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Pages with their own screens rather than a written document.
   const screens: MetadataRoute.Sitemap = ["/near-intents", "/sui", "/transfers"].map((path) => ({
     url: absoluteUrl(path),
-    lastModified: CONTENT_UPDATED,
+    // The transfers page changes with every transfer, so no written date is true of it.
+    ...(path === "/transfers" ? {} : { lastModified: CONTENT_UPDATED }),
     changeFrequency: "weekly",
     priority: 0.6,
   }));
@@ -53,7 +54,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     ...routeLocales().flatMap((locale) =>
       indexed.flatMap((d) =>
-        d.route || HUBS.some((hub) => hub.path === d.path)
+        (d.route ? isTranslatedRoute(d.route) : HUBS.some((hub) => hub.path === d.path))
           ? [{ path: localePath(d.path, locale), english: d.path, route: d.route }]
           : [],
       ),

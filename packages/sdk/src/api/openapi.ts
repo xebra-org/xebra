@@ -94,6 +94,8 @@ export function buildOpenApiDocument(): OpenApiDocument {
           operationId: "listRoutes",
           tags: ["Routes"],
           summary: "List live routes",
+          description:
+            "Every pair of chains Xebra sends between right now. Read it before you offer a route: a route that is not listed is refused.",
           responses: {
             "200": json("Every route Xebra sends on right now.", RoutesSchema),
             ...COMMON,
@@ -137,6 +139,8 @@ export function buildOpenApiDocument(): OpenApiDocument {
           operationId: "getTransfer",
           tags: ["Transfers"],
           summary: "A transfer's status",
+          description:
+            "Follow a transfer from its burn transaction to delivery: name the source chain and the transaction hash. Says when a transfer is waiting to be claimed.",
           requestParams: { path: TransferPathSchema },
           responses: {
             "200": json("Where the transfer is.", TransferStatusSchema),
@@ -168,6 +172,8 @@ export function buildOpenApiDocument(): OpenApiDocument {
           operationId: "getHealth",
           tags: ["System"],
           summary: "Liveness",
+          description:
+            "Says that the Xebra API is up and answering. It does not check Circle or any chain, so ask for a quote before you start a transfer.",
           responses: {
             "200": json("The API is up.", HealthSchema),
             "500": INTERNAL_ERROR,

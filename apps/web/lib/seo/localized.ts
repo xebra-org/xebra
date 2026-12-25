@@ -6,7 +6,7 @@ import { SEO_LOCALES, type SeoLocale, renderLocalizedHub } from "./i18n";
 import { esFaq, esPages } from "./locales/es";
 import { frFaq, frPages } from "./locales/fr";
 import { ptBrFaq, ptBrPages } from "./locales/pt-BR";
-import { type RouteInfo, isIndexedRoute } from "./routes";
+import { type RouteInfo, isTranslatedRoute } from "./routes";
 
 /** The written pages that have a translation, by their English path segment. */
 export const LOCALIZED_PAGES = ["faq", "fees", "how-it-works", "security"] as const;
@@ -85,7 +85,7 @@ export function pageLocales(
   published: readonly Locale[] = PUBLISHED_CONTENT_LOCALES,
 ): Locale[] {
   let translated: Locale[];
-  if (route) translated = isIndexedRoute(route) ? routeLocales(published) : [];
+  if (route) translated = isTranslatedRoute(route) ? routeLocales(published) : [];
   else if (HUBS.some((hub) => hub.path === path)) translated = routeLocales(published);
   else translated = published.filter((locale) => localizedDoc(locale, path.slice(1)));
   return translated.length > 0 ? ["en", ...translated] : [];
