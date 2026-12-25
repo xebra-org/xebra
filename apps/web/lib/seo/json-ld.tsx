@@ -111,10 +111,12 @@ export function articleLd(
   };
 }
 
-export function faqLd(faq: Faq[]) {
+/** `locale` is the language the questions and answers are written in. */
+export function faqLd(faq: Faq[], locale = "en") {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    inLanguage: locale,
     mainEntity: faq.map((f) => ({
       "@type": "Question",
       name: f.q,
