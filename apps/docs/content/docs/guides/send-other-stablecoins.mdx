@@ -227,7 +227,7 @@ See [NEAR Intents](/docs/guides/near-intents) for the full 1Click quote and refu
 
 ### The network failed after signing
 
-Never build and sign a second burn while the first is unaccounted for — both could land and burn
+Never build and sign a second burn while the first is unaccounted for: both could land, and burn
 twice. Check the transaction receipt on the source chain first (`eth_getTransactionReceipt` on EVM,
 or the chain's explorer). Only call `buildDeposit` again once the first burn is confirmed not to
 have landed.
