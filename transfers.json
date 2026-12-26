@@ -1,17 +1,17 @@
 {
   "about": "Every Xebra transfer found on chain: Stellar and Arc from Xebra's contract events; transfers into Stellar from the mints Xebra's relayer signed; Solana and Sui from Xebra's fee paid in the burn's own transaction; Aptos and other EVM chains from payments into Xebra's fee address (tagged with Xebra's ERC-8021 code on EVM, and joined to the burn they paid for); and early transfers from before those existed, checked against Circle's record. Coins sent from Stellar over LayerZero are found by Xebra's fee, paid in the coin beside the send. Each row links to its transaction and, once it has arrived, to its delivery. Kept by Xebra's scheduled job (apps/web/scripts/lib/record-run.mjs).",
-  "updatedAt": "2026-12-26T08:54:57.683Z",
+  "updatedAt": "2026-12-26T15:40:49.772Z",
   "totals": {
-    "transfers": 76,
-    "usdcSent": 7181.408218,
-    "xebraFees": 3.823192,
+    "transfers": 77,
+    "usdcSent": 7191.408218,
+    "xebraFees": 3.833192,
     "chains": 11,
     "routes": 15,
     "bySource": {
       "stellar": {
-        "transfers": 47,
-        "usdcSent": 779.371158,
-        "xebraFees": 2.957293
+        "transfers": 48,
+        "usdcSent": 789.371158,
+        "xebraFees": 2.967293
       },
       "pharos": {
         "transfers": 9,
@@ -47,9 +47,9 @@
     "byFeeRule": {},
     "byCoin": {
       "USDC": {
-        "transfers": 75,
-        "sent": 7181.408218,
-        "xebraFees": 3.823192
+        "transfers": 76,
+        "sent": 7191.408218,
+        "xebraFees": 3.833192
       },
       "USDT0": {
         "transfers": 1,
@@ -60,8 +60,8 @@
   },
   "contracts": {
     "stellar": {
-      "counted": 46,
-      "listed": 45
+      "counted": 47,
+      "listed": 46
     },
     "arc": {
       "counted": 1,
@@ -69,39 +69,60 @@
     }
   },
   "cursors": {
-    "arc": "38364110",
-    "stellar": "66196756",
+    "arc": "38412815",
+    "stellar": "66201625",
     "stellar-relayed": "{\"GALILA7JAKZWYAMOFUKUXUZV5HTR3PQSE2C6YUEUDHALRGU5PQZKCLAG\":\"284151265323089921\",\"GAV4VTN62KQCHZZMWA4EPNPQB3XCB7CJKUO7RW3SMH6I42F3RYUVXI65\":\"284252729629786113\"}",
-    "sui:0xad3cc362509703798caa24023957f3c381a73dfc6e9e963349d9114d79988508": "AAABEigCOgYQ+9e78xpKBgj+wdqrAQEB/qB2FQAAAAAAAAAAAAAAAA==",
+    "sui:0xad3cc362509703798caa24023957f3c381a73dfc6e9e963349d9114d79988508": "AAABEigCOgYQisOF9RpKBgjg0eCrAQEB4Ch4FQAAAAAAAAAAAAAAAA==",
     "aptos:0x58c5010020298b5bd03c8184c6b92a0020fead9907aeedbc5919830f80b9617f": "8552914701",
-    "evm:arbitrum": "536824897",
-    "evm:monad": "134116050",
-    "evm:sei": "250919128",
-    "evm:arc": "38364123",
-    "evm:avalanche": "104126685",
-    "evm:codex": "34688587",
-    "evm:optimism": "161338232",
-    "evm:polygon": "99713139",
-    "evm:worldchain": "39469801",
-    "evm:plume": "114844959",
-    "evm:hyperevm": "54918258",
-    "evm:linea": "32996740",
-    "evm:unichain": "67526880",
-    "evm:cronos": "114097747",
-    "evm:edge": "901621",
-    "evm:ethereum": "26713461",
-    "evm:morph": "31993496",
-    "evm:xlayer": "79506205",
-    "evm:plasma": "41298730",
-    "evm:sonic": "84646006",
-    "evm:ink": "64776829",
-    "evm:injective": "197675665",
-    "evm:pharos": "26609714",
-    "evm:xdc": "110757418",
-    "evm:base": "75424320",
+    "evm:arbitrum": "536909481",
+    "evm:monad": "134196786",
+    "evm:sei": "250971071",
+    "evm:arc": "38412826",
+    "evm:avalanche": "104150993",
+    "evm:codex": "34700763",
+    "evm:optimism": "161350408",
+    "evm:polygon": "99729373",
+    "evm:worldchain": "39481977",
+    "evm:plume": "114906733",
+    "evm:hyperevm": "54943014",
+    "evm:linea": "32999258",
+    "evm:unichain": "67551232",
+    "evm:cronos": "114145993",
+    "evm:edge": "901838",
+    "evm:ethereum": "26715476",
+    "evm:morph": "32006777",
+    "evm:xlayer": "79530556",
+    "evm:plasma": "41323081",
+    "evm:sonic": "84656790",
+    "evm:ink": "64801180",
+    "evm:injective": "197715992",
+    "evm:pharos": "26631168",
+    "evm:xdc": "110764809",
+    "evm:base": "75546080",
     "stellar-layerzero:GCTKQAVT2YZBOJTZI2BZQG3O7NCZLS5D5UBCV7NHTR4Y2XG5OBC3BDQ5": "284252733924581377"
   },
   "transfers": [
+    {
+      "id": "stellar:0xc71352565bb4c00fcdb7fd32c93a51ad6bd04c123045027b92374c72934ba3d5",
+      "source": "stellar",
+      "proof": "contract",
+      "sourceTx": "5104109c67c57096bb547e3e118333d414ccfb86ee287cfff851509558493353",
+      "sourceTxUrl": "https://stellar.expert/explorer/public/tx/5104109c67c57096bb547e3e118333d414ccfb86ee287cfff851509558493353",
+      "at": "2026-12-26T11:37:00.000Z",
+      "sender": "GD5QDL3ED7U4CBJ2UDLVKOECIEJ3HGU2TGOPCA225LKJ45JCZLYSU2OL",
+      "contract": "CCPVTWII2TW6VVSVA4JQ2KFHICGBG4QVAHPIGUPSIW3E4VNPUI4Y2WQR",
+      "seq": 43,
+      "domain": 8,
+      "mintRecipient": "0xc38bb6275219b5c559d1c098622c3b3c2f883772cf1ae7038e58ad661e86285e",
+      "recipientOwner": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "amount": 10,
+      "xebraFee": 0.01,
+      "circleFee": 0,
+      "coin": "USDC",
+      "to": "sui",
+      "deliveryTx": "57QxAvh5NsX3pgVu5uLQLNZw4qt7z9PZLCkZBK4PnMSE",
+      "deliveryTxUrl": "https://suiscan.xyz/mainnet/tx/57QxAvh5NsX3pgVu5uLQLNZw4qt7z9PZLCkZBK4PnMSE"
+    },
     {
       "id": "stellar:0xad703ffb4fa976129e9e855f6ce50b2a27b0ddbfcfbc93e440eb5c678310f0af",
       "source": "stellar",
