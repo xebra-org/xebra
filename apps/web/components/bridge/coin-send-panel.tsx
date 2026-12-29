@@ -1,6 +1,5 @@
 "use client";
 
-import { rpc } from "@stellar/stellar-sdk";
 import { TransactionBuilder } from "@stellar/stellar-sdk";
 import { type Coin, type Quote, type TransferBuild, createXebraClient } from "@xebra/sdk";
 import { EVM_CHAINS, type EvmChain, checkAddressOn, parseOftAmount } from "@xebra/sdk/core";
@@ -22,6 +21,7 @@ import {
   readStellarRecipient,
   stellarRecipientHint,
 } from "../../lib/stellar-recipient";
+import { stellarRpc } from "../../lib/stellar-rpc";
 import { Notice } from "../ui/notice";
 import { useWallets } from "../wallet/wallet-provider";
 import {
@@ -234,7 +234,7 @@ function CoinSendInner({
         throw err;
       }
     }
-    const server = new rpc.Server(env.sorobanRpcUrl);
+    const server = stellarRpc(env.sorobanRpcUrl);
     let hash: string | null = null;
     let landed = Promise.resolve();
     let feePaid = false;

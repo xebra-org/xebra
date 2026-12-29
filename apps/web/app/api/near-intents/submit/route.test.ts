@@ -36,6 +36,7 @@ vi.mock("../../../../lib/cctp-bridge", () => {
 vi.mock("@stellar/stellar-sdk", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@stellar/stellar-sdk")>();
   class Server {
+    httpClient = { post: vi.fn() };
     constructor(url: string, opts?: unknown) {
       serverOptions(url, opts);
     }
@@ -81,11 +82,11 @@ describe("POST /api/near-intents/submit", () => {
     vi.useRealTimers();
   });
 
-  it("submits a signed transfer through the contract, with a 10s RPC timeout", async () => {
+  it("submits a signed transfer through the contract", async () => {
     const res = await post({ xdr: signedXdr() });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ txHash: "abc" });
-    expect(serverOptions).toHaveBeenCalledWith("https://rpc.example", { timeout: 10_000 });
+    expect(serverOptions).toHaveBeenCalledWith("https://rpc.example", undefined);
   });
 
   it("refuses a body without an xdr, and one that is not a transaction", async () => {

@@ -1,5 +1,4 @@
 import { Connection, type Transaction } from "@solana/web3.js";
-import { rpc } from "@stellar/stellar-sdk";
 import { StrKey } from "@stellar/stellar-sdk";
 import type { CircleHealth } from "@xebra/cctp-client";
 import {
@@ -38,6 +37,7 @@ import { createTtlCache } from "../server/ttl-cache";
 import { SolanaSourceError } from "../solana-source/checks";
 import { SOLANA_CCTP_DOMAIN, solanaMaxUsdcBase, solanaSends } from "../solana-source/config";
 import { buildSolanaSourceBurn, checkSolanaToStellar } from "../solana-source/server";
+import { stellarRpc } from "../stellar-rpc";
 import { suiClient } from "../sui-stellar/client";
 import {
   maxUsdcBase,
@@ -273,7 +273,7 @@ export const liveDeps: Deps = {
     );
   },
   build: {
-    stellarRpc: () => new rpc.Server(env.sorobanRpcUrl),
+    stellarRpc: () => stellarRpc(env.sorobanRpcUrl),
     stellarWrapper: env.cctpWrapperContractId
       ? {
           wrapperContractId: env.cctpWrapperContractId,

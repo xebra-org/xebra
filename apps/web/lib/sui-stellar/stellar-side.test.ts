@@ -13,6 +13,7 @@ const sendTransaction = vi.fn();
 vi.mock("@stellar/stellar-sdk", async (importOriginal) => {
   const sdk = await importOriginal<typeof import("@stellar/stellar-sdk")>();
   class Server {
+    httpClient = { post: vi.fn() };
     getAccount = getAccount;
     simulateTransaction = simulateTransaction;
     prepareTransaction = prepareTransaction;

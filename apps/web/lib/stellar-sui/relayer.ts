@@ -1,7 +1,7 @@
 import type { SuiGrpcClient } from "@mysten/sui/grpc";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { Transaction } from "@mysten/sui/transactions";
-import { rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { scValToNative, xdr } from "@stellar/stellar-sdk";
 import {
   AlreadyMintedError,
   type SuiBoundMessage,
@@ -12,6 +12,7 @@ import {
 import { EVM_CHAINS } from "@xebra/sdk/core";
 import { env } from "../env";
 import { stellarDomainId } from "../server/iris";
+import { stellarRpc } from "../stellar-rpc";
 import { readAttestation } from "../sui-stellar/attestation";
 import { suiClient } from "../sui-stellar/client";
 import type { CompleteResult } from "../sui-stellar/stellar-side";
@@ -144,22 +145,9 @@ export function burnProblem(burn: WrapperBurn | null, message: SuiBoundMessage):
 
 /** The ledger a Stellar transaction landed in, or null if the node does not have it. */
 async function ledgerOf(txHash: string): Promise<number | null> {
-  const res = await fetch(env.sorobanRpcUrl, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "getTransaction",
-      params: { hash: txHash },
-    }),
-    signal: AbortSignal.timeout(8_000),
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error(`Stellar RPC returned ${res.status}`);
-  const body = (await res.json()) as { result?: { status?: string; ledger?: number } };
-  if (body.result?.status !== "SUCCESS" || typeof body.result.ledger !== "number") return null;
-  return body.result.ledger;
+  // The undecoded reply: only the status and the ledger are wanted.
+  const tx = await stellarRpc(env.sorobanRpcUrl)._getTransaction(txHash);
+  return tx.status === "SUCCESS" && typeof tx.ledger === "number" ? tx.ledger : null;
 }
 
 /**
@@ -171,7 +159,7 @@ export async function wrapperBurnIn(txHash: string): Promise<WrapperBurn | null>
   if (!wrapper) return null;
   const ledger = await ledgerOf(txHash);
   if (ledger === null) return null;
-  const server = new rpc.Server(env.sorobanRpcUrl, { timeout: 10_000 });
+  const server = stellarRpc(env.sorobanRpcUrl);
   const topic = xdr.ScVal.scvSymbol(BRIDGE_TOPIC).toXDR("base64");
   const res = await server.getEvents({
     startLedger: ledger,
