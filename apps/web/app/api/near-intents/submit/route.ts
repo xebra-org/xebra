@@ -1,6 +1,7 @@
-import { type Operation, StrKey, TransactionBuilder, rpc } from "@stellar/stellar-sdk";
+import { type Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import { UncertainSubmitError, submitSigned } from "../../../../lib/cctp-bridge";
 import { env } from "../../../../lib/env";
+import { stellarRpc } from "../../../../lib/stellar-rpc";
 
 /**
  * Submits a Stellar transaction the user's wallet has already signed.
@@ -16,7 +17,6 @@ import { env } from "../../../../lib/env";
 export const dynamic = "force-dynamic";
 
 const ATTEMPTS = 3;
-const RPC_TIMEOUT_MS = 10_000;
 const RETRY_AFTER_SECONDS = 10;
 const UNREACHABLE = /network error|timeout|ECONN|ETIMEDOUT|ENETUNREACH|socket|fetch failed/i;
 const BUSY = /TRY_AGAIN_LATER/;
@@ -67,7 +67,7 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
-  const server = new rpc.Server(env.sorobanRpcUrl, { timeout: RPC_TIMEOUT_MS });
+  const server = stellarRpc(env.sorobanRpcUrl);
   let last: unknown = null;
   for (let i = 0; i < ATTEMPTS; i++) {
     try {
