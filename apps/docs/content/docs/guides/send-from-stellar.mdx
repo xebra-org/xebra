@@ -178,6 +178,10 @@ of it:
   up to it, so in the normal case the sender pays the network minimum;
 - Soroban's resource fee, added by the simulation and fixed into the signed transaction.
 
+Xebra does not build a send whose network fee would be above 1 XLM. A normal one is charged a few
+thousandths of an XLM. The build answers
+[`upstream_unavailable`](/docs/errors/upstream_unavailable) instead, and nothing is sent.
+
 On top of that, the account has to keep Stellar's minimum balance: 1 XLM for the account (two base
 reserves) and 0.5 for its USDC trustline, 1.5 XLM in all. An account holding only USDC cannot pay,
 and one holding just over its minimum has nothing left for the fee.
@@ -219,7 +223,7 @@ new transfer, and only then.
 ### The burn landed but the money did not arrive
 
 This is past the irreversible point but not lost. Tracking shows `needs_claim` or `failed` with
-Circle's `reason` and a `claimUrl` where the recipient — or anyone — can finish the mint with their own
+Circle's `reason` and a `claimUrl` where the recipient, or anyone else, can finish the mint with their own
 wallet; it still pays the recipient the burn named, and whoever claims only pays the destination's
 network fee. See [Claim a stuck transfer](/docs/guides/claim-a-stuck-transfer) and
 [Recovery](/docs/concepts/recovery). Do not fix it by sending the transfer again: that burns a second

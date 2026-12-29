@@ -1,10 +1,7 @@
 # Roadmap
 
-What comes after the USDC corridor. Nothing here is built. Each item says what would make it
-worth building, and what would kill it.
-
-The current corridor ([`go-live.md`](./go-live.md)) comes first. Nothing below starts until
-someone who is not us can bridge USDC.
+What could come after moving USDC. **Nothing here is built.** Each item says what would make it worth
+building, and what would stop it.
 
 ---
 

@@ -1,4 +1,4 @@
-# AGENTS.md — `apps/docs`
+# AGENTS.md for `apps/docs`
 
 Documentation site for Xebra, built with Next.js and Fumadocs. See the root `AGENTS.md` for monorepo rules and PR guidelines (PRs target `dev`).
 

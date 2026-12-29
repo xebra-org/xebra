@@ -1,85 +1,86 @@
 # Contributing
 
-Xebra bridges real USDC on mainnet. That changes what "move fast" means here — see
-[`SECURITY.md`](./SECURITY.md) before anything else if what you found could touch user funds.
+Xebra moves real USDC on mainnet, so changes here are read with care. If you have found something that
+could affect someone's funds, stop and read [`SECURITY.md`](./SECURITY.md) first.
 
 ## Setup
 
+You need Node.js 22 or later and pnpm 9.
+
 ```bash
 pnpm install
-cp .env.production.example .env.production   # public mainnet constants; never a secret
-pnpm --filter @xebra/web dev
+cp .env.production.example .env.production   # public mainnet constants, never a secret
+pnpm --filter "./packages/*" build           # the app imports the packages' built files
+pnpm --filter @xebra/web dev                 # http://localhost:3000
 ```
 
-`pnpm dev` points the UI at real mainnet contracts. Browsing is safe — quotes are Soroban
-simulations and nothing moves until a signature — but a signed transaction spends real USDC. Don't
-sign with a wallet that holds money you're not willing to move while testing.
+The app points at mainnet. Browsing and quotes are read-only, but a signed transaction moves real USDC.
+Don't sign with a wallet that holds money you are not willing to move.
 
-Full setup, including the optional Convex rate counter, is in the README's
+The optional Convex rate counter is covered in the README's
 ["Getting started"](./README.md#getting-started).
 
-## Before opening a PR
+## Before opening a pull request
 
 ```bash
-pnpm lint        # biome, whole repo
+pnpm lint         # Biome, over the whole repo
 pnpm typecheck    # every workspace package
-pnpm test         # vitest + cargo test + forge test
-pnpm check:env    # no secrets in env files, coherent config
+pnpm test         # Vitest, cargo test and forge test
+pnpm check:env    # no secrets in env files, and a coherent config
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of these on every push. A PR that doesn't pass them won't
-merge — run them locally first, it's faster than the round trip. CI does not run `pnpm check:cctp`,
-`pnpm check:arc` or `pnpm check:evm`, which read the live chains; run the relevant one yourself if you
-touch the wrapper's Circle interface or the pinned chain constants.
+CI runs all four on every push, and a pull request needs them to pass.
 
-If you touch `contracts/stellar-cctp-wrapper-v2` (the live wrapper) or
-`contracts/stellar-cctp-wrapper` (v1, retired), add or update a test in its `src/test.rs` for the
-exact behavior you changed. The [`writeups/`](./writeups/) directory is the record of what a
-passing test suite still missed in this contract before — read `02-the-tests-that-lied.md` before
-assuming a green suite means done.
+CI does not run `pnpm check:cctp`, `pnpm check:arc` or `pnpm check:evm`, because they read the live
+chains. Run the matching one yourself if you change the wrapper's Circle interface or a pinned chain
+constant.
+
+If you change `contracts/stellar-cctp-wrapper-v2` (live) or `contracts/stellar-cctp-wrapper` (retired),
+add or update a test in its `src/test.rs` for the exact behaviour you changed. This contract has passed
+its tests and still been wrong before: [the tests that lied](./writeups/02-the-tests-that-lied.md) says
+how.
 
 ## Scope
 
-The deployed production surface includes:
+These parts are deployed, and changes to them are held to a higher bar:
 
-- **Web app, public `/v1` API, and MCP server** (`apps/web`)
-- **Documentation site** (`apps/docs`)
-- **Published TypeScript SDK** (`packages/sdk`, `@xebra/sdk` on npm)
-- **On-chain fee wrappers** (`contracts/stellar-cctp-wrapper-v2` on Stellar and `contracts/arc-evm` on Arc)
-- **Convex backend** (`apps/web/convex/` — Iris rate counter, API keys and rate limits)
+- the web app, the public `/v1` API and the MCP server (`apps/web`);
+- the documentation site (`apps/docs`);
+- the TypeScript SDK (`packages/sdk`, `@xebra/sdk` on npm);
+- the fee wrappers (`contracts/stellar-cctp-wrapper-v2` on Stellar, `contracts/arc-evm` on Arc);
+- the Convex backend (`apps/web/convex/`).
 
-See the README's "Repo layout" for what is deployed versus what is in the repo but not deployed (such as the container stack). PRs against either are welcome; just say in the PR which side you're touching, since the deployed side has a materially higher bar (see `SECURITY.md`).
+The rest is in the repo and not deployed: see ["Repo layout"](./README.md#repo-layout). Pull requests to
+either side are welcome. Say which side yours touches.
 
 ## Errors
 
-Any error a person or an integrator sees must say plainly what happened, **whether money moved**,
-and what to do next. Never show a raw exception as the message. Where a send may have gone out (a
-network error or a timeout), check the chain before saying anything about it.
+An error that a person or an integrator sees must say what happened, **whether money moved**, and what
+to do next. Never show a raw exception. After a network error or a timeout a send may still have gone
+out, so check the chain before saying anything about it.
 
-## Opening a PR
+## Opening a pull request
 
-- **Open your PR against `dev`.** Contributor PRs are merged into `dev` first and promoted to `main` on release.
-- One focused change per PR. Link an issue if there is one; open one first for anything nontrivial
-  so the approach can be discussed before the code is written.
-- Explain *why*, not just what — the same standard the code comments in this repo hold themselves
-  to.
-- If the change affects fee math, CCTP message construction, the pinned chain table, or anything in
-  `contracts/stellar-cctp-wrapper-v2`, say so explicitly in the PR description. Those get read more
-  carefully, on purpose.
+- **Open it against `dev`.** Pull requests merge into `dev` first, and reach `main` in a release.
+- Keep it to one change, and link its issue. For anything large, open the issue first so the approach can
+  be agreed before the code is written.
+- Explain why the change is needed as well as what it does.
+- Say so in the description if it touches fee math, how a CCTP message is built, a pinned chain constant,
+  or a live contract.
 
 ## Reporting bugs
 
-Non-security bugs: open a GitHub issue with what you expected, what happened, and how to reproduce
-it. Fund-affecting bugs: see [`SECURITY.md`](./SECURITY.md) instead — not a public issue.
+Open a [GitHub issue](https://github.com/xebra-org/xebra/issues) with what you expected, what happened
+and how to reproduce it. If the bug could affect funds, report it privately instead, as
+[`SECURITY.md`](./SECURITY.md) describes.
 
 ## Reach us
 
-Follow [@xebra_exchange on X](https://x.com/xebra_exchange) for releases and for the posts where
-we thank contributors. If you want to be tagged, put your X handle in your pull request.
+Follow [@xebra_exchange on X](https://x.com/xebra_exchange) for releases. We thank contributors there,
+so put your X handle in your pull request if you want to be tagged.
 
-For anything that doesn't fit an issue or a pull request, write to
-[partners@xebra.exchange](mailto:partners@xebra.exchange). Never send keys, seed phrases or
-passwords, and never report a security problem in public.
+For anything else, write to [partners@xebra.exchange](mailto:partners@xebra.exchange). Never send keys,
+seed phrases or passwords.
 
 ## Code of conduct
 

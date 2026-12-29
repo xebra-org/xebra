@@ -1,7 +1,7 @@
 # @xebra/db
 
-Drizzle schema + Postgres client — the shared persistence layer for every backend service (see
-docs/architecture.md §10).
+The Drizzle schema and Postgres client for the self-hosted container stack
+([`docs/architecture.md`](../../docs/architecture.md) §10). Nothing deployed uses it.
 
 ## Develop
 
@@ -19,9 +19,8 @@ pnpm test                                            # unit-level; DB-backed tes
 TEST_DATABASE_URL=postgres://xebra:xebra@localhost:5432/xebra pnpm test:integration
 ```
 
-`src/schema.integration.test.ts` round-trips a full corridor + intent through real foreign keys
-(including verifying FK enforcement rejects a dangling reference) — this has been run against a
-live Postgres, not just typechecked. All 9 tables and 11 foreign keys from docs/architecture.md
-§10 generate and apply cleanly (the schema has since gained a tenth table, `watcher_cursors`); `cctp_transfers` and `relay_jobs` reference each other
-one-directionally only (`relay_jobs.cctp_transfer_id -> cctp_transfers.id`) — a second FK the
-other way was removed deliberately to avoid a circular table dependency.
+`src/schema.integration.test.ts` writes and reads back a full corridor and intent, and checks that a
+dangling reference is refused. It has been run against a real Postgres.
+
+The schema has ten tables. `relay_jobs` points at `cctp_transfers`, and not the other way round, so the two
+tables do not depend on each other in a circle.

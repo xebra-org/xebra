@@ -1,5 +1,8 @@
 # Cutover to wrapper v2
 
+> **History.** This move was finished on 2026-09-30. For how Xebra is deployed now, see
+> [`deploying.md`](../deploying.md).
+
 **Status (2026-10-14): carried out.** `forwarding-v2` was merged to `main` on 2026-09-30 (87fa729), and
 production (built from `main`) points at v2 with Arc switched on; `/api/relay/*` and `/api/health` are
 404 and `scripts/smoke-prod.sh` passes. Of "After cutover": Arc is enabled, the admin panel shows both

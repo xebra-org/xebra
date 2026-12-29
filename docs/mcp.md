@@ -22,11 +22,13 @@ destinations wherever `list_routes` offers them.
 
 ## Where it lives
 
-- `app/mcp/route.ts` — the HTTP endpoint (POST only, open CORS, 16 KB body cap)
-- `lib/mcp/protocol.ts` — JSON-RPC and the MCP methods this needs (`initialize`, `ping`, `tools/list`, `tools/call`), no SDK
-- `lib/mcp/tools.ts` — the tools, with their network reads injected so they are tested with fakes
-- `lib/mcp/server.ts` — the real wiring: the contract's committed domains, the site's own `/api/circle-health` and `/api/delivery` handlers
-- `server.json` — the registry entry
+In `apps/web`:
+
+- `app/mcp/route.ts`: the HTTP endpoint (POST only, open CORS, 16 KB body cap)
+- `lib/mcp/protocol.ts`: JSON-RPC and the MCP methods this needs (`initialize`, `ping`, `tools/list`, `tools/call`), without an SDK
+- `lib/mcp/tools.ts`: the tools. Their network reads are passed in, so tests can fake them
+- `lib/mcp/server.ts`: the real wiring, to the contract's committed domains and the site's own `/api/circle-health` and `/api/delivery`
+- `server.json`: the registry entry
 
 ## Trying it
 
@@ -41,13 +43,17 @@ OAuth discovery even on a server that asks for none, so test the real connector 
 
 ## Being found
 
-Publishing `server.json` to the official registry needs the domain proven (a DNS TXT record or
-`/.well-known/mcp-registry-auth`) and is the owner's step:
+Publishing `server.json` to the official registry needs the domain proven. The proof is the public key
+in `public/.well-known/mcp-registry-auth`; the private key is kept out of the repository, with the owner.
+Once the file is live, from `apps/web`, with `KEY` set to the private key's path:
 
 ```
-mcp-publisher login dns --domain xebra.exchange
+MCP_PRIVATE_KEY="$(openssl pkey -in "$KEY" -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')" \
+  mcp-publisher login http --domain xebra.exchange
 mcp-publisher publish
 ```
+
+If the key is lost, make a new pair and replace the file: nothing else depends on it.
 
 `/.well-known/mcp` is not used: that part of the standard is still unsettled. Search ranking and what a
 model answers cannot be set from our side; this makes Xebra findable and citable.

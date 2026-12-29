@@ -1,6 +1,7 @@
 # The numbers
 
-Everything here was measured on mainnet, not estimated.
+Everything here was measured on mainnet, on wrapper v1 and the relay. The fee and the costs are different
+today: see [fees](https://docs.xebra.exchange/docs/concepts/fees).
 
 ## What a transfer costs us
 
@@ -12,11 +13,11 @@ Everything here was measured on mainnet, not estimated.
 
 A repeat recipient costs **872,621 lamports**. A first-time recipient costs **2,911,901**.
 
-Verified exactly: the relay wallet went from 5,557,099 to 4,684,478 lamports across one mint to an
-existing account. A difference of 872,621, to the lamport.
+I checked it: the relay wallet went from 5,557,099 to 4,684,478 lamports across one mint to an
+existing account, a difference of exactly 872,621.
 
-At $200/SOL that is **$0.17** and **$0.58**. The second number is the one that matters, because
-first-time recipients are most of a new product's users.
+At $200/SOL that is **$0.17** and **$0.58**. The second matters more, because first-time recipients are
+most of a new product's users.
 
 ## What we charge
 
@@ -35,9 +36,8 @@ Splitting the account rent out of the floor is what lets the floor be 0.30 inste
 every transfer for a cost only first-time recipients cause made small transfers unattractive for no
 reason.
 
-The floor is thin at a high SOL price — at $300/SOL a mint costs about $0.26 against a $0.30
-floor — and **raising it goes through a 48-hour timelock** while lowering is instant. Worth setting
-with that asymmetry in mind.
+The floor is thin at a high SOL price: at $300/SOL a mint costs about $0.26 against a $0.30 floor. Raising
+it takes 48 hours and lowering it is instant, so set it with that in mind.
 
 ## What it cost to deploy
 
@@ -54,7 +54,7 @@ the simulated maximum.
 
 Rent recurs. The code entry needs extending periodically, priced off that same 43 KB.
 
-## The economics problem nobody tells you about
+## Revenue and costs in different currencies
 
 **Revenue is USDC on Stellar. Costs are SOL on Solana.** Different assets, different chains, no
 automatic conversion between them.
@@ -63,12 +63,12 @@ So a sponsoring relay must be refilled, forever, and the loop only closes if you
 USDC and convert it. At low volume that loop does not sustain itself: after two transfers the
 contract held 0.30 USDC of fees while the relay had spent roughly $0.35 of SOL.
 
-The alternative is not sponsoring at all — the recipient claims for themselves and pays their own
-gas, which is what `/claim` is for. That has zero operational cost and a worse first-run
+The alternative is not sponsoring at all. The recipient claims for themselves and pays their own gas, which
+is what `/claim` is for. That has zero operational cost and a worse first-run
 experience, because a user receiving USDC on Solana for the first time has no SOL to claim with.
 
-We chose to sponsor. It is the better product and it is a real, recurring, cross-chain cost that
-has to be priced in.
+We chose to sponsor at the time, and priced the cost in. Circle's Forwarding Service has since replaced
+the relay.
 
 ## Solana's hard limits, for reference
 

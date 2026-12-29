@@ -7,22 +7,24 @@ Instructions for coding agents and contributors working in this repository.
 Requires Node.js >= 22 and pnpm 9 (`corepack enable`).
 
 ```bash
-pnpm install && cp .env.production.example .env.production && pnpm --filter @xebra/web dev
+pnpm install && cp .env.production.example .env.production && pnpm --filter "./packages/*" build && pnpm --filter @xebra/web dev
 ```
 
 The web app starts on `http://localhost:3000`.
 
-> **Mainnet warning:** the app points at mainnet: never sign with money you are not willing to move. Browsing and quoting are read-only, but any signed transaction moves real USDC.
+> **Mainnet warning:** the app points at mainnet. Browsing and quotes are read-only, but a signed transaction moves real USDC. Never sign with money you are not willing to move.
 
 ## Where things live
 
-- `apps/web` (`@xebra/web`) — Next.js App Router frontend, `/api/*` server routes, and `convex/` Iris rate counter. See `apps/web/AGENTS.md`.
+- `apps/web` (`@xebra/web`): the app, the public `/v1` API, the MCP server, and the Convex backend in `convex/`. See `apps/web/AGENTS.md`.
+- `apps/arrive` (`@xebra/arrive`): the testnet demo of vault deposits and batch payments (port `3300`).
 - `apps/arrive` (`@xebra/arrive`) — Testnet demo of `contracts/stellar-arrival` and `contracts/stellar-batch-router`, with a deposit API and MCP server (port `3300`, no env file).
-- `apps/docs` (`docs`) — Fumadocs documentation site (port `3200`). See `apps/docs/AGENTS.md`.
-- `packages/sdk` (`@xebra/sdk`) — Public TypeScript SDK (`core`, `build`, `intents`, OpenAPI).
-- `packages/network-config`, `packages/cctp-client`, `packages/cctp-evm`, `packages/cctp-solana` — Pinned mainnet chain constants and CCTP helpers used by `@xebra/web` and `@xebra/sdk`.
-- `contracts/stellar-cctp-wrapper-v2`, `contracts/arc-evm`, `contracts/sui-wrapper`, `contracts/stellar-batch-router` — On-chain contracts (v1 `contracts/stellar-cctp-wrapper` is retired).
-- `apps/api`, `apps/solver`, `apps/arbiter-service`, `apps/projector`, `apps/indexer-*`, `packages/intent-schema`, `packages/router-core`, `packages/chain-adapters`, `packages/arbiter-signer`, `packages/db`, `packages/event-bus`, `packages/observability`, `contracts/stellar-soroban` — Self-hosted container/intent stack (not on the Vercel/Convex deployment path).
+- `apps/docs` (`docs`): the Fumadocs documentation site (port `3200`). See `apps/docs/AGENTS.md`.
+- `packages/sdk` (`@xebra/sdk`): the public TypeScript SDK (`core`, `build`, `intents`, `arrival`, OpenAPI).
+- `packages/network-config`, `packages/cctp-client`, `packages/cctp-evm`, `packages/cctp-solana`: pinned mainnet constants and CCTP helpers used by `@xebra/web` and `@xebra/sdk`.
+- `contracts/stellar-cctp-wrapper-v2`, `contracts/arc-evm`: the live fee wrappers on Stellar and Arc.
+- `contracts/stellar-arrival`, `contracts/stellar-batch-router`: on testnet only. `contracts/sui-wrapper` is not published. `contracts/stellar-cctp-wrapper` (v1) is retired.
+- `apps/api`, `apps/solver`, `apps/arbiter-service`, `apps/projector`, `apps/indexer-*`, `packages/intent-schema`, `packages/router-core`, `packages/chain-adapters`, `packages/arbiter-signer`, `packages/db`, `packages/event-bus`, `packages/observability`, `contracts/stellar-soroban`: the self-hosted container stack. Nothing deployed depends on it.
 
 ## Checks to run before opening a PR
 
@@ -37,7 +39,7 @@ pnpm check:env   # Env file hygiene and mainnet config validation
 
 ## Pull requests
 
-- Open all PRs against the **`dev`** branch (PRs to `dev`, not `main`).
+- Open every PR against **`dev`**, not `main`.
 - Keep changes focused on one issue and link it in the PR description.
 - Never commit secrets, API keys, private keys, or internal notes. `.env.production.example` holds public mainnet constants only.
-- Call out any changes touching fee math, CCTP message construction, pinned chain constants, or live contracts explicitly in the PR description.
+- Say so in the PR description if you touch fee math, CCTP message construction, pinned chain constants or a live contract.

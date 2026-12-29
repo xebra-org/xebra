@@ -13,7 +13,7 @@ env.mock_all_auths();
 ```
 
 That is in the test fixture, so every test ran with the host's authorization checks disabled.
-Which is reasonable — it is how you test business logic without constructing signature trees by
+That is reasonable, because it is how you test business logic without building signature trees by
 hand. It also meant the entire authorization surface was untested, and that is where the bug was.
 
 ## The bug
@@ -30,21 +30,20 @@ Soroban matches every sub-invocation against the signed authorization tree **arg
 argument**. That expiry gets computed twice: once during *simulation*, when the wallet builds and
 signs the tree, and again during *execution*, when the host verifies it.
 
-Those are different ledgers. Always. Simulation runs against the last closed ledger; the
+Those are always different ledgers. Simulation runs against the last closed ledger; the
 transaction is applied in a later one. The two values can never agree, so the host rejects the
 call with an authorization error that names nothing about the cause.
 
-Every transfer. Every time. Not flaky — deterministic failure, with a useless error message.
+It would have failed every transfer, every time, with a useless error message.
 
 ## Why it survived so long
 
 - **The tests skipped auth matching.** By design, and reasonably. But it meant nothing in the
   suite could see it.
-- **The contract had never executed on any network.** Not mainnet, not testnet. Unit tests were
-  the only evidence it worked.
-- **It is invisible by reading.** The line looks correct. It *is* correct, in the sense that the
-  value is sensible. What is wrong is that it is non-deterministic across two evaluations the
-  developer never thinks of as separate.
+- **The contract had never run on any network,** not even testnet. Unit tests were the only evidence it
+  worked.
+- **You cannot see it by reading.** The line looks correct, and the value is sensible. The problem is that
+  it is worked out twice, at two moments the developer never thinks of as separate.
 
 ## The fix
 
@@ -55,12 +54,12 @@ pub approval_expiration_ledger: u32,
 ```
 
 Now every argument in the tree comes from data the user signed, and the contract bounds it at
-execution: not already past, not further ahead than the TTL ceiling. Deterministic, so the tree
-matches.
+execution: not already past, and not further ahead than the TTL ceiling. Both evaluations now see the same
+value, so the tree matches.
 
 ## The test that would have caught it
 
-Not another `mock_all_auths` test. One that reads the *recorded* tree:
+It has to read the *recorded* tree:
 
 ```rust
 #[test]
@@ -80,18 +79,16 @@ fn approval_expiry_comes_from_the_request_not_the_ledger() {
 }
 ```
 
-Reverting the fix makes it fail with `left: Some(560), right: Some(530)` — the exact mismatch that
-would have failed on chain. That is the standard worth holding a regression test to: it should
-reproduce the production failure, not merely exercise the fixed code.
+Reverting the fix makes it fail with `left: Some(560), right: Some(530)`, the same mismatch that would
+have failed on chain. A regression test should reproduce the production failure like this.
 
 ## The lesson
 
 **A mock that makes tests possible also makes a class of bug invisible.** Know which class.
 
 `mock_all_auths()` is not wrong. Using it everywhere and concluding "the contract is tested" is.
-For anything that only manifests through the mock — authorization trees, signature verification,
-replay protection — you need at least one test that goes the other way.
+For anything the mock hides, such as authorization trees, signature verification and replay protection, you
+need at least one test that goes the other way.
 
-And the broader version: **a test suite tells you about the code it exercises, not about the
-system.** Forty-one tests said the contract was correct. What they actually said was that the
-contract's arithmetic was correct, which was never in doubt.
+Forty-one tests seemed to say the contract was correct. They said its arithmetic was correct, which was
+never in doubt.

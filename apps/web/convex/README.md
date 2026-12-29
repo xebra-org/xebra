@@ -84,7 +84,7 @@ counts Iris calls per instance instead of shared, and logs it once.
 
 ## Removing the old relay tables
 
-Done for production at the cutover to wrapper v2 ([`docs/cutover-v2.md`](../../../docs/cutover-v2.md)).
+Done for production at the cutover to wrapper v2 ([`docs/archive/cutover-v2.md`](../../../docs/archive/cutover-v2.md)).
 For any other deployment created for the relay: it has `relayJobs` and `watcherCursors` tables, and
 Convex will not deploy a schema that omits a table which still holds documents, so clear them first
 (dashboard → Data → each table → delete all), then `npx convex deploy`. They hold public transaction

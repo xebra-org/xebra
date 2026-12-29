@@ -8,9 +8,11 @@ description: What changed in the Xebra API and SDK, newest first.
 **API** (live):
 
 - Other stablecoins, on since 2026-12-24. `GET /v1/quote` and `POST /v1/transfers` take an optional
-  `coin`: USDT0, PYUSD or USDe between Stellar and an EVM chain, over LayerZero. Xebra's fee is the
-  same as for USDC, in the coin; the build returns an `approve` where needed, the `send`, then the `fee`. LayerZero's delivery fee is in
-  `fees.network`. Each route in `GET /v1/routes` lists the `coins` it takes right now.
+  `coin`: USDT0, PYUSD or USDe between Stellar and an EVM chain, over LayerZero, and sUSDe with
+  Ethereum since 2026-12-25 ([#641](https://github.com/xebra-org/xebra/pull/641)). Xebra's fee is the
+  same as for USDC, in the coin. The build returns an `approve` where needed, the `send`, then the
+  `fee`. LayerZero's delivery fee is in `fees.network`. Each route in `GET /v1/routes` lists the `coins`
+  it takes right now.
 - `GET /v1/transfers/{chain}/{tx}?coin=USDT0` reads a LayerZero send from LayerZero Scan.
   ([#605](https://github.com/xebra-org/xebra/pull/605))
 - Every EVM chain that can send now also reaches Stellar and Sui: 706 routes on 2026-12-15, listed by
@@ -19,17 +21,18 @@ description: What changed in the Xebra API and SDK, newest first.
   and show the address it resolves to as `resolvedRecipient`.
   ([#326](https://github.com/xebra-org/xebra/pull/326), `b20ee7c`)
 
-**API** (at the next release):
-
-- `coin` also takes sUSDe, between Stellar and Ethereum.
-  ([#641](https://github.com/xebra-org/xebra/pull/641))
+- A send from Stellar whose network fee would be above 1 XLM is refused with
+  [`upstream_unavailable`](/docs/errors/upstream_unavailable), since 2026-12-25. A normal one costs a few
+  thousandths of an XLM. ([#644](https://github.com/xebra-org/xebra/pull/644))
+- Fixed: about one in seven sends from Stellar was refused with "The approval window was set too far
+  ahead". ([#645](https://github.com/xebra-org/xebra/pull/645), 2026-12-25)
 
 **Docs**:
 
 - Added [Send other stablecoins](/docs/guides/send-other-stablecoins): the coins that go over
   LayerZero, the steps and the fee, tracking, and delivering another stablecoin with NEAR Intents.
 
-**MCP server** (on `main` at the next release):
+**MCP server** (live):
 
 - Quotes and links transfers into Stellar and into Sui.
   ([#541](https://github.com/xebra-org/xebra/pull/541), `100887a`)
@@ -50,6 +53,10 @@ description: What changed in the Xebra API and SDK, newest first.
   exists. (`49569a2`, `94b3d9e`)
 - The rebalancer has `submitDeposit(depositAddress, txHash)`, which tells NEAR Intents which
   transaction paid a deposit address. ([#575](https://github.com/xebra-org/xebra/pull/575))
+- `buildStellarBridge` throws `StellarBuildError` with code `network_fee_too_high` above
+  `MAX_STELLAR_NETWORK_FEE` (1 XLM).
+- `@xebra/sdk/arrival` builds the burn for a transfer that is deposited into a Stellar vault as it lands.
+  Testnet only: see [Arrive and act](/docs/concepts/arrive-and-act).
 - Xebra's on-chain tag on a charged transfer also names the fee rule that priced it, as
   `xebra:<rule id>`. ([#584](https://github.com/xebra-org/xebra/pull/584))
 

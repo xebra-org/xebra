@@ -4,7 +4,7 @@ A transfer failed with this, shown to the user in the UI:
 
 > **The bridge rejected this transfer (code 10). No funds have moved.**
 
-Confident. Specific. Completely wrong. The bridge rejected nothing.
+It was confident, specific and completely wrong. The bridge rejected nothing.
 
 ## What actually happened
 
@@ -53,7 +53,7 @@ The code table is now consulted only when that origin is our wrapper. Anything e
 rather than mistranslating it.
 
 Two cause-based checks run first, because they identify the problem regardless of who reported it.
-And note the wording:
+The wording matters:
 
 ```ts
 const SAC_BALANCE_RANGE = /resulting balance is not within the allowed range/i;
@@ -80,9 +80,9 @@ consequences and they must not share a code path.
 
 ## The lesson
 
-**An error message that is confidently wrong is worse than one that is vague.** "Something went
+**A confidently wrong error message is worse than a vague one.** "Something went
 wrong" sends someone looking. "The bridge rejected this transfer (code 10)" sends them looking in
 the wrong place, and they trust it because it has a number in it.
 
-When you map error codes, map them *with their namespace*. And when you write a fallback, make it
-honest about what you do not know.
+When you map error codes, map them with the contract they came from. When you write a fallback, say what you
+do not know.

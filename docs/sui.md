@@ -1,10 +1,11 @@
 # Sui
 
-Two different directions. **Sui to Stellar** is built as a switched-off pilot (next section). **Stellar to Sui**
-(Sui as a destination) is not built, and not buildable the way the other destinations are; the rest of this file
-explains why.
+**Both directions are live** (checked 2026-12-25): from Sui to 24 destinations, and into Sui from 26 sources.
+The public record has real transfers from Sui to Stellar, Base and Monad, and into Sui from Stellar and Monad.
 
-## Sui to Stellar (pilot, built 2026-11-05, off by default)
+The sections below were written as each part was built, so a heading's date is when that part was finished.
+
+## Sui to Stellar (built 2026-11-05, live)
 
 `/sui` lets a Sui wallet burn USDC to a Stellar address over CCTP V2. Circle attests the burn and a relayer
 account completes the mint on Stellar. Circle's docs still say Sui requires CCTP V1; the mainnet V2 contracts say
@@ -123,7 +124,7 @@ finalities; the burn uses Standard (2000) because Sui finalises in about a secon
   wallet on Monad (the claim page now accepts Sui as a source).
 - `/api/circle-health?src=8&dst=15` answers for the routes `SUI_SENDS_TO_EVM` names.
 
-## Sui to every EVM chain and to Solana (built 2026-11-13, no real transfer yet)
+## Sui to every EVM chain and to Solana (built 2026-11-13, live; Base has had real transfers)
 
 Iris quoted Sui forwarding on 2026-11-13 to every domain in the EVM table and Arc, and to Solana (5: `high` 0.1306 USDC,
 0.2497 with `includeRecipientSetup`); it refuses Aptos (9) and Stellar (27). `SUI_SENDS_TO_EVM=all` offers every EVM chain;
@@ -166,7 +167,8 @@ and nobody needs MON. Burn to mint took 5 seconds (Sui finality plus Monad's). R
 
 # Sui as a destination
 
-**Status 2026-10-22: not built, and not buildable the way the other destinations are.**
+**Live since 2026-11-23, by a different route than the other destinations.** This section was written on
+2026-10-22, before it was built, and explains why it had to be different.
 
 Checked against Circle's Iris API that day (`GET /v2/burn/USDC/fees/{src}/{dst}`):
 
@@ -180,7 +182,7 @@ Checked against Circle's Iris API that day (`GET /v2/burn/USDC/fees/{src}/{dst}`
 
 So Sui is reachable by CCTP V2 from Stellar, but Circle's Forwarding Service does not mint on it. Every
 route Xebra offers today rests on that service: the burn carries a forwarding hook and Circle mints on the
-destination. There is no relay to fall back on (`docs/relay-removal.md`).
+destination. There is no relay to fall back on ([`relay-removal.md`](./archive/relay-removal.md)).
 
 ## What adding Sui would mean
 
@@ -201,7 +203,7 @@ Work, if that trade is wanted:
 Re-check `27/8?forward=true` before starting: if Circle adds Sui to the Forwarding Service the work shrinks
 to the table rows and the admin proposal (`{"domain":8,"evm_style":false,...}`), like Solana.
 
-## Stellar to Sui: Xebra pays the Sui gas (built 2026-11-24, off until the key is set)
+## Stellar to Sui: Xebra pays the Sui gas (built 2026-11-24, live)
 
 Stellar to Sui went live in the app on 2026-11-23 as a claim: the recipient finishes the transfer at
 `/claim` with a Sui wallet that holds gas. That fails exactly the people a bridge is for, someone with a new
