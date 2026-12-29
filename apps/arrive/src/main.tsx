@@ -4,7 +4,7 @@ import "./app.css";
 
 const root = document.getElementById("root");
 async function page() {
-  if (/^\/batch\/?$/.test(location.pathname)) {
+  if (/^(\/arrive)?\/batch\/?$/.test(location.pathname)) {
     document.title = "Pay many people at once: Xebra testnet demo";
     return (await import("./batch-app.js")).BatchApp;
   }

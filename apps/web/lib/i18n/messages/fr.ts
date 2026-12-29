@@ -105,6 +105,7 @@ export const fr = {
   "footer.api": "API",
   "footer.sdk": "SDK",
   "footer.sourceCode": "Code source",
+  "footer.testnetDemo": "Démo sur Testnet",
   "footer.circleDocs": "Documentation Circle",
   "footer.stuckTitle": "Transfert bloqué\u00A0?",
   "footer.stuckBody": "Une fois signé par Circle, tout le monde peut le terminer. Vous aussi.",

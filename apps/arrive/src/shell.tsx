@@ -6,6 +6,9 @@ const PAGES = [
   ["/batch", "Pay many"],
 ] as const;
 
+/** Where the demo starts: `/arrive` on xebra.exchange, the root when run from the repository. */
+export const ROOT = /^\/arrive(\/|$)/.test(location.pathname) ? "/arrive" : "";
+
 /** The frame both pages share. */
 export function Shell({ at, children }: { at: "/" | "/batch"; children: ReactNode }) {
   return (
@@ -18,7 +21,11 @@ export function Shell({ at, children }: { at: "/" | "/batch"; children: ReactNod
         </a>
         <nav>
           {PAGES.map(([href, name]) => (
-            <a key={href} href={href} aria-current={href === at ? "page" : undefined}>
+            <a
+              key={href}
+              href={href === "/" ? ROOT || "/" : ROOT + href}
+              aria-current={href === at ? "page" : undefined}
+            >
               {name}
             </a>
           ))}
