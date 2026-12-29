@@ -19,7 +19,7 @@ vi.mock("@stellar/stellar-sdk", async (orig) => {
     ...actual,
     rpc: {
       ...actual.rpc,
-      Server: vi.fn(() => mockServer),
+      Server: vi.fn(() => ({ httpClient: { post: vi.fn() }, ...mockServer })),
       assembleTransaction: (tx: unknown) => ({ build: () => tx }),
     },
   };

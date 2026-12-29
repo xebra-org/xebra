@@ -11,6 +11,7 @@ import {
 import { INCLUSION_FEE, buildStellarBridge } from "@xebra/sdk/build";
 import type { DomainForwardConfig, FeeParams } from "@xebra/sdk/core";
 import { formatError } from "./format-error";
+import { stellarRpc } from "./stellar-rpc";
 import { type ClassifiedError, classifyWalletError } from "./wallet-error";
 
 /**
@@ -104,7 +105,7 @@ export async function quoteBridge(
   if (!config.wrapperContractId)
     throw new BridgeSubmitError("The bridge contract is not configured.");
 
-  const server = new rpc.Server(config.sorobanRpcUrl);
+  const server = stellarRpc(config.sorobanRpcUrl);
   const contract = new Contract(config.wrapperContractId);
   const account = await simulationAccount(server, sourceAddress);
 
@@ -164,7 +165,7 @@ export async function getWrapperFeeParams(
   sourceAddress: string,
 ): Promise<FeeParams | null> {
   if (!config.wrapperContractId) return null;
-  const server = new rpc.Server(config.sorobanRpcUrl);
+  const server = stellarRpc(config.sorobanRpcUrl);
   const retval = await simulateWithPassphrase(
     server,
     config.networkPassphrase,
@@ -200,7 +201,7 @@ export async function getWrapperDomains(
   config: Pick<BridgeChainConfig, "wrapperContractId" | "sorobanRpcUrl" | "networkPassphrase">,
 ): Promise<Map<number, DomainForwardConfig> | null> {
   if (!config.wrapperContractId) return null;
-  const server = new rpc.Server(config.sorobanRpcUrl);
+  const server = stellarRpc(config.sorobanRpcUrl);
   const tx = new TransactionBuilder(new Account(VIEW_SOURCE, "0"), {
     fee: INCLUSION_FEE,
     networkPassphrase: config.networkPassphrase,
@@ -310,7 +311,7 @@ export async function submitBridge(
     // hook, and nobody would deliver it.
     throw new BridgeSubmitError("The bridge contract is not configured.");
   }
-  const server = new rpc.Server(config.sorobanRpcUrl);
+  const server = stellarRpc(config.sorobanRpcUrl);
 
   let step: Awaited<ReturnType<typeof buildStellarBridge>>;
   try {
@@ -363,7 +364,7 @@ export function txMaxTimeMs(tx: ReturnType<typeof TransactionBuilder.fromXDR>): 
  * before anyone is asked to sign.
  */
 export async function getUsdcBalance(config: BridgeChainConfig, owner: string): Promise<bigint> {
-  const server = new rpc.Server(config.sorobanRpcUrl);
+  const server = stellarRpc(config.sorobanRpcUrl);
   const retval = await simulateWithPassphrase(
     server,
     config.networkPassphrase,

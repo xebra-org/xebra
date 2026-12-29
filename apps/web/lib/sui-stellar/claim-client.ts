@@ -1,8 +1,9 @@
 import type { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit";
-import { StrKey, TransactionBuilder, rpc } from "@stellar/stellar-sdk";
+import { StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import { describeRejectedTransaction } from "../cctp-bridge";
 import { env } from "../env";
 import { readJson } from "../read-json";
+import { stellarRpc } from "../stellar-rpc";
 import { VEIL_NEEDS_OTHER_WALLET } from "../wallets/veil";
 
 /**
@@ -52,7 +53,7 @@ export async function claimOnStellar(
     address: payer,
   });
 
-  const server = new rpc.Server(env.sorobanRpcUrl);
+  const server = stellarRpc(env.sorobanRpcUrl);
   const signed = TransactionBuilder.fromXDR(signedTxXdr, env.stellarNetworkPassphrase);
   const sent = await server.sendTransaction(signed);
   if (sent.status === "TRY_AGAIN_LATER") {

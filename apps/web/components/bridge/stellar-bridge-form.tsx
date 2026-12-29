@@ -1,6 +1,5 @@
 "use client";
 
-import { rpc } from "@stellar/stellar-sdk";
 import type { CircleHealth } from "@xebra/cctp-client";
 import {
   type DeepLink,
@@ -43,6 +42,7 @@ import { linkFields } from "../../lib/link-prefill";
 import { unitsToInput } from "../../lib/max-amount";
 import { noteArrived, noteSent } from "../../lib/my-transfers";
 import { type RecipientResolution, resolveRecipient } from "../../lib/solana-recipient";
+import { stellarRpc } from "../../lib/stellar-rpc";
 import { relayToSui, suiRelayAvailable } from "../../lib/stellar-sui-relay";
 import { recallStellarTransfer, rememberStellarTransfer } from "../../lib/stellar-transfer";
 import { useLastActivity, usePageVisible } from "../../lib/use-page-visible";
@@ -1562,7 +1562,7 @@ export function StellarBridgeForm({
       const wrapperId = config.wrapperContractId;
       const { txHash: hash, maxTimeMs } =
         veil && wrapperId
-          ? await submitBridgeWithVeil(veil, new rpc.Server(config.sorobanRpcUrl), {
+          ? await submitBridgeWithVeil(veil, stellarRpc(config.sorobanRpcUrl), {
               ...send,
               wrapperContractId: wrapperId,
               user,

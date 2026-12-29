@@ -22,6 +22,7 @@ import {
 import { APTOS_CCTP_DOMAIN, aptosDestinations } from "../aptos/config";
 import { describeRejectedTransaction } from "../cctp-bridge";
 import { env } from "../env";
+import { stellarRpc } from "../stellar-rpc";
 import { readAttestation } from "./attestation";
 
 /** Solana's CCTP domain, a source of burns into Stellar like Sui. */
@@ -46,10 +47,6 @@ export interface RecipientStatus {
 }
 
 const MISSING_TRUSTLINE = "trustline entry is missing for account";
-
-function stellarRpc(): rpc.Server {
-  return new rpc.Server(env.sorobanRpcUrl, { timeout: 10_000 });
-}
 
 function isAccountNotFoundError(err: unknown): boolean {
   if (err && typeof err === "object") {
@@ -81,7 +78,7 @@ export async function recipientStatus(address: string): Promise<RecipientStatus>
   const recipient = isMuxedStellarAddress(address)
     ? (stellarAccountOf(address) ?? address)
     : address;
-  const server = stellarRpc();
+  const server = stellarRpc(env.sorobanRpcUrl);
   let account: Awaited<ReturnType<rpc.Server["getAccount"]>>;
   try {
     account = await server.getAccount(recipient);
@@ -204,7 +201,7 @@ export async function mintState(
   source: string,
 ): Promise<"delivered" | "open" | "unknown"> {
   try {
-    const server = stellarRpc();
+    const server = stellarRpc(env.sorobanRpcUrl);
     const account = await server.getAccount(source);
     const tx = new TransactionBuilder(account, {
       fee: BASE_FEE,
@@ -240,7 +237,7 @@ export async function arrivalState(
       .addOperation(mintCall(att, arrivalContract, "arrive"))
       .setTimeout(30)
       .build();
-    const sim = await stellarRpc().simulateTransaction(tx);
+    const sim = await stellarRpc(env.sorobanRpcUrl).simulateTransaction(tx);
     if (!rpc.Api.isSimulationError(sim)) return "open";
     return sim.error.includes(NONCE_ALREADY_USED) ? "delivered" : "open";
   } catch {
@@ -320,7 +317,7 @@ export async function planClaim(
   if (!recipient.exists || !recipient.hasTrustline) {
     return { ok: false, reason: cannotReceive(burn.recipient, recipient) };
   }
-  const server = stellarRpc();
+  const server = stellarRpc(env.sorobanRpcUrl);
   const account = await server.getAccount(payer);
   const tx = new TransactionBuilder(account, {
     fee: "1000000",
@@ -382,7 +379,7 @@ export async function completeBurn(
     }
 
     const keypair = Keypair.fromSecret(relayerSecret);
-    const server = stellarRpc();
+    const server = stellarRpc(env.sorobanRpcUrl);
     const account = await server.getAccount(keypair.publicKey());
     const tx = new TransactionBuilder(account, {
       fee: "1000000",
