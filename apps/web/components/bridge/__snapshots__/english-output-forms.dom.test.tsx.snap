@@ -21,7 +21,7 @@ exports[`English output of the EVM form > Xebra's own contract on Arc cannot be 
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -46,7 +46,7 @@ exports[`English output of the EVM form > Xebra's own contract on Arc cannot be 
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -109,7 +109,7 @@ exports[`English output of the EVM form > a standard transfer's receipt, and the
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Add a name",
   "title: 0x1111111111111111111111111111111111111111",
   "aria-label: Remove 0x1111…1111",
@@ -150,7 +150,7 @@ exports[`English output of the EVM form > a standard transfer's receipt, and the
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Add a name",
   "title: 0x1111111111111111111111111111111111111111",
   "aria-label: Remove 0x1111…1111",
@@ -179,7 +179,7 @@ exports[`English output of the EVM form > from Arc, to Solana, zero, not enough 
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -202,7 +202,7 @@ exports[`English output of the EVM form > from Arc, to Solana, zero, not enough 
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -228,7 +228,7 @@ exports[`English output of the EVM form > from Arc, to Solana, zero, not enough 
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -251,7 +251,7 @@ exports[`English output of the EVM form > from Arc, to Solana, zero, not enough 
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -277,7 +277,7 @@ exports[`English output of the EVM form > from Arc, to Solana, zero, not enough 
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -308,7 +308,7 @@ exports[`English output of the EVM form > from Arc, to Solana, zero, not enough 
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -335,7 +335,7 @@ exports[`English output of the EVM form > from Arc, to Solana, zero, not enough 
   "Their Solana address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "Connect a Solana wallet to fill this in",
   "Speed",
@@ -350,7 +350,7 @@ exports[`English output of the EVM form > from Arc, to Solana, zero, not enough 
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Recipient wallet",
 ]
 `;
@@ -377,7 +377,7 @@ exports[`English output of the EVM form > from Arc, to Solana, zero, not enough 
   "Their Solana address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "Connect a Solana wallet to fill this in",
   "Speed",
@@ -398,7 +398,7 @@ exports[`English output of the EVM form > from Arc, to Solana, zero, not enough 
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Recipient wallet",
 ]
 `;
@@ -425,7 +425,7 @@ exports[`English output of the EVM form > no fee, Circle down or slow 1`] = `
   "Their Arc address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -450,7 +450,7 @@ exports[`English output of the EVM form > no fee, Circle down or slow 1`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -477,7 +477,7 @@ exports[`English output of the EVM form > no fee, Circle down or slow 2`] = `
   "Their Arc address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -509,7 +509,7 @@ exports[`English output of the EVM form > no fee, Circle down or slow 2`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -536,7 +536,7 @@ exports[`English output of the EVM form > no fee, Circle down or slow 3`] = `
   "Their Arc address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -566,7 +566,7 @@ exports[`English output of the EVM form > no fee, Circle down or slow 3`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -593,7 +593,7 @@ exports[`English output of the EVM form > no fee, Circle down or slow 4`] = `
   "Their Arc address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -616,7 +616,7 @@ exports[`English output of the EVM form > no fee, Circle down or slow 4`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -639,7 +639,7 @@ exports[`English output of the EVM form > no wallet, wrong network, switching, r
   "Their Arc address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "Connect an EVM wallet to fill this in",
   "Speed",
@@ -654,7 +654,7 @@ exports[`English output of the EVM form > no wallet, wrong network, switching, r
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -677,7 +677,7 @@ exports[`English output of the EVM form > no wallet, wrong network, switching, r
   "Their Arc address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "Connect an EVM wallet to fill this in",
   "Speed",
@@ -692,7 +692,7 @@ exports[`English output of the EVM form > no wallet, wrong network, switching, r
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -715,7 +715,7 @@ exports[`English output of the EVM form > no wallet, wrong network, switching, r
   "Their Arc address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -744,7 +744,7 @@ exports[`English output of the EVM form > no wallet, wrong network, switching, r
   "Switch wallet to Base",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -767,7 +767,7 @@ exports[`English output of the EVM form > no wallet, wrong network, switching, r
   "Their Arc address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -796,7 +796,7 @@ exports[`English output of the EVM form > no wallet, wrong network, switching, r
   "Switching to Base…",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -823,7 +823,7 @@ exports[`English output of the EVM form > no wallet, wrong network, switching, r
   "Their Arc address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -852,7 +852,7 @@ exports[`English output of the EVM form > no wallet, wrong network, switching, r
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -1500,7 +1500,7 @@ exports[`English output of the EVM to Stellar panel > a .sui name, and a connect
   "Their Sui address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "alice.sui",
   "alic",
@@ -1517,7 +1517,7 @@ exports[`English output of the EVM to Stellar panel > a .sui name, and a connect
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x… or name.sui",
 ]
 `;
@@ -1556,7 +1556,7 @@ exports[`English output of the EVM to Stellar panel > amounts it cannot send, an
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "An existing account that already holds a USDC trustline. Starts with G, or M for an exchange deposit address.",
   "They get about",
@@ -1565,7 +1565,7 @@ exports[`English output of the EVM to Stellar panel > amounts it cannot send, an
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -1582,7 +1582,7 @@ exports[`English output of the EVM to Stellar panel > amounts it cannot send, an
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "An existing account that already holds a USDC trustline. Starts with G, or M for an exchange deposit address.",
   "They get about",
@@ -1591,7 +1591,7 @@ exports[`English output of the EVM to Stellar panel > amounts it cannot send, an
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -1606,7 +1606,7 @@ exports[`English output of the EVM to Stellar panel > amounts it cannot send, an
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "An existing account that already holds a USDC trustline. Starts with G, or M for an exchange deposit address.",
   "They get about",
@@ -1615,7 +1615,7 @@ exports[`English output of the EVM to Stellar panel > amounts it cannot send, an
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -1632,7 +1632,7 @@ exports[`English output of the EVM to Stellar panel > amounts it cannot send, an
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "An existing account that already holds a USDC trustline. Starts with G, or M for an exchange deposit address.",
   "They get about",
@@ -1643,7 +1643,7 @@ exports[`English output of the EVM to Stellar panel > amounts it cannot send, an
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -2054,7 +2054,7 @@ exports[`English output of the EVM to Stellar panel > to Stellar > form and revi
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "An existing account that already holds a USDC trustline. Starts with G, or M for an exchange deposit address.",
   "They get about",
@@ -2063,7 +2063,7 @@ exports[`English output of the EVM to Stellar panel > to Stellar > form and revi
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -2076,7 +2076,7 @@ exports[`English output of the EVM to Stellar panel > to Stellar > form and revi
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "nope",
   "nope",
@@ -2087,7 +2087,7 @@ exports[`English output of the EVM to Stellar panel > to Stellar > form and revi
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -2104,7 +2104,7 @@ exports[`English output of the EVM to Stellar panel > to Stellar > form and revi
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
   "GAAZ",
@@ -2131,7 +2131,7 @@ exports[`English output of the EVM to Stellar panel > to Stellar > form and revi
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -2331,7 +2331,7 @@ exports[`English output of the EVM to Stellar panel > to Sui > form and review 1
   "Their Sui address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "A Sui address (0x and 64 characters) or a .sui name. Not an EVM address: a CCTP transfer cannot be reversed.",
   "They get about",
@@ -2340,7 +2340,7 @@ exports[`English output of the EVM to Stellar panel > to Sui > form and review 1
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x… or name.sui",
 ]
 `;
@@ -2353,7 +2353,7 @@ exports[`English output of the EVM to Stellar panel > to Sui > form and review 2
   "Their Sui address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "nope",
   "nope",
@@ -2364,7 +2364,7 @@ exports[`English output of the EVM to Stellar panel > to Sui > form and review 2
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x… or name.sui",
 ]
 `;
@@ -2381,7 +2381,7 @@ exports[`English output of the EVM to Stellar panel > to Sui > form and review 3
   "Their Sui address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x2222222222222222222222222222222222222222222222222222222222222222",
   "0x22",
@@ -2410,7 +2410,7 @@ exports[`English output of the EVM to Stellar panel > to Sui > form and review 3
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x… or name.sui",
 ]
 `;
@@ -2616,7 +2616,7 @@ exports[`English output of the EVM to Stellar panel > to a chain they claim on >
   "Their Injective address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "Any Injective address. Check it carefully: a CCTP transfer cannot be reversed.",
   "They get about",
@@ -2625,7 +2625,7 @@ exports[`English output of the EVM to Stellar panel > to a chain they claim on >
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -2638,7 +2638,7 @@ exports[`English output of the EVM to Stellar panel > to a chain they claim on >
   "Their Injective address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "nope",
   "nope",
@@ -2649,7 +2649,7 @@ exports[`English output of the EVM to Stellar panel > to a chain they claim on >
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -2666,7 +2666,7 @@ exports[`English output of the EVM to Stellar panel > to a chain they claim on >
   "Their Injective address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -2689,7 +2689,7 @@ exports[`English output of the EVM to Stellar panel > to a chain they claim on >
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3098,7 +3098,7 @@ exports[`English output of the Stellar form > Veil: the spending account 1`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -3122,7 +3122,7 @@ exports[`English output of the Stellar form > Veil: the spending account 1`] = `
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: G…",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3153,7 +3153,7 @@ exports[`English output of the Stellar form > Veil: the spending account 2`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -3177,7 +3177,7 @@ exports[`English output of the Stellar form > Veil: the spending account 2`] = `
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: G…",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3212,7 +3212,7 @@ exports[`English output of the Stellar form > Veil: the spending account 3`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -3244,7 +3244,7 @@ exports[`English output of the Stellar form > Veil: the spending account 3`] = `
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: G…",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3279,7 +3279,7 @@ exports[`English output of the Stellar form > Veil: the spending account 4`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -3305,7 +3305,7 @@ exports[`English output of the Stellar form > Veil: the spending account 4`] = `
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: G…",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3333,7 +3333,7 @@ exports[`English output of the Stellar form > amounts it cannot send 1`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -3356,7 +3356,7 @@ exports[`English output of the Stellar form > amounts it cannot send 1`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3384,7 +3384,7 @@ exports[`English output of the Stellar form > amounts it cannot send 2`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -3407,7 +3407,7 @@ exports[`English output of the Stellar form > amounts it cannot send 2`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3539,7 +3539,7 @@ exports[`English output of the Stellar form > burn: waiting, refused, not sent, 
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -3562,7 +3562,7 @@ exports[`English output of the Stellar form > burn: waiting, refused, not sent, 
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3948,7 +3948,7 @@ exports[`English output of the Stellar form > no wallet, then ready to send 1`] 
   "Their Solana address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "Connect a Solana wallet to fill this in",
   "They get about",
@@ -3957,7 +3957,7 @@ exports[`English output of the Stellar form > no wallet, then ready to send 1`] 
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Recipient wallet",
 ]
 `;
@@ -3984,7 +3984,7 @@ exports[`English output of the Stellar form > no wallet, then ready to send 2`] 
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -4007,7 +4007,7 @@ exports[`English output of the Stellar form > no wallet, then ready to send 2`] 
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -4475,7 +4475,7 @@ exports[`English output of the Stellar form > review: ready, not enough, no pric
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -4506,7 +4506,7 @@ exports[`English output of the Stellar form > review: ready, not enough, no pric
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -4579,7 +4579,7 @@ exports[`English output of the Stellar form > settings unread, chain not committ
   "Their Solana address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "Connect a Solana wallet to fill this in",
   "They get about",
@@ -4588,7 +4588,7 @@ exports[`English output of the Stellar form > settings unread, chain not committ
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Recipient wallet",
 ]
 `;
@@ -4615,7 +4615,7 @@ exports[`English output of the Stellar form > settings unread, chain not committ
   "Their Solana address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "Connect a Solana wallet to fill this in",
   "They get about",
@@ -4624,7 +4624,7 @@ exports[`English output of the Stellar form > settings unread, chain not committ
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Recipient wallet",
 ]
 `;
@@ -4650,7 +4650,7 @@ exports[`English output of the Stellar form > settings unread, chain not committ
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -4673,7 +4673,7 @@ exports[`English output of the Stellar form > settings unread, chain not committ
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -4699,7 +4699,7 @@ exports[`English output of the Stellar form > settings unread, chain not committ
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -4725,7 +4725,7 @@ exports[`English output of the Stellar form > settings unread, chain not committ
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -4751,7 +4751,7 @@ exports[`English output of the Stellar form > settings unread, chain not committ
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -4775,7 +4775,7 @@ exports[`English output of the Stellar form > settings unread, chain not committ
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -4802,7 +4802,7 @@ exports[`English output of the Stellar form > to Sui: review, wrong path and bot
   "Their Sui address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x2222222222222222222222222222222222222222222222222222222222222222",
   "0x22",
@@ -4835,7 +4835,7 @@ exports[`English output of the Stellar form > to Sui: review, wrong path and bot
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x… or name.sui",
 ]
 `;

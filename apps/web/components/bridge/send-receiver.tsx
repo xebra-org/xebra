@@ -6,7 +6,8 @@
  * another chain with a way to switch (`#addrSwitch`), the "New address" caution (`#newNote`), and
  * Save receiver on the boarding pass (`sheetSave`).
  *
- * Names are kept on this device only (`lib/beneficiaries.ts`); nothing here leaves the browser.
+ * Names are kept on this device (`lib/beneficiaries.ts`), and with the person's wallet if they ask
+ * for that (`receiver-sync.tsx`).
  * A saved name is a convenience, never a check: tapping one only fills the field, and the address
  * then goes through the same checks as one typed in.
  */
@@ -30,6 +31,7 @@ import { t } from "../../lib/i18n";
 import { rich } from "../../lib/i18n/rich";
 import { applyMemo, memoLeftBehind } from "../../lib/stellar-memo";
 import { CHAIN_NAMES, type Chain } from "./chain-glyph";
+import { ReceiverSyncPanel, useCanKeep, useReceiverSync } from "./receiver-sync";
 import { useBeneficiaries } from "./use-beneficiaries";
 
 const nameOf = (c: string): string => CHAIN_NAMES[c as Chain] ?? c;
@@ -71,15 +73,22 @@ export function SavedChips({
   disabled?: boolean | undefined;
 }) {
   const { book, family } = useSavedReceiver(to, value);
+  const { linked } = useReceiverSync();
+  const canKeep = useCanKeep();
   if (!family) return null;
   const named = forFamily(book.list, family).filter((b) => b.name !== "");
   const current = looksLikeAddress(family, value.trim())
     ? findBeneficiary(book.list, family, value.trim())
     : undefined;
   // One shape whatever is saved, so the sheet stays mounted (and open) while the last name on
-  // this chain, or the last of all, is removed in it.
+  // this chain, or the last of all, is removed in it. With nothing saved here it still shows for a
+  // connected wallet, whose list may be waiting from another device.
   const label =
-    named.length > 0 ? t("saved.edit") : book.list.length > 0 ? t("saved.receivers") : null;
+    named.length > 0
+      ? t("saved.edit")
+      : book.list.length > 0 || linked || canKeep
+        ? t("saved.receivers")
+        : null;
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group of toggle buttons, as in the mockup
     <div className="saved" role="group" aria-label={t("saved.group")}>
@@ -105,9 +114,9 @@ export function SavedChips({
 }
 
 /**
- * "Edit" at the end of the saved names: a sheet listing every receiver kept on this device, to
- * rename or remove. A name is saved when the field is left or Enter is pressed; a removal can be
- * undone until the sheet closes. Nothing here leaves the browser.
+ * "Edit" at the end of the saved names: a sheet listing every saved receiver, to rename or remove.
+ * A name is saved when the field is left or Enter is pressed; a removal can be undone until the
+ * sheet closes. At its foot, where the list is kept: this device, or the person's wallet.
  */
 function ManageReceivers({
   disabled,
@@ -181,7 +190,7 @@ function ManageReceivers({
             </button>
           </div>
         ) : null}
-        <p className="foot">{t("saved.keptHere")}</p>
+        <ReceiverSyncPanel />
       </dialog>
     </>
   );
@@ -367,11 +376,12 @@ export function useEchoReceiver(to: string | undefined, address: string): void {
 }
 
 /**
- * Save receiver, on the boarding pass: asks for a name in a sheet, keeps it on this device, and
+ * Save receiver, on the boarding pass: asks for a name in a sheet, saves it, and
  * says where it will show next time. Once saved it reads "Saved as …".
  */
 export function SaveReceiver({ to, address }: { to: string; address: string }) {
   const { book, family, name } = useSavedReceiver(to, address);
+  const { linked } = useReceiverSync();
   const sheet = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState("");
@@ -467,7 +477,7 @@ export function SaveReceiver({ to, address }: { to: string; address: string }) {
             <button className="primary" type="submit" disabled={typed.trim() === ""}>
               {t("saved.saveButton")}
             </button>
-            <p className="foot">{t("saved.savedHere")}</p>
+            <p className="foot">{t(linked ? "sync.savedWith" : "saved.savedHere")}</p>
           </form>
         )}
       </dialog>

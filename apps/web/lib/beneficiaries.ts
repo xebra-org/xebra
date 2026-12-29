@@ -1,9 +1,9 @@
 /**
  * Recipients someone has sent to before, with a name they chose, kept in this browser.
  *
- * There is no account and no server: the list lives in `localStorage` and never leaves the device,
- * so clearing site data (or another browser) starts it empty, and the page works the same without
- * it. Every function here is pure over a list; only `readBeneficiaries` / `writeBeneficiaries`
+ * There is no account. The list lives in `localStorage` and stays on the device unless the person
+ * keeps it with their wallet (`receiver-sync.ts`), which copies it, encrypted, to our server. The
+ * page works the same without it. Every function here is pure over a list; only `readBeneficiaries` / `writeBeneficiaries`
  * touch storage, and both swallow its failures (private windows, blocked storage, a full quota).
  *
  * A saved row is a convenience, not a trust anchor. Picking one only fills the recipient field, and
@@ -55,7 +55,7 @@ export const looksLikeAddress = (family: BeneficiaryFamily, address: string): bo
   SHAPE[family].test(address);
 
 /** Hex addresses (EVM, Sui, Aptos) are case-insensitive; Solana's and Stellar's are not. */
-const keyOf = (family: BeneficiaryFamily, address: string): string =>
+export const keyOf = (family: BeneficiaryFamily, address: string): string =>
   `${family}:${family === "evm" || family === "sui" || family === "aptos" ? address.toLowerCase() : address}`;
 
 export const cleanName = (name: string): string =>
