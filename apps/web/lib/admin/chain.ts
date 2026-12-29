@@ -4,12 +4,13 @@ import {
   Contract,
   TransactionBuilder,
   nativeToScVal,
-  rpc,
+  type rpc,
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
 import { type BridgeChainConfig, submitSigned, waitForTx } from "../cctp-bridge";
 import { formatError } from "../format-error";
+import { stellarRpc } from "../stellar-rpc";
 import { humanizeAdminError } from "./errors";
 import type { Action, DomainCfg, Params } from "./policy";
 
@@ -167,7 +168,7 @@ export interface Rent {
 
 /** Just the TTLs. Works for any Soroban contract, so it also covers the retired v1 wrapper. */
 export async function readRent(config: BridgeChainConfig, contractId: string): Promise<Rent> {
-  const server = new rpc.Server(config.sorobanRpcUrl);
+  const server = stellarRpc(config.sorobanRpcUrl);
   const { entry, instance, latestLedger } = await readInstanceEntry(server, contractId);
   const code = await readCodeLiveUntil(server, instance);
   return { contractId, instanceLiveUntil: entry.liveUntilLedgerSeq ?? 0, latestLedger, ...code };
@@ -177,7 +178,7 @@ export async function readWrapperState(
   config: BridgeChainConfig,
   contractId: string,
 ): Promise<WrapperState> {
-  const server = new rpc.Server(config.sorobanRpcUrl);
+  const server = stellarRpc(config.sorobanRpcUrl);
   const { entry, instance, latestLedger } = await readInstanceEntry(server, contractId);
   const decoded = (instance.storage() ?? []).map((kv) => {
     const key = scValToNative(kv.key()) as unknown;
@@ -316,7 +317,7 @@ export async function sendAdminCall(
   call: AdminCall,
 ): Promise<{ txHash: string }> {
   const { method, args } = buildInvocation(call);
-  const server = new rpc.Server(config.sorobanRpcUrl);
+  const server = stellarRpc(config.sorobanRpcUrl);
   const account = await server.getAccount(signer);
   const tx = new TransactionBuilder(account, {
     fee: "1000000",
