@@ -1,16 +1,8 @@
 "use client";
 
 import type { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit";
-import type { Wallet, WalletAccount } from "@wallet-standard/base";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import type { Wallet } from "@wallet-standard/base";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { env } from "../../lib/env";
 import { reportError } from "../../lib/format-error";
 import { createStellarWalletKit, probeStellarWallet } from "../../lib/stellar-wallet";
@@ -30,6 +22,13 @@ import {
   parseChainId,
   watchEvmWallets,
 } from "../../lib/wallets/evm";
+import {
+  CannotProveError,
+  proveEvm,
+  proveSolana,
+  proveStellar,
+  proveSui,
+} from "../../lib/wallets/sign-proof";
 import {
   broadcastSolana,
   connectSolana,
@@ -56,6 +55,7 @@ import {
   veilAppId,
   veilErrorMessage,
 } from "../../lib/wallets/veil";
+import { type SuiSigner, WalletContext, type WalletContextValue } from "./wallet-context";
 import { WalletModal } from "./wallet-modal";
 
 /**
@@ -67,48 +67,8 @@ import { WalletModal } from "./wallet-modal";
  * disturbs another.
  * Nothing reconnects on load: a wallet prompt the user did not ask for is worse than one extra tap.
  */
-interface WalletContextValue {
-  connections: Partial<Record<Family, Connection>>;
-  /** Stellar signing goes through the kit; null until the client has mounted. */
-  stellarKit: StellarWalletsKit | null;
-  /**
-   * The connected Sui wallet and the account it shared, for signing a Sui transfer. Null while no
-   * Sui wallet is connected; `connections.sui` is the same connection as everywhere else.
-   */
-  sui: SuiSigner | null;
-  /**
-   * Opens the modal on the given families (Stellar, Solana, EVM and Sui when omitted; Aptos only
-   * when the page asks for it, since the server decides whether Aptos is on).
-   */
-  open: (families?: readonly Family[]) => void;
-  disconnect: (family: Family) => Promise<void>;
-  /**
-   * Asks the EVM wallet which network it is on and records the answer. Wallets announce a switch
-   * themselves; this is for after asking one to switch, since not every wallet announces.
-   */
-  syncEvmChain: () => Promise<void>;
-  /**
-   * Has the connected Solana wallet sign a transaction the server built (base64) and puts it on the
-   * network. Resolves with its signature once sent, not once confirmed. Throws when no Solana wallet
-   * is connected or the person declines.
-   */
-  sendSolana: (transactionBase64: string) => Promise<string>;
-}
-
 export { broadcastSolana };
-
-export interface SuiSigner {
-  wallet: SuiWalletEntry;
-  account: WalletAccount;
-}
-
-const Ctx = createContext<WalletContextValue | null>(null);
-
-export function useWallets(): WalletContextValue {
-  const v = useContext(Ctx);
-  if (!v) throw new Error("useWallets must be used inside <WalletProvider>.");
-  return v;
-}
+export { type SuiSigner, useWallets } from "./wallet-context";
 
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [kit, setKit] = useState<StellarWalletsKit | null>(null);
@@ -384,6 +344,28 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     [solanaConn, solWallets],
   );
 
+  const prove = useCallback(
+    async (family: Family) => {
+      const conn = connections[family];
+      if (!conn) throw new Error("Connect the wallet first.");
+      if (family === "evm" && conn.provider) return proveEvm(conn.provider, conn.address);
+      if (family === "sui" && suiSigner)
+        return proveSui(suiSigner.wallet.wallet, suiSigner.account);
+      if (family === "stellar" && kit)
+        return proveStellar(
+          kitForConnection(kit, conn),
+          conn.address,
+          env.stellarNetworkPassphrase,
+        );
+      if (family === "solana") {
+        const w = solWallets.find((x) => `solana:${x.name}` === conn.walletKey);
+        if (w) return proveSolana(w, conn.address);
+      }
+      throw new CannotProveError();
+    },
+    [connections, kit, solWallets, suiSigner],
+  );
+
   const value = useMemo<WalletContextValue>(
     () => ({
       connections,
@@ -395,12 +377,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       disconnect,
       syncEvmChain,
       sendSolana,
+      prove,
     }),
-    [connections, kit, suiSigner, open, disconnect, syncEvmChain, sendSolana],
+    [connections, kit, suiSigner, open, disconnect, syncEvmChain, sendSolana, prove],
   );
 
   return (
-    <Ctx.Provider value={value}>
+    <WalletContext.Provider value={value}>
       {children}
       <WalletModal
         families={families}
@@ -416,6 +399,6 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           setFamilies(null);
         }}
       />
-    </Ctx.Provider>
+    </WalletContext.Provider>
   );
 }
