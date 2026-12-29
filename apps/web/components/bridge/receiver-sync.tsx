@@ -67,7 +67,9 @@ export function useReceiverSync() {
   }>({ linked: null, behind: false });
   useEffect(() => {
     const read = () => {
-      const vault = readSync()?.vault;
+      const sync = readSync();
+      // Not before the first save is done: until then the names are still on this device only.
+      const vault = sync?.base ? sync.vault : null;
       setState({
         linked: vault ? { family: vault.family, address: vault.address } : null,
         behind: syncBehind(),
