@@ -25,9 +25,9 @@ import { friendlyAddressError, receiverRefusal } from "../../lib/address-family"
 import { coinDisplay } from "../../lib/coins";
 import { formatShortDate } from "../../lib/format-locale";
 import { type Locale, t } from "../../lib/i18n";
-import { LZ_UNMEASURED, layerZeroWindow } from "../../lib/layerzero-window";
 import { rich } from "../../lib/i18n/rich";
 import { splitLocale } from "../../lib/i18n/switch";
+import { LZ_UNMEASURED, layerZeroWindow } from "../../lib/layerzero-window";
 import { formatInLocale, normalizeLocaleAmount } from "../../lib/locale-amount";
 import { canReadClipboard, readPastedAddress } from "../../lib/paste-address";
 import { looksLikePaymentLink, readPaymentLink } from "../../lib/payment-link";
