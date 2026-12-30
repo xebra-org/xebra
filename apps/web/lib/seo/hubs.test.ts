@@ -70,7 +70,7 @@ const routeLinks = (doc: Doc) =>
   [...new Set([...doc.markdown.matchAll(/\]\(\/bridge\/([a-z-]+)\)/g)].map((m) => m[1]))].sort();
 
 describe("the hub pages", () => {
-  it("are Stellar and Sui, in and out, and Solana and Aptos, out", () => {
+  it("are Stellar and Sui, in and out, Solana and Aptos, out, and HyperEVM, in", () => {
     expect(HUBS.map((h) => h.path)).toEqual([
       "/usdc-to-stellar",
       "/usdc-from-stellar",
@@ -78,6 +78,7 @@ describe("the hub pages", () => {
       "/usdc-from-sui",
       "/usdc-from-solana",
       "/usdc-from-aptos",
+      "/usdc-to-hyperevm",
     ]);
   });
 

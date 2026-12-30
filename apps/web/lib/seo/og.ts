@@ -71,6 +71,16 @@ export const OG_PAGES: Record<string, OgText> & { home: OgText } = {
     title: "Move USDC off Aptos.",
     sub: "Native USDC from Petra or Nightly to Stellar, Solana and EVM chains.",
   },
+  "usdc-to-hyperevm": {
+    eyebrow: "Into HyperEVM",
+    title: "Bridge USDC to HyperEVM.",
+    sub: "Circle's own USDC, from Base, Arbitrum, Solana and more.",
+  },
+  "usdt0-stellar": {
+    eyebrow: "USDT0 · LayerZero",
+    title: "USDT0, in and out of Stellar.",
+    sub: "Between Stellar and EVM chains. Add a USDT0 trustline, then send.",
+  },
   claim: {
     eyebrow: "Claim",
     title: "Finish a stuck transfer yourself.",

@@ -662,7 +662,7 @@ export function HomeClient({ children }: { children?: React.ReactNode }) {
       <main id="content" className="mx-auto w-full max-w-xl px-3 pb-10 pt-[18px]">
         <header>
           <h1 className="px-2 text-[1.5rem] font-semibold leading-[1.12] tracking-[-0.03em] text-ink [text-wrap:balance] md:text-[2rem]">
-            Send dollars to a friend
+            Bridge USDC between Stellar, Solana and EVM chains
           </h1>
           <p className="px-2 pt-1 text-sm text-ink2 [text-wrap:pretty] md:text-[0.9375rem]">
             {ends.to === "stellar"
