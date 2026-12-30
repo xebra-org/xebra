@@ -14,7 +14,7 @@ exports[`English output of the Aptos form > form, errors and review 1`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -22,7 +22,7 @@ exports[`English output of the Aptos form > form, errors and review 1`] = `
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -45,7 +45,7 @@ exports[`English output of the Aptos form > form, errors and review 2`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -53,7 +53,7 @@ exports[`English output of the Aptos form > form, errors and review 2`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -76,7 +76,7 @@ exports[`English output of the Aptos form > form, errors and review 3`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -84,7 +84,7 @@ exports[`English output of the Aptos form > form, errors and review 3`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -107,7 +107,7 @@ exports[`English output of the Aptos form > form, errors and review 4`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "29.93",
@@ -115,7 +115,7 @@ exports[`English output of the Aptos form > form, errors and review 4`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -138,7 +138,7 @@ exports[`English output of the Aptos form > form, errors and review 5`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "4.93",
@@ -146,7 +146,7 @@ exports[`English output of the Aptos form > form, errors and review 5`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -169,7 +169,7 @@ exports[`English output of the Aptos form > form, errors and review 6`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "499.89",
@@ -177,7 +177,7 @@ exports[`English output of the Aptos form > form, errors and review 6`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -200,7 +200,7 @@ exports[`English output of the Aptos form > form, errors and review 7`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "nope",
   "nope",
@@ -211,7 +211,7 @@ exports[`English output of the Aptos form > form, errors and review 7`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -279,7 +279,7 @@ exports[`English output of the Aptos form > form, errors and review 9`] = `
   "Their Solana address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -287,7 +287,7 @@ exports[`English output of the Aptos form > form, errors and review 9`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Their Solana wallet",
 ]
 `;
@@ -355,7 +355,7 @@ exports[`English output of the Aptos form > form, errors and review 11`] = `
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -363,7 +363,7 @@ exports[`English output of the Aptos form > form, errors and review 11`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -432,7 +432,7 @@ exports[`English output of the Aptos form > form, errors and review 13`] = `
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -440,7 +440,7 @@ exports[`English output of the Aptos form > form, errors and review 13`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -509,7 +509,7 @@ exports[`English output of the Aptos form > form, errors and review 15`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -533,7 +533,7 @@ exports[`English output of the Aptos form > form, errors and review 15`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -1088,7 +1088,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Their Solana address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -1096,7 +1096,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Connect wallet to continue",
   "Connect the wallet you trade with on Hyperliquid, not an API or agent wallet. Nothing is paid yet.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Their Solana wallet",
 ]
 `;
@@ -1116,7 +1116,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Their Solana address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -1124,7 +1124,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Their Solana wallet",
 ]
 `;
@@ -1145,7 +1145,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Their Solana address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -1153,7 +1153,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Their Solana wallet",
 ]
 `;
@@ -1174,7 +1174,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Their Solana address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "18.50",
@@ -1182,7 +1182,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Their Solana wallet",
 ]
 `;
@@ -1203,7 +1203,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Their Solana address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "18.50",
@@ -1211,7 +1211,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Their Solana wallet",
 ]
 `;
@@ -1232,7 +1232,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Their Solana address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "nope",
   "nope",
@@ -1243,7 +1243,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Their Solana wallet",
 ]
 `;
@@ -1311,7 +1311,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Their Solana address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -1321,7 +1321,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Their Solana wallet",
 ]
 `;
@@ -1341,7 +1341,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Their Solana address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -1351,7 +1351,7 @@ exports[`English output of the Hyperliquid form > closed, form, errors and revie
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: Their Solana wallet",
 ]
 `;
@@ -2050,7 +2050,7 @@ exports[`English output of the Hyperliquid form > your own address 1`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "Use my own address on Base (0x1111…1111)",
   "They get about",
@@ -2059,7 +2059,7 @@ exports[`English output of the Hyperliquid form > your own address 1`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -2078,7 +2078,7 @@ exports[`English output of the Solana form > form, errors and review 1`] = `
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -2086,7 +2086,7 @@ exports[`English output of the Solana form > form, errors and review 1`] = `
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -2109,7 +2109,7 @@ exports[`English output of the Solana form > form, errors and review 2`] = `
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -2117,7 +2117,7 @@ exports[`English output of the Solana form > form, errors and review 2`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -2140,7 +2140,7 @@ exports[`English output of the Solana form > form, errors and review 3`] = `
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -2148,7 +2148,7 @@ exports[`English output of the Solana form > form, errors and review 3`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -2171,7 +2171,7 @@ exports[`English output of the Solana form > form, errors and review 4`] = `
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -2179,7 +2179,7 @@ exports[`English output of the Solana form > form, errors and review 4`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -2202,7 +2202,7 @@ exports[`English output of the Solana form > form, errors and review 5`] = `
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -2210,7 +2210,7 @@ exports[`English output of the Solana form > form, errors and review 5`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -2233,7 +2233,7 @@ exports[`English output of the Solana form > form, errors and review 6`] = `
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "nope",
   "nope",
@@ -2244,7 +2244,7 @@ exports[`English output of the Solana form > form, errors and review 6`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -2267,7 +2267,7 @@ exports[`English output of the Solana form > form, errors and review 7`] = `
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "nope",
   "nope",
@@ -2278,7 +2278,7 @@ exports[`English output of the Solana form > form, errors and review 7`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -2301,7 +2301,7 @@ exports[`English output of the Solana form > form, errors and review 8`] = `
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -2309,7 +2309,7 @@ exports[`English output of the Solana form > form, errors and review 8`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -2332,7 +2332,7 @@ exports[`English output of the Solana form > form, errors and review 9`] = `
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
   "GAAZ",
@@ -2359,7 +2359,7 @@ exports[`English output of the Solana form > form, errors and review 9`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -2528,7 +2528,7 @@ exports[`English output of the Solana form > form, errors and review 13`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "nope",
   "nope",
@@ -2539,7 +2539,7 @@ exports[`English output of the Solana form > form, errors and review 13`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -2609,7 +2609,7 @@ exports[`English output of the Solana form > form, errors and review 15`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -2633,7 +2633,7 @@ exports[`English output of the Solana form > form, errors and review 15`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -2655,7 +2655,7 @@ exports[`English output of the Solana form > form, errors and review 16`] = `
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -2679,7 +2679,7 @@ exports[`English output of the Solana form > form, errors and review 16`] = `
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3042,7 +3042,7 @@ exports[`English output of the Sui screens > forwarded: form, errors, review and
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "Connect an EVM wallet to fill this in",
   "They get about",
@@ -3051,7 +3051,7 @@ exports[`English output of the Sui screens > forwarded: form, errors, review and
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3067,7 +3067,7 @@ exports[`English output of the Sui screens > forwarded: form, errors, review and
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "Connect an EVM wallet to fill this in",
   "They get about",
@@ -3076,7 +3076,7 @@ exports[`English output of the Sui screens > forwarded: form, errors, review and
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3093,7 +3093,7 @@ exports[`English output of the Sui screens > forwarded: form, errors, review and
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "Connect an EVM wallet to fill this in",
   "They get about",
@@ -3102,7 +3102,7 @@ exports[`English output of the Sui screens > forwarded: form, errors, review and
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3119,7 +3119,7 @@ exports[`English output of the Sui screens > forwarded: form, errors, review and
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "Connect an EVM wallet to fill this in",
   "They get about",
@@ -3128,7 +3128,7 @@ exports[`English output of the Sui screens > forwarded: form, errors, review and
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3145,7 +3145,7 @@ exports[`English output of the Sui screens > forwarded: form, errors, review and
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "Connect an EVM wallet to fill this in",
   "They get about",
@@ -3154,7 +3154,7 @@ exports[`English output of the Sui screens > forwarded: form, errors, review and
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3691,7 +3691,7 @@ exports[`English output of the Sui screens > forwarded: form, errors, review and
   "Their Base address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "0x1111111111111111111111111111111111111111",
   "0x11",
@@ -3716,7 +3716,7 @@ exports[`English output of the Sui screens > forwarded: form, errors, review and
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: 0x…",
 ]
 `;
@@ -3946,7 +3946,7 @@ exports[`English output of the Sui screens > the page's heading and notice 1`] =
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -3954,7 +3954,7 @@ exports[`English output of the Sui screens > the page's heading and notice 1`] =
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -3976,7 +3976,7 @@ exports[`English output of the Sui screens > the page's heading and notice 2`] =
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -3984,7 +3984,7 @@ exports[`English output of the Sui screens > the page's heading and notice 2`] =
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -4008,7 +4008,7 @@ exports[`English output of the Sui screens > the page's heading and notice 3`] =
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -4016,7 +4016,7 @@ exports[`English output of the Sui screens > the page's heading and notice 3`] =
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -4033,7 +4033,7 @@ exports[`English output of the Sui screens > the page's heading and notice 4`] =
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -4041,7 +4041,7 @@ exports[`English output of the Sui screens > the page's heading and notice 4`] =
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -4061,7 +4061,7 @@ exports[`English output of the Sui screens > the page's heading and notice 5`] =
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -4069,7 +4069,7 @@ exports[`English output of the Sui screens > the page's heading and notice 5`] =
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -4083,7 +4083,7 @@ exports[`English output of the Sui screens > to Stellar: form, errors and review
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -4091,7 +4091,7 @@ exports[`English output of the Sui screens > to Stellar: form, errors and review
   "Connect wallet to continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -4116,7 +4116,7 @@ exports[`English output of the Sui screens > to Stellar: form, errors and review
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -4124,7 +4124,7 @@ exports[`English output of the Sui screens > to Stellar: form, errors and review
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -4149,7 +4149,7 @@ exports[`English output of the Sui screens > to Stellar: form, errors and review
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -4157,7 +4157,7 @@ exports[`English output of the Sui screens > to Stellar: form, errors and review
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -4182,7 +4182,7 @@ exports[`English output of the Sui screens > to Stellar: form, errors and review
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "29.98",
@@ -4190,7 +4190,7 @@ exports[`English output of the Sui screens > to Stellar: form, errors and review
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -4215,7 +4215,7 @@ exports[`English output of the Sui screens > to Stellar: form, errors and review
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "They get about",
   "—",
@@ -4223,7 +4223,7 @@ exports[`English output of the Sui screens > to Stellar: form, errors and review
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -4248,7 +4248,7 @@ exports[`English output of the Sui screens > to Stellar: form, errors and review
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "nope",
   "nope",
@@ -4259,7 +4259,7 @@ exports[`English output of the Sui screens > to Stellar: form, errors and review
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;
@@ -4284,7 +4284,7 @@ exports[`English output of the Sui screens > to Stellar: form, errors and review
   "Their Stellar address",
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Kept on this device only.",
   "nope",
   "nope",
@@ -4295,7 +4295,7 @@ exports[`English output of the Sui screens > to Stellar: form, errors and review
   "Continue",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "placeholder: G... or M...",
 ]
 `;

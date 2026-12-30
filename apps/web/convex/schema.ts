@@ -8,12 +8,14 @@ import { v } from "convex/values";
  *   (`irisBudget.ts`).
  * - `apiKeys`: issued API keys, stored only as SHA-256 hashes (`apiKeys.ts`).
  * - `rateWindows`: per-key and per-IP request counts, in fixed minute windows (`rateLimit.ts`).
+ * - `savedReceivers`: receivers someone keeps with their wallet, encrypted before they get here
+ *   (`savedReceivers.ts`).
  *
  * There used to be relay state in this file — jobs, retry schedules, a burn-watcher cursor. The
  * relay is gone: Circle's Forwarding Service mints on the destination, and a transfer whose
  * forward fails is claimed by its owner at `/claim`. None of it holds funds, a private key or
- * anyone's transfer, so losing this database costs a few seconds of rate-limit memory, and the API
- * keys, which can be issued again.
+ * anyone's transfer. Losing this database costs a few seconds of rate-limit memory, the API keys,
+ * which can be issued again, and the saved receivers, which each device in use still has.
  */
 
 export default defineSchema({
@@ -59,4 +61,17 @@ export default defineSchema({
   })
     .index("by_key_minute", ["key", "minute"])
     .index("by_minute", ["minute"]),
+
+  /** One row per wallet that keeps its receivers here. Neither column can be read or traced back to
+   *  the wallet from this table alone. */
+  savedReceivers: defineTable({
+    /** `sha256(id)` hex; the id comes from the wallet's signature and is its owner's to hold. */
+    idHash: v.string(),
+    /** AES-256-GCM ciphertext, base64. */
+    blob: v.string(),
+    rev: v.number(),
+    /** Epoch ms the row was made: tells a list started again from the one deleted before it. */
+    born: v.number(),
+    updatedAt: v.number(),
+  }).index("by_id_hash", ["idHash"]),
 });

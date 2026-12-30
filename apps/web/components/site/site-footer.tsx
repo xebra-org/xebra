@@ -37,6 +37,7 @@ export function SiteFooter({
       links: [
         { href: "/usdc-to-stellar", label: t("footer.toStellar") },
         { href: "/usdc-to-sui", label: t("footer.toSui") },
+        { href: "/usdc-to-hyperevm", label: t("footer.toHyperevm") },
         { href: "/bridge/stellar-to-base", label: t("footer.stellarToBase") },
         { href: "/bridge/stellar-to-solana", label: t("footer.stellarToSolana") },
         { href: "/routes", label: t("footer.allNetworks") },
@@ -58,6 +59,7 @@ export function SiteFooter({
         { href: "/usdc-from-sui", label: t("footer.fromSui") },
         { href: "/usdc-from-solana", label: t("footer.fromSolana") },
         { href: "/usdc-from-aptos", label: t("footer.fromAptos") },
+        { href: "/usdt0-stellar", label: t("footer.usdt0") },
         { href: "/near-intents", label: t("footer.nearIntents") },
       ],
     },
@@ -68,6 +70,7 @@ export function SiteFooter({
         { href: `${API_URL}/openapi.json`, label: t("footer.api") },
         { href: "https://www.npmjs.com/package/@xebra/sdk", label: t("footer.sdk") },
         { href: SOURCE_URL, label: t("footer.sourceCode") },
+        { href: "/arrive", label: t("footer.testnetDemo") },
         ...(wrapperContractId
           ? [
               {
@@ -201,6 +204,14 @@ export function SiteFooter({
 function FooterLink({ href, children }: { href: string; children: string }) {
   const cls =
     "flex min-h-9 items-center text-[0.9375rem] font-[550] leading-[1.3] underline-offset-4 hover:underline";
+  // The demo is another app under this address, so it needs a full page load, not a client one.
+  if (href === "/arrive") {
+    return (
+      <a href={href} className={cls}>
+        {children}
+      </a>
+    );
+  }
   if (href.startsWith("/")) {
     return (
       <Link href={href} className={cls}>

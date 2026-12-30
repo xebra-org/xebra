@@ -42,7 +42,7 @@ exports[`English output of the send card: parts > amount, address, they get, pay
   "Next",
   "Nothing is paid yet. Xebra never holds your money.",
   "placeholder: 0.00",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "title: GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
   "aria-label: Edit saved receivers",
   "placeholder: Add a name",
@@ -445,7 +445,7 @@ exports[`English output of the send card: receiver > saved names and the edit sh
   "GAAZI4…CWN7",
   "Remove",
   "Kept on this device only.",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
   "title: GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
   "aria-label: Edit saved receivers",
   "placeholder: Add a name",
@@ -458,11 +458,11 @@ exports[`English output of the send card: receiver > saved names and the edit sh
 [
   "Saved receivers",
   "Close",
-  "No saved receivers on this device.",
+  "No saved receivers yet.",
   "Removed Kofi.",
   "Undo",
   "Kept on this device only.",
-  "aria-label: Saved receivers, kept on this device",
+  "aria-label: Saved receivers",
 ]
 `;
 

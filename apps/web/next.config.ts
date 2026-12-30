@@ -17,6 +17,8 @@ import type { NextConfig } from "next";
  * EVM routes talk to the wallet's EIP-1193 provider directly (`lib/evm-rpc.ts`) and need no
  * connector framework — so the workaround went with it.
  */
+const ARRIVE_ORIGIN = process.env.ARRIVE_ORIGIN ?? "https://xebraarrive.vercel.app";
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
@@ -32,7 +34,12 @@ const nextConfig: NextConfig = {
   // Every written page has a Markdown copy at the same address plus `.md` (`/fees.md`, and
   // `/index.md` for the home page), served by `app/md/[...path]` for assistants and tools.
   async rewrites() {
-    return [{ source: "/:path(.*)\\.md", destination: "/md/:path" }];
+    return [
+      { source: "/:path(.*)\\.md", destination: "/md/:path" },
+      // The testnet demo is its own app (`apps/arrive`), so that no testnet setting can reach this
+      // mainnet-only build. Visitors see one site.
+      { source: "/arrive/:path*", destination: `${ARRIVE_ORIGIN}/arrive/:path*` },
+    ];
   },
   // A 14 Nov X reply linked /near-intent (no "s"); posts can't be edited, so the typo stays out there.
   async redirects() {

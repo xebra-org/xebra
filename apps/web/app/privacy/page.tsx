@@ -16,11 +16,12 @@ const CONTACT = "support@xebra.exchange";
 /*
  * Every statement here is checked against the code. Change the page when any of these change:
  * - browser storage: the `xebra-theme` key (app/layout.tsx), lib/beneficiaries.ts,
+ *   lib/receiver-sync.ts (the key to a wallet's saved receivers),
  *   lib/stellar-transfer.ts, lib/veil-spending.ts and the `xebra.*` transfer keys in the bridge
  *   forms, app/sui and app/near-intents;
  * - no cookies, analytics or trackers: app/layout.tsx, package.json;
  * - what our servers keep: convex/schema.ts (apiKeys, rateWindows), convex/rateLimit.ts and
- *   convex/crons.ts (counts pruned after two minutes), lib/api/auth.ts (per-IP counts on /v1);
+ *   convex/crons.ts (counts pruned after two minutes), convex/savedReceivers.ts (ciphertext only), lib/api/auth.ts (per-IP counts on /v1);
  * - hosting: vercel.json and Convex (convex/).
  */
 export default function PrivacyPage() {
@@ -41,7 +42,7 @@ export default function PrivacyPage() {
             send is public on the blockchain, as every blockchain transfer is.
           </p>
           <p className="text-xs text-bone/40">
-            Last updated: 14 December 2026. Applies to xebra.exchange, its API and SDK.
+            Last updated: 29 December 2026. Applies to xebra.exchange, its API and SDK.
           </p>
 
           <h2 id="who">1. Who is responsible</h2>
@@ -52,8 +53,9 @@ export default function PrivacyPage() {
 
           <h2 id="browser">2. What stays in your browser</h2>
           <p>
-            These are kept only in your browser&rsquo;s storage, are not copied to our servers, and
-            are gone when you clear site data:
+            These are kept in your browser&rsquo;s storage and are gone when you clear site data.
+            They are not copied to our servers, except receivers you choose to keep with your wallet
+            (section 3):
           </p>
           <ul>
             <li>Your light or dark theme choice, if you pick one.</li>
@@ -90,6 +92,13 @@ export default function PrivacyPage() {
               whole key.
             </li>
             <li>
+              <strong>Receivers you keep with your wallet,</strong> only if you turn that on. Your
+              browser encrypts the names and addresses before sending them, with a key made from
+              your wallet&rsquo;s signature. We never get that key, so we cannot read the list, tell
+              whose it is or restore it for you. We keep it until you press &ldquo;Delete the saved
+              copy&rdquo; under Saved receivers.
+            </li>
+            <li>
               <strong>Emails</strong> you send us.
             </li>
           </ul>
@@ -114,8 +123,8 @@ export default function PrivacyPage() {
             <li>Circle, which signs and delivers CCTP transfers.</li>
             <li>NEAR Intents and other providers, only on routes that use them.</li>
             <li>
-              Vercel, which hosts the site and the API, and Convex, the database that holds API keys
-              and the per-minute request counts.
+              Vercel, which hosts the site and the API, and Convex, the database that holds API
+              keys, the per-minute request counts and encrypted saved receivers.
             </li>
           </ul>
           <p>We do not sell data. We share it with authorities only when the law requires it.</p>

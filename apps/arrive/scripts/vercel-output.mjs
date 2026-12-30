@@ -9,7 +9,7 @@ const put = (name, value, base = out) =>
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(fn, { recursive: true });
-cpSync(new URL("../dist/", import.meta.url), new URL("static/", out), { recursive: true });
+cpSync(new URL("../dist/", import.meta.url), new URL("static/arrive/", out), { recursive: true });
 cpSync(new URL("../dist-api/", import.meta.url), fn, { recursive: true });
 put("package.json", { type: "module" }, fn);
 put(
@@ -20,13 +20,13 @@ put(
 put("config.json", {
   version: 3,
   routes: [
-    { src: "/(v1/.*|mcp)", dest: "/api?__path=/$1" },
+    { src: "/((?:arrive/)?(?:v1/.*|mcp))", dest: "/api?__path=/$1" },
     {
-      src: "/assets/.*",
+      src: "/arrive/assets/.*",
       headers: { "cache-control": "public, max-age=31536000, immutable" },
       continue: true,
     },
-    { src: "/batch/?", dest: "/index.html" },
+    { src: "/(?:arrive/?)?(?:batch/?)?", dest: "/arrive/index.html" },
     { handle: "filesystem" },
   ],
 });

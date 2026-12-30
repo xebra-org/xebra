@@ -646,6 +646,81 @@ ${questions(faq)}`,
   };
 }
 
+function toHyperevm({ ids, routes, evm }: Ends): Written {
+  const chain = EVM_CHAINS.hyperevm;
+  const speed = (id: Endpoint) => (isEvmChainId(id) && EVM_CHAINS[id].fast ? "Yes" : "No");
+  const faq: Faq[] = [
+    {
+      q: "Does this put USDC in my Hyperliquid trading balance?",
+      a: "No. It arrives in your wallet on HyperEVM. Hyperliquid's trading balance is on HyperCore, a separate ledger. Moving USDC between the two is a step on Hyperliquid's side that Xebra does not do for you.",
+    },
+    {
+      q: "Do I need HYPE to receive?",
+      a: "No. Circle submits the mint and pays its gas. You need a little HYPE afterwards, to do anything with the USDC on HyperEVM.",
+    },
+    {
+      q: "Can I bridge HYPE or ETH here?",
+      a: "No. This moves USDC only: USDC leaves one chain and USDC arrives on HyperEVM.",
+    },
+    {
+      q: "Which address do I enter?",
+      a: "An ordinary 0x address, the same one MetaMask or Rabby shows you on Ethereum. The wallet that receives does not have to be connected.",
+    },
+  ];
+  return {
+    title: `Bridge USDC to HyperEVM from ${headline(ids)}`,
+    description:
+      "Send native USDC to HyperEVM over Circle's CCTP: the chains you can send from, the fee, how long it takes, and how HyperEVM differs from a Hyperliquid balance.",
+    faq,
+    body: `# Bridge USDC to HyperEVM
+
+Send native USDC to a wallet on HyperEVM from ${some(ids)}. Circle burns it where you send from, mints the same coin on HyperEVM and pays the gas there. You sign only on your own chain.
+
+## HyperEVM or HyperCore?
+
+Hyperliquid has two sides. **HyperEVM** is where wallets, tokens and apps work as they do on Ethereum, and it is where this USDC arrives. **HyperCore** is the exchange's own ledger, which holds your trading balance. If you want to trade on Hyperliquid, you still have to move the USDC across to HyperCore after it lands.
+
+## Where you can send from
+
+${table(
+  ["From", "Circle signs after", "Fast option"],
+  routes.map((r) => [routeLink(r, "from"), signedAfter(r.from), speed(r.from)]),
+)}
+
+Circle delivers the USDC shortly after it signs. The Fast option skips most of that wait for a small extra fee, shown before you choose it.
+
+## What it costs
+
+Two fees come out of the amount, and the bridge shows both before you sign:
+
+${bullets([
+  `Xebra's fee: ${flatRule}.`,
+  `Circle's delivery fee, which moves with HyperEVM's gas price. Xebra refuses to sign for more than ${usdc(chain.maxForwardFeeUnits)} USDC.`,
+])}
+
+As an example, on 30 December 2026 the bridge quoted 100 USDC from Base as 99.89 USDC on HyperEVM: 0.02 to Xebra and 0.09 to Circle. You also pay the network fee on the chain you send from. The contracts have had no external audit.
+
+## How to send
+
+1. Open [the bridge](/#bridge), then choose your chain and HyperEVM.
+2. Connect the wallet that holds the USDC.
+3. Enter the amount and the 0x address that should receive it.
+4. Check what arrives on the review screen, then sign.${evm.length > 0 ? " An EVM wallet asks for an approval, the transfer, then Xebra's fee." : ""}
+
+## What you receive
+
+Circle's own USDC on HyperEVM, not a wrapped copy. Its contract is [\`${chain.usdcAddress}\`](${chain.explorerUrl}/token/${chain.usdcAddress}). If your wallet does not show it, add that address as a token.
+
+## If it does not arrive
+
+The USDC is not lost: once Circle has signed, the transfer can still be finished. Open [claim](/claim), choose the chain you sent from, paste the transaction hash, and submit the mint from any wallet with a little HYPE. The USDC goes to the address you named.
+
+## Questions
+
+${questions(faq)}`,
+  };
+}
+
 const WRITERS: Record<Hub["path"], (e: Ends) => Written> = {
   "/usdc-to-stellar": toStellar,
   "/usdc-from-stellar": fromStellar,
@@ -653,6 +728,7 @@ const WRITERS: Record<Hub["path"], (e: Ends) => Written> = {
   "/usdc-from-sui": fromSui,
   "/usdc-from-solana": fromSolana,
   "/usdc-from-aptos": fromAptos,
+  "/usdc-to-hyperevm": toHyperevm,
 };
 
 /** A page for each hub that has a route on offer. */
