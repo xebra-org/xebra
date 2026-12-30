@@ -37,6 +37,7 @@ export function SiteFooter({
       links: [
         { href: "/usdc-to-stellar", label: t("footer.toStellar") },
         { href: "/usdc-to-sui", label: t("footer.toSui") },
+        { href: "/usdc-to-hyperevm", label: t("footer.toHyperevm") },
         { href: "/bridge/stellar-to-base", label: t("footer.stellarToBase") },
         { href: "/bridge/stellar-to-solana", label: t("footer.stellarToSolana") },
         { href: "/routes", label: t("footer.allNetworks") },
@@ -58,6 +59,7 @@ export function SiteFooter({
         { href: "/usdc-from-sui", label: t("footer.fromSui") },
         { href: "/usdc-from-solana", label: t("footer.fromSolana") },
         { href: "/usdc-from-aptos", label: t("footer.fromAptos") },
+        { href: "/usdt0-stellar", label: t("footer.usdt0") },
         { href: "/near-intents", label: t("footer.nearIntents") },
       ],
     },

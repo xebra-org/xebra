@@ -6,6 +6,7 @@ import { type Hub, hubsFor, hubsWith } from "./hub-list";
 import { flatRule, hubDocs } from "./hubs";
 import { ENDPOINT_NAMES, type RouteInfo } from "./routes";
 import { list, md } from "./text";
+import { USDT0_LABEL, USDT0_PATH, hasUsdt0, usdt0Docs } from "./usdt0";
 
 /**
  * Every page the site writes for people and for AI assistants, as Markdown.
@@ -32,13 +33,17 @@ export interface Doc {
 
 const xebraFeeRule = `${FEES.bps / 100}% of the amount, at least ${FEES.minFeeUsdc} USDC`;
 
-/** A section linking the hub pages that exist, or nothing. */
-function hubSection(hubs: Hub[]): string {
-  if (!hubs.length) return "";
-  return `## Guides by chain\n\n${hubs.map((h) => `- [${h.label}](${h.path})`).join("\n")}\n\n`;
+/** A section linking the hub pages that exist, and USDT0's when it is on offer, or nothing. */
+function hubSection(hubs: Hub[], usdt0 = false): string {
+  const links: Array<{ label: string; path: string }> = [
+    ...hubs,
+    ...(usdt0 ? [{ label: USDT0_LABEL, path: USDT0_PATH }] : []),
+  ];
+  if (!links.length) return "";
+  return `## Guides by chain\n\n${links.map((h) => `- [${h.label}](${h.path})`).join("\n")}\n\n`;
 }
 
-function overview(routes: RouteInfo[], arcViaWrapper: boolean): Doc {
+function overview(routes: RouteInfo[], arcViaWrapper: boolean, usdt0: boolean): Doc {
   const fromStellar = routes.filter((r) => r.from === "stellar").map((r) => ENDPOINT_NAMES[r.to]);
   const fromArc = routes.filter((r) => r.from === "arc").map((r) => ENDPOINT_NAMES[r.to]);
   return {
@@ -59,7 +64,7 @@ Xebra Exchange (xebra.exchange) moves native USDC between blockchains over Circl
 ${fromArc.length ? `- **From Arc** to ${list(fromArc)}.\n` : ""}${into(routes, "stellar", "Into Stellar")}${into(routes, "sui", "Into Sui")}${outOf(routes, "sui")}${outOf(routes, "solana")}${outOf(routes, "aptos")}
 Every live route has its own page under [routes](/routes).
 
-${hubSection(hubsWith(routes))}## For developers and AI agents
+${hubSection(hubsWith(routes), usdt0)}## For developers and AI agents
 
 - [API](${API_URL}/openapi.json): routes, quotes, unsigned transactions and transfer status.
 - [SDK](${NPM_URL}): \`@xebra/sdk\` on npm.
@@ -327,7 +332,7 @@ function routesIndex(routes: RouteInfo[], routeCoins?: readonly RouteCoinEntry[]
 
 Xebra moves native USDC over Circle's CCTP on these ${routes.length} routes. Each page has the fees, timing and what to do if a transfer gets stuck.
 
-${hubSection(hubsWith(routes))}${coinsSection(routes, routeCoins)}${sections}
+${hubSection(hubsWith(routes), hasUsdt0(routeCoins))}${coinsSection(routes, routeCoins)}${sections}
 
 More destinations from Stellar are added one at a time: each needs a 48-hour wait on the contract before it goes live, and appears here when it does.
 `,
@@ -600,7 +605,7 @@ export function buildDocs(
   routeCoins?: readonly RouteCoinEntry[],
 ): Doc[] {
   return [
-    overview(routes, arcViaWrapper),
+    overview(routes, arcViaWrapper, hasUsdt0(routeCoins)),
     howItWorks(otherCoins(routeCoins)),
     fees(routes, arcViaWrapper, otherCoins(routeCoins)),
     routesIndex(routes, routeCoins),
@@ -608,6 +613,7 @@ export function buildDocs(
     faqDoc(faqFor(arcViaWrapper)),
     claimDoc(),
     ...hubDocs(routes),
+    ...usdt0Docs(routeCoins),
     ...routes.map((r) => routeDoc(r, routes)),
   ];
 }

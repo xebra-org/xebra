@@ -27,6 +27,7 @@ import { formatShortDate } from "../../lib/format-locale";
 import { type Locale, t } from "../../lib/i18n";
 import { rich } from "../../lib/i18n/rich";
 import { splitLocale } from "../../lib/i18n/switch";
+import { LZ_UNMEASURED, layerZeroWindow } from "../../lib/layerzero-window";
 import { formatInLocale, normalizeLocaleAmount } from "../../lib/locale-amount";
 import { canReadClipboard, readPastedAddress } from "../../lib/paste-address";
 import { looksLikePaymentLink, readPaymentLink } from "../../lib/payment-link";
@@ -918,27 +919,7 @@ export const LAYERZERO_MOVING_STEPS: [string, string, string, string] = [
   "They get it",
 ];
 
-/**
- * How long a LayerZero send usually takes, in words, from what was measured on 21 December 2026
- * (the median of recent sends). Out of Stellar it is about half an hour whatever the destination;
- * into Stellar it depends on the chain it starts on. A chain we have not measured gets the
- * cautious figure, never a guess that sounds exact.
- */
-const LZ_MEASURED: Readonly<Record<string, string>> = {
-  polygon: "about 2 minutes",
-  ethereum: "about 20 minutes",
-  arbitrum: "about 20 minutes",
-  plasma: "about 30 minutes",
-  ink: "about 50 minutes",
-};
-const LZ_FROM_STELLAR = "about half an hour";
-const LZ_UNMEASURED = "up to an hour";
-
-export function layerZeroWindow(from: string, to: string): string {
-  if (from === "stellar") return LZ_FROM_STELLAR;
-  if (to === "stellar") return LZ_MEASURED[from] ?? LZ_UNMEASURED;
-  return LZ_UNMEASURED;
-}
+export { layerZeroWindow };
 
 export interface LayerZeroMovingCopyOptions {
   /** How many of the four stripes are finished. */
