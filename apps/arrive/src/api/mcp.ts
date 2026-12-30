@@ -36,7 +36,7 @@ const SAYS = {
   delivered_as_usdc: "Done, as plain USDC: the beneficiary chose to take it without the vault.",
 } as const;
 
-export function buildServer(deposits: Deposits, origin: string): Server {
+export function buildServer(deposits: Deposits, page: string): Server {
   const answer = async (run: () => Promise<ToolResult>): Promise<ToolResult> => {
     try {
       return await run();
@@ -106,7 +106,7 @@ export function buildServer(deposits: Deposits, origin: string): Server {
         },
         ["amount"],
         async (args) => {
-          const { quote, beneficiary, link } = await deposits.createLink(args, origin);
+          const { quote, beneficiary, link } = await deposits.createLink(args, page);
           return toolOk(
             `Open this link to check and approve the deposit: ${link}\nIt puts ${quote.deposited} of ${quote.amount} test USDC into the vault${beneficiary ? ` for ${beneficiary}. Check that address on the page` : ""}. No wallet or money is needed: the page can get test USDC.`,
             { link, ...quote, ...(beneficiary ? { beneficiary } : {}) },

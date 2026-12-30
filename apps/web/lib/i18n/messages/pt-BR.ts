@@ -105,6 +105,7 @@ export const ptBR = {
   "footer.api": "API",
   "footer.sdk": "SDK",
   "footer.sourceCode": "Código-fonte",
+  "footer.testnetDemo": "Demo na Testnet",
   "footer.circleDocs": "Documentação da Circle",
   "footer.stuckTitle": "Transferência parada?",
   "footer.stuckBody": "Depois que a Circle assina, qualquer pessoa pode concluí-la. Você também.",

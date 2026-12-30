@@ -33,18 +33,30 @@ Developers and AI agents can use the [API](https://api.xebra.exchange/v1/openapi
 return unsigned transactions, and the MCP server returns a link for a person to approve. Xebra never
 holds a user's key.
 
+**Who it is for:** people who hold USDC on one chain and need it on another, and the wallets, apps and AI
+agents that want to offer that to them.
+
 ## New for Stellar Hacks: Full Orbit
 
-Everything here was built after 14 December 2026. Xebra itself, the USDC bridge, is older.
+Everything here was built after 14 December 2026, except where the tables say otherwise. Xebra itself,
+the USDC bridge, is older. The `pre-hackathon` and `hackathon-submission` tags in this repo are from a
+different event, in November.
+
+It is for people whose USDC is on another chain and who want it in a Stellar vault with no separate
+deposit to make, for wallets that want to offer that, and for anyone who pays several people on
+different chains.
 
 | What | Try it | Where it runs |
 |---|---|---|
-| **Arrive in the vault.** USDC sent from another chain is minted on Stellar and deposited into a vault in one transaction, or nothing happens. | `/` | Stellar and Arc testnets |
-| **Pay five people on five chains with one signature.** If one payment cannot go, none do. | `/batch` | Stellar testnet and five others |
+| **Arrive in the vault.** USDC sent from another chain is minted on Stellar and deposited into a vault in one transaction, or nothing happens. | [xebra.exchange/arrive](https://xebra.exchange/arrive), or `/` when you run it | Stellar and Arc testnets |
+| **Pay five people on five chains with one signature.** If one payment cannot go, none do. | [xebra.exchange/arrive/batch](https://xebra.exchange/arrive/batch), or `/batch` | Stellar testnet and five others |
 | **A deposit API and MCP server**, so any wallet or assistant can offer the first one. It never holds a key. | `/v1`, `/mcp` | with the page |
 | **More coins on the live site**, over LayerZero: USDT0 between Stellar and 11 EVM chains, and three others with Ethereum. | [xebra.exchange](https://xebra.exchange) | mainnet, real money |
 
-One command starts the first three. You need no wallet, faucet or settings: the page gets its own test
+### How to run
+
+You need Node.js 22 or later and pnpm 9. One command, from the repository root, starts the first three.
+There are no environment variables to set, and you need no wallet or faucet: the page gets its own test
 money.
 
 ```bash
@@ -52,7 +64,9 @@ pnpm install && pnpm --filter "./packages/*" build && pnpm --filter @xebra/arriv
 ```
 
 Open <http://localhost:3300>. [`apps/arrive`](./apps/arrive/README.md) explains what each button does,
-the API, and what is simulated.
+the API, and what is simulated. To run the live bridge instead, see [Getting started](#getting-started).
+
+### Contracts and transactions
 
 | Contract | Stellar testnet |
 |---|---|

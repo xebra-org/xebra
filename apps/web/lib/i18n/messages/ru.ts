@@ -107,6 +107,7 @@ export const ru = {
   "footer.api": "API",
   "footer.sdk": "SDK",
   "footer.sourceCode": "Исходный код",
+  "footer.testnetDemo": "Демо в Testnet",
   "footer.circleDocs": "Документация Circle",
   "footer.stuckTitle": "Перевод завис?",
   "footer.stuckBody": "Когда Circle его подписала, завершить перевод может любой. Вы тоже.",
