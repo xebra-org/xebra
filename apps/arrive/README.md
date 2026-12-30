@@ -3,7 +3,12 @@
 USDC sent from another chain lands in a Stellar vault in one transaction, or nothing happens. This is
 the page that shows it, on testnet, with test money it gets for you. No wallet, no faucet, no settings.
 
-From the repository root:
+It is live at <https://xebra.exchange/arrive>. The main site passes that address on to this app
+(`rewrites` in [`apps/web/next.config.ts`](../web/next.config.ts)), which stays separate so that no
+testnet setting can reach the mainnet build. The API and MCP server are there too, at `/arrive/v1` and
+`/arrive/mcp`.
+
+To run it yourself, from the repository root:
 
 ```sh
 pnpm install && pnpm --filter "./packages/*" build && pnpm --filter @xebra/arrive dev

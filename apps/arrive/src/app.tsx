@@ -8,7 +8,7 @@ import { ACTS, type Act, Demo, type State, type StepId, funding } from "./demo.j
 import { ARC, STELLAR, stellarContract } from "./lib/config.js";
 import type { Balances, Keys } from "./lib/net.js";
 import { DEFAULT_ORDER, readOrder } from "./order.js";
-import { Shell } from "./shell.js";
+import { ROOT, Shell } from "./shell.js";
 
 const SAVED = "xebra-arrive-test-keys";
 const order = readOrder(location.search);
@@ -302,7 +302,7 @@ function BrokenLink() {
       <h2>This link is not right</h2>
       <p className="soft">
         The amount or the Stellar account in it cannot be read, so nothing was started. Ask for a
-        new link, or <a href="/">try the demo</a>.
+        new link, or <a href={ROOT || "/"}>try the demo</a>.
       </p>
     </section>
   );
@@ -354,7 +354,7 @@ export function App() {
           transactions to sign, and a link like this page for a person to approve. We never hold a
           key.
         </p>
-        <pre className="mono">{`curl ${location.origin}/v1/deposits -d '{
+        <pre className="mono">{`curl ${location.origin}${ROOT}/v1/deposits -d '{
   "from": "arc",
   "amount": "5",
   "beneficiary": "G..."
@@ -364,7 +364,7 @@ export function App() {
           link. It cannot approve anything itself.
         </p>
         <pre className="mono">
-          {`claude mcp add --transport http xebra-testnet ${location.origin}/mcp`}
+          {`claude mcp add --transport http xebra-testnet ${location.origin}${ROOT}/mcp`}
         </pre>
         <p className="links">
           <a href={`${SOURCE_ROOT}/apps/arrive#the-api`}>How to use the API</a>

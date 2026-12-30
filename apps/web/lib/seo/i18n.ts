@@ -1,5 +1,5 @@
 import type { Hub } from "./hub-list";
-import { ENDPOINT_NAMES, type RouteInfo, isIndexedRoute } from "./routes";
+import { ENDPOINT_NAMES, type RouteInfo, isIndexedRoute, isTranslatedRoute } from "./routes";
 
 export type SeoLocale = "en" | "es" | "pt-BR" | "fr" | "ru";
 
@@ -303,11 +303,12 @@ export function renderLocalizedHub(
   const text = t[hub.end];
   const chain = ENDPOINT_NAMES[hub.chain];
   const matching = routes.filter((r) => r[hub.end] === hub.chain);
-  // Every hub is for a chain whose routes are all indexed, so each link has a translated page.
-  const links = matching.map(
-    (r) =>
-      `- [${ENDPOINT_NAMES[r.from]} → ${ENDPOINT_NAMES[r.to]}](${localePath(`/bridge/${r.slug}`, locale)})`,
-  );
+  // Not every route into an EVM chain is translated: those link to the English page.
+  const links = matching.map((r) => {
+    const path = `/bridge/${r.slug}`;
+    const href = isTranslatedRoute(r) ? localePath(path, locale) : path;
+    return `- [${ENDPOINT_NAMES[r.from]} → ${ENDPOINT_NAMES[r.to]}](${href})`;
+  });
   const title = text.title(chain);
   const markdown = [
     `# ${text.heading(chain)}`,

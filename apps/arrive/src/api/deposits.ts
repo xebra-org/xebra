@@ -158,8 +158,8 @@ export function createDeposits(networks: Networks) {
   }
 
   /** The page where a person checks the deposit and signs it. */
-  function link(origin: string, amount: bigint, beneficiary?: string): string {
-    const url = new URL("/", origin);
+  function link(page: string, amount: bigint, beneficiary?: string): string {
+    const url = new URL(page);
     url.searchParams.set("amount", exact(amount, 6));
     if (beneficiary) url.searchParams.set("for", beneficiary);
     return url.toString();
@@ -201,7 +201,7 @@ export function createDeposits(networks: Networks) {
   return {
     quote: async (input: Record<string, unknown>) => (await price(input)).quote,
 
-    async create(input: Record<string, unknown>, origin: string) {
+    async create(input: Record<string, unknown>, page: string) {
       const beneficiary = readBeneficiary(input.beneficiary);
       const { quote, amount, minShares } = await price(input);
       const tx = (to: Hex, data: Hex): Step["tx"] => ({ chainId: ARC.id, to, data, value: "0x0" });
@@ -231,14 +231,14 @@ export function createDeposits(networks: Networks) {
           ),
         },
       ];
-      return { quote, beneficiary, steps, link: link(origin, amount, beneficiary) };
+      return { quote, beneficiary, steps, link: link(page, amount, beneficiary) };
     },
 
-    async createLink(input: Record<string, unknown>, origin: string) {
+    async createLink(input: Record<string, unknown>, page: string) {
       const beneficiary =
         input.beneficiary === undefined ? undefined : readBeneficiary(input.beneficiary);
       const { quote, amount } = await price(input);
-      return { quote, beneficiary, link: link(origin, amount, beneficiary) };
+      return { quote, beneficiary, link: link(page, amount, beneficiary) };
     },
 
     status: async (tx: unknown): Promise<Status> => describe(await locate(tx)),

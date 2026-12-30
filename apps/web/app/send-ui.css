@@ -1377,6 +1377,39 @@ main:has(.xs-screen) .xs-recent {
   padding: 0 4px;
   font-size: 0.875rem;
 }
+/* where the saved receivers are kept: this device, or the person's wallet */
+.xs .rcv-keep {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px 4px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+  color: var(--text-2);
+}
+.xs .rcv-keep p,
+.xs .rcv-keep output {
+  display: block;
+  text-wrap: pretty;
+}
+.xs .rcv-keep output:empty {
+  display: none;
+}
+.xs .rcv-keep-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.xs .rcv-keep-do .sm {
+  min-height: 44px;
+  height: auto;
+  max-width: 100%;
+  color: var(--text);
+  white-space: normal;
+}
+.xs .rcv-keep-do .sm:disabled {
+  opacity: 0.6;
+}
 /* the memo for an exchange on Stellar (f.html #memoAdd / #memoBox), and its review line */
 .xs .memo-link {
   display: inline-flex;

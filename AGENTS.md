@@ -2,9 +2,19 @@
 
 Instructions for coding agents and contributors working in this repository.
 
-## Start the app
+## How to run
 
-Requires Node.js >= 22 and pnpm 9 (`corepack enable`).
+Requires Node.js >= 22 and pnpm 9 (`corepack enable`). Run either command from the repository root.
+
+### The testnet demo (Stellar Hacks: Full Orbit)
+
+```bash
+pnpm install && pnpm --filter "./packages/*" build && pnpm --filter @xebra/arrive dev
+```
+
+Open `http://localhost:3300` for the vault deposit and `http://localhost:3300/batch` for batch payments. It needs no environment variables, wallet or faucet, and moves only test money. See `apps/arrive/README.md`.
+
+### The web app (mainnet)
 
 ```bash
 pnpm install && cp .env.production.example .env.production && pnpm --filter "./packages/*" build && pnpm --filter @xebra/web dev
@@ -17,8 +27,7 @@ The web app starts on `http://localhost:3000`.
 ## Where things live
 
 - `apps/web` (`@xebra/web`): the app, the public `/v1` API, the MCP server, and the Convex backend in `convex/`. See `apps/web/AGENTS.md`.
-- `apps/arrive` (`@xebra/arrive`): the testnet demo of vault deposits and batch payments (port `3300`).
-- `apps/arrive` (`@xebra/arrive`) — Testnet demo of `contracts/stellar-arrival` and `contracts/stellar-batch-router`, with a deposit API and MCP server (port `3300`, no env file).
+- `apps/arrive` (`@xebra/arrive`): the testnet demo of `contracts/stellar-arrival` and `contracts/stellar-batch-router`, with a deposit API and MCP server (port `3300`, no env file).
 - `apps/docs` (`docs`): the Fumadocs documentation site (port `3200`). See `apps/docs/AGENTS.md`.
 - `packages/sdk` (`@xebra/sdk`): the public TypeScript SDK (`core`, `build`, `intents`, `arrival`, OpenAPI).
 - `packages/network-config`, `packages/cctp-client`, `packages/cctp-evm`, `packages/cctp-solana`: pinned mainnet constants and CCTP helpers used by `@xebra/web` and `@xebra/sdk`.
