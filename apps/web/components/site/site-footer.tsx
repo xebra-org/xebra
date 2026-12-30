@@ -68,6 +68,7 @@ export function SiteFooter({
         { href: `${API_URL}/openapi.json`, label: t("footer.api") },
         { href: "https://www.npmjs.com/package/@xebra/sdk", label: t("footer.sdk") },
         { href: SOURCE_URL, label: t("footer.sourceCode") },
+        { href: "/arrive", label: t("footer.testnetDemo") },
         ...(wrapperContractId
           ? [
               {
@@ -201,6 +202,14 @@ export function SiteFooter({
 function FooterLink({ href, children }: { href: string; children: string }) {
   const cls =
     "flex min-h-9 items-center text-[0.9375rem] font-[550] leading-[1.3] underline-offset-4 hover:underline";
+  // The demo is another app under this address, so it needs a full page load, not a client one.
+  if (href === "/arrive") {
+    return (
+      <a href={href} className={cls}>
+        {children}
+      </a>
+    );
+  }
   if (href.startsWith("/")) {
     return (
       <Link href={href} className={cls}>

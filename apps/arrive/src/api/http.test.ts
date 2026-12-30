@@ -60,6 +60,13 @@ const post = (path: string, body: unknown = {}) =>
   );
 
 describe("POST /v1/deposits", () => {
+  it("links to the main site when asked through it", async () => {
+    const res = await post("/arrive/v1/deposits", { amount: "2", beneficiary: G });
+    expect((await res.json()).link).toBe(`https://xebra.exchange/arrive?amount=2&for=${G}`);
+    expect((await get("/arrive/v1/vaults")).status).toBe(200);
+    expect((await get("/arrivev1/vaults")).status).toBe(404);
+  });
+
   it("returns the two transactions to sign, and a link that says the same", async () => {
     const res = await post("/v1/deposits", { amount: "2", beneficiary: G });
     expect(res.status).toBe(201);

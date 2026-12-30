@@ -103,6 +103,7 @@ export const es = {
   "footer.api": "API",
   "footer.sdk": "SDK",
   "footer.sourceCode": "Código fuente",
+  "footer.testnetDemo": "Demo en Testnet",
   "footer.circleDocs": "Documentación de Circle",
   "footer.stuckTitle": "¿Transferencia atascada?",
   "footer.stuckBody": "Cuando Circle la firma, cualquiera puede terminarla. Tú también.",

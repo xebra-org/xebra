@@ -95,6 +95,7 @@ export const en = {
   "footer.api": "API",
   "footer.sdk": "SDK",
   "footer.sourceCode": "Source code",
+  "footer.testnetDemo": "Testnet demo",
   "footer.circleDocs": "Circle docs",
   "footer.stuckTitle": "Transfer stuck?",
   "footer.stuckBody": "Once Circle signs it, anyone can finish it. So can you.",

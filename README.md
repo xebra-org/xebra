@@ -48,8 +48,8 @@ different chains.
 
 | What | Try it | Where it runs |
 |---|---|---|
-| **Arrive in the vault.** USDC sent from another chain is minted on Stellar and deposited into a vault in one transaction, or nothing happens. | `/` | Stellar and Arc testnets |
-| **Pay five people on five chains with one signature.** If one payment cannot go, none do. | `/batch` | Stellar testnet and five others |
+| **Arrive in the vault.** USDC sent from another chain is minted on Stellar and deposited into a vault in one transaction, or nothing happens. | [xebra.exchange/arrive](https://xebra.exchange/arrive), or `/` when you run it | Stellar and Arc testnets |
+| **Pay five people on five chains with one signature.** If one payment cannot go, none do. | [xebra.exchange/arrive/batch](https://xebra.exchange/arrive/batch), or `/batch` | Stellar testnet and five others |
 | **A deposit API and MCP server**, so any wallet or assistant can offer the first one. It never holds a key. | `/v1`, `/mcp` | with the page |
 | **More coins on the live site**, over LayerZero: USDT0 between Stellar and 11 EVM chains, and three others with Ethereum. | [xebra.exchange](https://xebra.exchange) | mainnet, real money |
 

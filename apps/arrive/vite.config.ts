@@ -8,7 +8,7 @@ function api(): Plugin {
   const route =
     (load: () => Promise<{ default: Serve }>) =>
     (req: IncomingMessage, res: ServerResponse, next: (e?: unknown) => void) => {
-      if (!/^\/(v1\/|mcp(\?|$))/.test(req.url ?? "")) return next();
+      if (!/^\/(arrive\/)?(v1\/|mcp(\?|$))/.test(req.url ?? "")) return next();
       load()
         .then((m) => m.default(req, res))
         .catch(next);
@@ -27,8 +27,10 @@ function api(): Plugin {
   };
 }
 
-export default defineConfig(({ isSsrBuild }) => ({
+export default defineConfig(({ command, isPreview, isSsrBuild }) => ({
   plugins: [api()],
+  // Hosted, the page is xebra.exchange/arrive, so its files need that address too.
+  base: command === "build" || isPreview ? "/arrive/" : "/",
   // The fonts and logos are the web app's own files, one folder up.
   server: { fs: { allow: ["../.."] } },
   build: {
