@@ -59,6 +59,7 @@ export function SiteFooter({
         { href: "/usdc-from-sui", label: t("footer.fromSui") },
         { href: "/usdc-from-solana", label: t("footer.fromSolana") },
         { href: "/usdc-from-aptos", label: t("footer.fromAptos") },
+        { href: "/usdc-from-pharos", label: t("footer.fromPharos") },
         { href: "/usdt0-stellar", label: t("footer.usdt0") },
         { href: "/near-intents", label: t("footer.nearIntents") },
       ],

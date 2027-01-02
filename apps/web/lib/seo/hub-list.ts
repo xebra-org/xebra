@@ -10,6 +10,7 @@ export const HUBS = [
   { path: "/usdc-from-solana", label: "USDC from Solana", end: "from", chain: "solana" },
   { path: "/usdc-from-aptos", label: "USDC from Aptos", end: "from", chain: "aptos" },
   { path: "/usdc-to-hyperevm", label: "USDC to HyperEVM", end: "to", chain: "hyperevm" },
+  { path: "/usdc-from-pharos", label: "USDC from Pharos", end: "from", chain: "pharos" },
 ] as const;
 
 export type Hub = (typeof HUBS)[number];

@@ -117,6 +117,8 @@ function ends(hub: Hub, routes: RouteInfo[]) {
     routes: ids.map((id) => mine.find((r) => r[other] === id) as RouteInfo),
     has: (id: Endpoint) => ids.includes(id),
     evm: ids.filter((id) => isEvmChainId(id)),
+    /** Whether the chain is on offer the other way as well. */
+    back: routes.some((r) => r[other] === hub.chain),
   };
 }
 
@@ -454,7 +456,9 @@ const flatOn = (amount: number): string =>
 
 /** What happens to the mint on the far side of a route, from the route itself. */
 function finishedBy(r: RouteInfo): string {
-  if (r.via === "stellar-relayer") return "Xebra's relayer completes the mint";
+  if (r.via === "stellar-relayer" || r.via === "sui-relayer") {
+    return "Xebra's relayer completes the mint";
+  }
   // Circle does not deliver to these chains, whatever the route says about how it was priced.
   const claimOnly =
     isEvmChainId(r.to) && CLAIM_ONLY_DOMAINS.includes(EVM_CHAINS[r.to].cctpDomainId);
@@ -721,6 +725,109 @@ ${questions(faq)}`,
   };
 }
 
+function fromPharos({ ids, routes, has, back }: Ends): Written {
+  const chain = EVM_CHAINS.pharos;
+  const faq: Faq[] = [
+    {
+      q: "Do I need PROS?",
+      a: "Yes, a little. Pharos charges gas in PROS for the three transactions you sign. To an EVM chain that Circle delivers to, to Stellar and to Sui, you need no gas on the other side.",
+    },
+    {
+      q: "Why does my wallet ask three times?",
+      a: "The first approves the amount, the second burns the USDC, and the third pays Xebra's fee. Confirm all three.",
+    },
+    {
+      q: "Can I bridge PROS or other tokens?",
+      a: "No. This moves USDC only: USDC leaves Pharos and USDC arrives on the other chain.",
+    },
+    {
+      q: "Is the USDC that arrives wrapped?",
+      a: "No. Circle burns the USDC on Pharos and mints its own USDC on the destination.",
+    },
+  ];
+  // Stellar and Base are named first: most USDC sent from Pharos here has gone to Stellar.
+  const lead = (["stellar", "base"] as Endpoint[]).filter(has);
+  const named = [...lead, ...ids.filter((id) => !lead.includes(id))];
+  return {
+    title: `Bridge USDC from Pharos to ${headline(named)}`,
+    description:
+      "Move native USDC off Pharos with MetaMask or Rabby: where it can go, what arrives after fees, the PROS you need, and how to claim USDC sent to Pharos.",
+    faq,
+    body: `# Bridge USDC from Pharos
+
+Move native USDC off Pharos to ${some(named)}. Your wallet burns the USDC on Pharos and Circle mints its own USDC on the chain you choose. Xebra never holds your money.
+
+## What you need
+
+${bullets([
+  "A browser EVM wallet that holds the USDC, such as MetaMask or Rabby.",
+  "A little PROS in the same wallet, for gas.",
+  "The address that will receive the USDC.",
+])}
+
+If your wallet does not know Pharos yet, add it with these details:
+
+${table(
+  ["Setting", "Value"],
+  [
+    ["Chain ID", String(chain.chainId)],
+    ["RPC URL", `\`${chain.rpcUrl}\``],
+    ["Gas token", chain.nativeCurrency.symbol],
+    ["Explorer", `[${chain.explorerUrl.replace("https://", "")}](${chain.explorerUrl})`],
+    [
+      "USDC contract",
+      `[\`${chain.usdcAddress}\`](${chain.explorerUrl}/token/${chain.usdcAddress})`,
+    ],
+  ],
+)}
+
+## What arrives
+
+Xebra's fee is ${flatRule}, taken out of what you enter. Where Circle delivers the USDC, its delivery fee comes out too, and it moves with gas prices on that chain. The bridge shows both before you sign.
+
+These are the bridge's own quotes for 100 USDC from Pharos on 2 January 2027:
+
+${table(
+  ["To", "Xebra", "Circle", "Arrives"],
+  [
+    has("stellar") && ["Stellar", "0.02", "0", "99.98 USDC"],
+    has("sui") && ["Sui", "0.02", "0", "99.98 USDC"],
+    has("base") && ["Base", "0.02", "0.05", "99.93 USDC"],
+    has("ethereum") && ["Ethereum", "0.02", "0.93", "99.05 USDC"],
+  ].filter((row): row is string[] => Boolean(row)),
+)}
+
+You also pay Pharos's gas, in PROS. The contracts have had no external audit.
+
+## How long it takes
+
+Circle signs a transfer from Pharos in ${signedAfter("pharos")}. The USDC lands shortly after that, once it has been minted on the other chain.
+
+## Where you can send
+
+${table(
+  ["To", "Who finishes it", "Most Circle may take for delivery"],
+  routes.map((r) => [routeLink(r, "to"), finishedBy(r), circleMayTake(r)]),
+)}
+
+## How to send
+
+1. Open [the bridge](/?from=pharos${has("stellar") ? "&to=stellar" : ""}#bridge), check that it says Pharos, and choose where to send.
+2. Connect the wallet that holds the USDC.
+3. Enter the amount and the address that should receive it, then check what arrives.
+4. Sign three times: the approval, the transfer, then Xebra's fee.
+5. Keep the page open until it says the USDC has arrived.
+${when(has("stellar"), `## Pharos to Stellar\n\nThe Stellar account has to exist and hold a [USDC trustline](/usdc-to-stellar#trustline) before you send. Xebra's relayer completes the mint, so you sign nothing on Stellar. Send at least ${RELAYED_MIN_USDC} USDC.`)}${when(back, "## Sending USDC to Pharos\n\nIt works the other way too, with one difference: Circle does not deliver to Pharos, so the USDC waits until somebody claims it there. Have a little PROS in the wallet you will claim with before you send. Once Circle has signed, the bridge offers the claim, and you can also do it later at [claim](/claim). Circle charges no delivery fee on the way in.")}
+## If it does not arrive
+
+The USDC is not lost: once Circle has signed, anyone can finish the transfer. Open [claim](/claim), choose Pharos, paste the transaction hash, and sign with a wallet on the destination chain that holds a little of its gas token. The USDC goes to the address you named, whichever wallet signs.
+
+## Questions
+
+${questions(faq)}`,
+  };
+}
+
 const WRITERS: Record<Hub["path"], (e: Ends) => Written> = {
   "/usdc-to-stellar": toStellar,
   "/usdc-from-stellar": fromStellar,
@@ -729,6 +836,7 @@ const WRITERS: Record<Hub["path"], (e: Ends) => Written> = {
   "/usdc-from-solana": fromSolana,
   "/usdc-from-aptos": fromAptos,
   "/usdc-to-hyperevm": toHyperevm,
+  "/usdc-from-pharos": fromPharos,
 };
 
 /** A page for each hub that has a route on offer. */

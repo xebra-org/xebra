@@ -91,6 +91,7 @@ export const en = {
   "footer.fromSui": "USDC from Sui",
   "footer.fromSolana": "USDC from Solana",
   "footer.fromAptos": "USDC from Aptos",
+  "footer.fromPharos": "USDC from Pharos",
   "footer.usdt0": "USDT0 on Stellar",
   "footer.nearIntents": "NEAR Intents",
   "footer.docs": "Docs",

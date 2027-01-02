@@ -36,6 +36,7 @@ exports[`English output of the site chrome > footer 1`] = `
   "USDC from Sui",
   "USDC from Solana",
   "USDC from Aptos",
+  "USDC from Pharos",
   "USDT0 on Stellar",
   "NEAR Intents",
   "Build",

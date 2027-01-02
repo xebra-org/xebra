@@ -70,7 +70,7 @@ const routeLinks = (doc: Doc) =>
   [...new Set([...doc.markdown.matchAll(/\]\(\/bridge\/([a-z-]+)\)/g)].map((m) => m[1]))].sort();
 
 describe("the hub pages", () => {
-  it("are Stellar and Sui, in and out, Solana and Aptos, out, and HyperEVM, in", () => {
+  it("are Stellar and Sui, in and out, Solana, Aptos and Pharos, out, and HyperEVM, in", () => {
     expect(HUBS.map((h) => h.path)).toEqual([
       "/usdc-to-stellar",
       "/usdc-from-stellar",
@@ -79,6 +79,7 @@ describe("the hub pages", () => {
       "/usdc-from-solana",
       "/usdc-from-aptos",
       "/usdc-to-hyperevm",
+      "/usdc-from-pharos",
     ]);
   });
 
@@ -211,6 +212,41 @@ describe("the hub pages", () => {
     expect(page("/usdc-from-stellar").markdown).toContain("| 10,000 USDC | 1.00 USDC |");
     expect(page("/usdc-from-stellar").markdown).toContain("0.45");
     expect(page("/usdc-from-sui").markdown).toContain("a little SUI");
+  });
+});
+
+describe("the Pharos hub page", () => {
+  const pharos = page("/usdc-from-pharos");
+
+  it("leads with Stellar, and says who finishes each transfer", () => {
+    expect(pharos.title).toBe("Bridge USDC from Pharos to Stellar, Base and more");
+    expect(pharos.markdown).toContain(
+      "| [Stellar](/bridge/pharos-to-stellar) | Xebra's relayer completes the mint | Nothing |",
+    );
+    expect(pharos.markdown).toContain(
+      "| [Sui](/bridge/pharos-to-sui) | Xebra's relayer completes the mint | Nothing |",
+    );
+    expect(pharos.markdown).toContain("| [Base](/bridge/pharos-to-base) | Circle delivers it |");
+    expect(pharos.markdown).toContain(
+      "| [Morph](/bridge/pharos-to-morph) | The recipient claims it | Nothing |",
+    );
+  });
+
+  it("gives the network's details from the pinned chain", () => {
+    const { chainId, rpcUrl, usdcAddress } = EVM_CHAINS.pharos;
+    for (const fact of [String(chainId), rpcUrl, usdcAddress]) {
+      expect(pharos.markdown).toContain(fact);
+    }
+  });
+
+  it("says USDC sent to Pharos has to be claimed, only while that way is on offer", () => {
+    expect(pharos.markdown).toContain("Circle does not deliver to Pharos");
+    const outOnly = buildDocs(
+      routes.filter((r) => r.to !== "pharos"),
+      false,
+    ).find((d) => d.path === "/usdc-from-pharos");
+    expect(outOnly?.markdown).toContain("# Bridge USDC from Pharos");
+    expect(outOnly?.markdown).not.toContain("Sending USDC to Pharos");
   });
 });
 
