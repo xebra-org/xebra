@@ -196,7 +196,7 @@ ${bullets([
     `If you sent from ${list(resumes, "or")}, opening the bridge again in the same browser picks the transfer up.`,
   evm.length > 0 &&
     `If you sent from an EVM chain and closed the page, open \`${API_URL}/transfers/base/0x…\`, with your chain's name and the burn's transaction hash. It shows where the transfer stands and asks the relayer to finish it.`,
-  "The claim page does not submit mints on Stellar.",
+  "Anyone can also finish it at [claim](/claim): choose the chain you sent from, paste the transaction hash and sign with any Stellar wallet that holds a little XLM. The USDC goes to the account you named.",
 ])}
 
 ## Questions
@@ -440,7 +440,7 @@ The recipient is a Stellar account (G) or exchange deposit address (M), and the 
 
 ## If it does not arrive
 
-The USDC is not lost. Opening [the Sui page](/sui) again in the same browser picks the transfer up.${forwarded ? ` For ${forwarded}, you can also open [claim](/claim), choose Sui, paste the transaction digest and submit the mint from a wallet on the destination, paying that chain's gas.` : ""}${has("stellar") ? " The claim page does not submit mints on Stellar." : ""}
+The USDC is not lost. Opening [the Sui page](/sui) again in the same browser picks the transfer up.${forwarded ? ` For ${forwarded}, you can also open [claim](/claim), choose Sui, paste the transaction digest and submit the mint from a wallet on the destination, paying that chain's gas.` : ""}${has("stellar") ? " Into Stellar, [claim](/claim) works too: choose Sui, paste the transaction digest and sign with any Stellar wallet that holds a little XLM." : ""}
 
 ## Questions
 
@@ -506,7 +506,7 @@ function fromSolana({ ids, routes, has, evm }: Ends): Written {
     evm.length > 0 &&
       "To an EVM chain you can also finish it yourself at [claim](/claim): choose Solana as the chain you burned on, paste the transaction signature, and pay gas on the destination.",
     has("stellar") &&
-      "Into Stellar, if the relayer cannot complete it, the Solana screen offers to finish it from your own Stellar wallet for a few hundredths of an XLM. The claim page does not submit mints on Stellar.",
+      "Into Stellar, if the relayer cannot complete it, the Solana screen offers to finish it from your own Stellar wallet for a few hundredths of an XLM. You can do the same at [claim](/claim): choose Solana and paste the transaction signature.",
   ]);
   return {
     title: `Bridge USDC from Solana to ${headline(ids)}`,
@@ -589,7 +589,7 @@ function fromAptos({ ids, routes, has, evm }: Ends): Written {
     delivered &&
       "To an EVM chain or Solana you can finish it yourself at [claim](/claim): choose Aptos, paste the transaction hash and submit the mint from a wallet on the destination, paying its gas.",
     has("stellar") &&
-      "Into Stellar, if the relayer cannot complete it, you can finish it from your own Stellar wallet for a few hundredths of an XLM. The claim page does not submit mints on Stellar.",
+      "Into Stellar, if the relayer cannot complete it, you can finish it from your own Stellar wallet for a few hundredths of an XLM. You can do the same at [claim](/claim): choose Aptos and paste the transaction hash.",
   ]);
   return {
     title: `Bridge USDC from Aptos to ${headline(ids)}`,
