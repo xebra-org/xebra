@@ -180,9 +180,9 @@ describe("the hub pages", () => {
     const d = page("/usdc-to-stellar");
     expect(d.markdown).toContain("## Trustline");
     expect(d.markdown).toContain("GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN");
-    // The claim page does not submit on Stellar, so the page must not send anyone there to do it.
-    expect(d.markdown).toContain("The claim page does not submit mints on Stellar.");
-    expect(d.markdown).not.toContain("](/claim)");
+    // `/claim` finishes a mint on Stellar from any Stellar wallet (`app/claim/stellar-claim.tsx`).
+    expect(d.markdown).toContain("Anyone can also finish it at [claim]");
+    expect(d.markdown).not.toContain("does not submit mints on Stellar");
     expect(d.markdown).toContain("https://api.xebra.exchange/v1/transfers/");
     // Fast is not offered into Stellar, so Linea's slow finality is the whole story.
     expect(d.markdown).not.toContain("Fast takes seconds");
@@ -283,7 +283,7 @@ describe("the Solana and Aptos hub pages", () => {
     expect(solana.markdown).not.toContain("if it opens a Solana account");
   });
 
-  it("say how a transfer into Stellar is finished, and send no one to claim a Stellar mint", () => {
+  it("say how a transfer into Stellar is finished, and that the claim page can finish it too", () => {
     for (const doc of [solana, aptos]) {
       expect(doc.markdown, doc.path).toContain("(/usdc-to-stellar#trustline)");
       expect(doc.markdown, doc.path).toContain("Send at least 1.02 USDC");
@@ -293,7 +293,8 @@ describe("the Solana and Aptos hub pages", () => {
           `| [Stellar](/bridge/${doc === solana ? "solana" : "aptos"}-to-stellar) |`,
         ),
       );
-      expect(doc.markdown, doc.path).toContain("The claim page does not submit mints on Stellar.");
+      expect(doc.markdown, doc.path).toContain("You can do the same at [claim]");
+      expect(doc.markdown, doc.path).not.toContain("does not submit mints on Stellar");
     }
   });
 
