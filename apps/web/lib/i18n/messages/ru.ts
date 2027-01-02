@@ -101,6 +101,7 @@ export const ru = {
   "footer.fromSui": "USDC из Sui",
   "footer.fromSolana": "USDC из Solana",
   "footer.fromAptos": "USDC из Aptos",
+  "footer.fromPharos": "USDC из Pharos",
   "footer.usdt0": "USDT0 в Stellar",
   "footer.nearIntents": "NEAR Intents",
   "footer.docs": "Документация",

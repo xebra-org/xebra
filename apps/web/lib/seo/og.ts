@@ -76,6 +76,11 @@ export const OG_PAGES: Record<string, OgText> & { home: OgText } = {
     title: "Bridge USDC to HyperEVM.",
     sub: "Circle's own USDC, from Base, Arbitrum, Solana and more.",
   },
+  "usdc-from-pharos": {
+    eyebrow: "From Pharos",
+    title: "Move USDC off Pharos.",
+    sub: "Native USDC to Stellar, Sui, Base and more, from MetaMask or Rabby.",
+  },
   "usdt0-stellar": {
     eyebrow: "USDT0 · LayerZero",
     title: "USDT0, in and out of Stellar.",

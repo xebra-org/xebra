@@ -99,6 +99,7 @@ export const ptBR = {
   "footer.fromSui": "USDC da Sui",
   "footer.fromSolana": "USDC da Solana",
   "footer.fromAptos": "USDC da Aptos",
+  "footer.fromPharos": "USDC da Pharos",
   "footer.usdt0": "USDT0 na Stellar",
   "footer.nearIntents": "NEAR Intents",
   "footer.docs": "Docs",
